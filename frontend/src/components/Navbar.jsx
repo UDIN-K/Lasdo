@@ -349,7 +349,7 @@ export default function Navbar() {
           ref={categoryRef}
           role="dialog"
           aria-label="Kategori Layanan Lasdo Family Futsal"
-          className="absolute top-full left-3 sm:left-6 lg:left-8 z-50 mt-1.5 w-[min(92vw,860px)] bg-white rounded-[24px] shadow-2xl border border-slate-200 p-4 sm:p-6"
+          className="absolute top-full left-3 sm:left-6 lg:left-8 z-50 mt-4 w-[min(92vw,860px)] bg-white rounded-[24px] shadow-2xl border border-slate-200 p-4 sm:p-6"
         >
           <div
             className="grid grid-cols-1 md:grid-cols-12 gap-5"
