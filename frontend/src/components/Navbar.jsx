@@ -219,7 +219,7 @@ export default function Navbar() {
             <div className="max-w-7xl mx-auto flex items-center gap-3 text-center sm:text-left">
               <span className="w-4 h-4 text-[#00a223] shrink-0">📣</span>
               <span className="font-semibold">
-                Upload &amp; bagikan pengalaman belanja kamu di Lasdo, raih bonus hingga 10.000 Robux!
+                Upload &amp; bagikan pengalaman booking kamu di Lasdo, raih bonus hingga Rp 10.000!
               </span>
               <Link
                 to="/pesan"
