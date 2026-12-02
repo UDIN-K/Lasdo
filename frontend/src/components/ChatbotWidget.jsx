@@ -1,8 +1,9 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { MessageSquare, X, Send, Calendar, CreditCard } from 'lucide-react';
 import { sendChatMessage } from '../services/api';
 
-export default function ChatbotWidget({ onOpenSchedule, onOpenQris }) {
+export default function ChatbotWidget() {
   const [isOpen, setIsOpen] = useState(false);
   const [inputMessage, setInputMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -72,14 +73,14 @@ export default function ChatbotWidget({ onOpenSchedule, onOpenQris }) {
   return (
     <>
       {!isOpen && (
-        <div className="fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-50">
+        <div className="fixed bottom-20 right-4 md:bottom-5 sm:right-5 z-50">
           <button
             type="button"
             onClick={() => setIsOpen(true)}
             aria-label="Tanya Pengelola Lasdo Family Futsal"
-            className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white font-semibold text-xs sm:text-sm shadow-md transition-colors cursor-pointer"
+            className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#1a2029] hover:bg-slate-800 text-white font-semibold text-xs sm:text-sm shadow-lg transition-colors cursor-pointer"
           >
-            <MessageSquare className="w-4 h-4 text-emerald-400" />
+            <MessageSquare className="w-4 h-4 text-[#00a223]" />
             <span>Tanya Pengelola</span>
           </button>
         </div>
@@ -89,7 +90,7 @@ export default function ChatbotWidget({ onOpenSchedule, onOpenQris }) {
         <div
           role="dialog"
           aria-label="Pusat Bantuan Lasdo Family Futsal"
-          className="fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-50 w-[92vw] sm:w-96 h-[520px] max-h-[82vh] bg-white rounded-lg shadow-xl border border-stone-200 flex flex-col overflow-hidden"
+          className="fixed bottom-20 right-4 md:bottom-5 sm:right-5 z-50 w-[92vw] sm:w-96 h-[500px] max-h-[76vh] bg-white rounded-2xl shadow-xl border border-slate-200 flex flex-col overflow-hidden"
         >
           {/* Header */}
           <div className="px-4 py-3.5 bg-zinc-900 text-white flex items-center justify-between">
@@ -131,29 +132,23 @@ export default function ChatbotWidget({ onOpenSchedule, onOpenQris }) {
                   {m.suggestedAction && (
                     <div className="pt-2 border-t border-slate-100">
                       {m.suggestedAction.includes('Jadwal') || m.suggestedAction.includes('Pemesanan') ? (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setIsOpen(false);
-                            if (onOpenSchedule) onOpenSchedule();
-                          }}
+                        <Link
+                          to="/pesan"
+                          onClick={() => setIsOpen(false)}
                           className="w-full py-1.5 px-2.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold text-[11px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                         >
                           <Calendar className="w-3.5 h-3.5" />
                           <span>Lihat Jadwal Kosong</span>
-                        </button>
+                        </Link>
                       ) : m.suggestedAction.includes('QRIS') ? (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setIsOpen(false);
-                            if (onOpenQris) onOpenQris();
-                          }}
+                        <Link
+                          to="/qris"
+                          onClick={() => setIsOpen(false)}
                           className="w-full py-1.5 px-2.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold text-[11px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                         >
                           <CreditCard className="w-3.5 h-3.5" />
                           <span>Cek Status QRIS</span>
-                        </button>
+                        </Link>
                       ) : null}
                     </div>
                   )}

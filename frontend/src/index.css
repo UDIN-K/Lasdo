@@ -9,8 +9,8 @@
 @layer base {
   body {
     font-family: var(--font-sans);
-    color: #18181b;
-    background-color: #fafaf8;
+    color: #1a2029;
+    background-color: #ffffff;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -35,8 +35,16 @@
   input:focus-visible,
   select:focus-visible,
   textarea:focus-visible {
-    outline: 2px solid #047857;
+    outline: 2px solid #00a223;
   }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -54,7 +62,7 @@
   height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #f1f5f9;
+  background: #f2f4f7;
 }
 ::-webkit-scrollbar-thumb {
   background: #cbd5e1;
