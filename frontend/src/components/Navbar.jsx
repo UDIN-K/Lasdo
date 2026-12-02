@@ -4,10 +4,18 @@ import {
   Menu,
   X,
   Search,
-  ClipboardCheck,
+  Bell,
+  ShoppingCart,
+  User,
+  MoreHorizontal,
+  Calendar,
+  CreditCard,
   QrCode,
   ShieldCheck,
   Home,
+  Trophy,
+  Newspaper,
+  HelpCircle,
 } from 'lucide-react';
 
 export default function Navbar() {
@@ -32,260 +40,231 @@ export default function Navbar() {
 
   return (
     <>
-      {/* Top Announcement Strip (Golrox-inspired) */}
+      {/* Golrox-style Header Bar */}
       {!isAdmin && (
-        <div className="bg-[#006115] text-white text-[11px] sm:text-xs py-2 px-4">
-          <div className="max-w-7xl mx-auto flex items-center justify-center gap-2 text-center">
-            <span className="inline-block px-1.5 py-0.5 rounded bg-[#00a223] font-bold text-[10px] uppercase tracking-wide shrink-0">
-              Baru
-            </span>
-            <span className="truncate">
-              Buka setiap hari <strong>06:00 – 24:00 WIB</strong> · Booking bebas bentrok &amp; QRIS instan
-            </span>
-            <Link
-              to="/pesan"
-              className="font-bold underline underline-offset-2 hover:text-emerald-200 shrink-0 cursor-pointer"
-            >
-              Pesan Sekarang →
-            </Link>
+        <>
+          {/* Main Header */}
+          <header className="sticky top-0 z-40 bg-white border-b border-slate-200 shadow-sm">
+            <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+              <div className="flex items-center justify-between gap-3 h-12">
+                {/* Left: Logo + Wordmark */}
+                <Link
+                  to="/"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    goTo('/');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="flex items-center gap-2 shrink-0 cursor-pointer group"
+                >
+                  <span className="w-8 h-8 rounded-lg bg-[#00a223] text-white font-heading font-extrabold text-sm flex items-center justify-center shadow-xs group-hover:bg-[#006115] transition-colors">
+                    L
+                  </span>
+                  <span className="font-heading font-bold text-base sm:text-lg tracking-tight text-[#1a2029] whitespace-nowrap">
+                    Lasdo <span className="text-[#006115]">Futsal</span>
+                  </span>
+                </Link>
+
+                {/* Center: Large Search Bar */}
+                {!isAdmin && (
+                  <form
+                    onSubmit={handleSearchSubmit}
+                    className="flex-1 max-w-3xl mx-4"
+                  >
+                    <div className="relative w-full">
+                      <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        type="text"
+                        value={quickCode}
+                        onChange={(e) => setQuickCode(e.target.value)}
+                        placeholder="Cari kode booking (misal LFF-2611-001)..."
+                        aria-label="Cari kode booking atau nomor WhatsApp"
+                        className="w-full h-10 pl-10 pr-4 rounded-full bg-[#f2f4f7] border border-slate-200 text-sm text-[#1a2029] placeholder:text-slate-400 focus:bg-white focus:border-[#00a223] focus:outline-none transition-colors"
+                      />
+                    </div>
+                  </form>
+                )}
+
+                {/* Right: Notification, Cart/Order, Profile */}
+                <div className="flex items-center gap-2 shrink-0">
+                  {/* Notification Bell */}
+                  <button
+                    type="button"
+                    onClick={() => goTo('/pesan')}
+                    className="relative p-2 text-slate-600 hover:bg-[#f2f4f7] hover:text-[#006115] rounded-full transition-colors cursor-pointer"
+                    aria-label="Notifikasi"
+                  >
+                    <Bell className="w-5 h-5" />
+                    <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center">
+                      <span className="inline-flex h-[10px] w-[10px] items-center justify-center rounded-full bg-red-500 px-[2px] text-[7px] font-bold text-white shadow-[0_0_0_2px_rgba(255,255,255,0.6)] ring-[2px] ring-white">
+                        5
+                      </span>
+                    </span>
+                  </button>
+
+                  {/* Cart / Order Icon */}
+                  <button
+                    type="button"
+                    onClick={() => goTo('/qris')}
+                    className="relative p-2 text-slate-600 hover:bg-[#f2f4f7] hover:text-[#006115] rounded-full transition-colors cursor-pointer"
+                    aria-label="Pesanan Saya"
+                  >
+                    <ShoppingCart className="w-5 h-5" />
+                  </button>
+
+                  {/* Profile Dropdown */}
+                  <div className="relative inline-block">
+                    <button
+                      type="button"
+                      className="flex items-center gap-1.5 px-2 py-1 rounded-full border border-slate-200 bg-white hover:bg-[#f2f4f7] transition-colors cursor-pointer"
+                      aria-label="Profil"
+                    >
+                      <span className="w-5 h-5 rounded-full border border-slate-200 bg-slate-100 text-[10px] font-bold text-[#1a2029] flex items-center justify-center">
+                        ID
+                      </span>
+                      <MoreHorizontal className="w-3 h-3 text-slate-400 ml-0.5" />
+                    </button>
+
+                    {/* Dropdown Menu */}
+                    <div className="absolute right-0 mt-2 w-48 bg-white border border-slate-200 rounded-lg shadow-lg py-2 hidden md:block group-hover:block">
+                      <button
+                        type="button"
+                        onClick={() => goTo('/qris')}
+                        className="flex w-full items-center gap-2 px-3 py-2 text-sm text-[#1a2029] hover:bg-[#f2f4f7] cursor-pointer"
+                      >
+                        <ShoppingCart className="w-4 h-4 text-slate-500" />
+                        <span>Pesanan Saya</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => goTo('/admin')}
+                        className="flex w-full items-center gap-2 px-3 py-2 text-sm text-[#1a2029] hover:bg-[#f2f4f7] cursor-pointer"
+                      >
+                        <ShieldCheck className="w-4 h-4 text-slate-500" />
+                        <span>Portal Pengelola</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Secondary Nav Bar (Kategori, Paket Tarif, Pesan | Promo, Rating, Info, Pusat Bantuan) */}
+              {!isAdmin && (
+                <div className="flex items-center justify-between gap-1 px-2 pb-2 border-b border-slate-100">
+                  <div className="flex-1 overflow-x-auto no-scrollbar">
+                    <div className="flex items-center gap-1.5 min-w-max">
+                      <button
+                        type="button"
+                        className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-200 bg-[#f2f4f7] text-xs font-semibold text-slate-700 hover:bg-white transition-colors cursor-pointer shrink-0"
+                      >
+                        <span className="w-4 h-4 text-slate-600 shrink-0">📂</span>
+                        <span className="whitespace-nowrap">Kategori</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => goTo('/pesan')}
+                        className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-200 bg-[#f2f4f7] text-xs font-semibold text-slate-700 hover:bg-white transition-colors cursor-pointer shrink-0"
+                      >
+                        <span className="w-4 h-4 text-slate-600 shrink-0">🎫</span>
+                        <span className="whitespace-nowrap">Paket Tarif</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => goTo('/pesan')}
+                        className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-200 bg-[#f2f4f7] text-xs font-semibold text-slate-700 hover:bg-white transition-colors cursor-pointer shrink-0"
+                      >
+                        <span className="w-4 h-4 text-slate-600 shrink-0">📝</span>
+                        <span className="whitespace-nowrap">Pesan</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      className="flex items-center gap-1 px-2 py-1.5 rounded-lg border border-slate-200 bg-[#f2f4f7] text-xs font-semibold text-slate-700 hover:bg-white transition-colors cursor-pointer shrink-0"
+                    >
+                      <span className="w-4 h-4 text-emerald-600 shrink-0">🎁</span>
+                      <span className="whitespace-nowrap text-[10px]">Promo</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="flex items-center gap-1 px-2 py-1.5 rounded-lg border border-slate-200 bg-[#f2f4f7] text-xs font-semibold text-slate-700 hover:bg-white transition-colors cursor-pointer shrink-0"
+                    >
+                      <span className="w-4 h-4 text-slate-600 shrink-0">⭐</span>
+                      <span className="whitespace-nowrap text-[10px]">Penilaian</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="flex items-center gap-1 px-2 py-1.5 rounded-lg border border-slate-200 bg-[#f2f4f7] text-xs font-semibold text-slate-700 hover:bg-white transition-colors cursor-pointer shrink-0"
+                    >
+                      <span className="w-4 h-4 text-slate-600 shrink-0">📰</span>
+                      <span className="whitespace-nowrap text-[10px]">Info</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="flex items-center gap-1 px-2 py-1.5 rounded-lg border border-slate-200 bg-[#f2f4f7] text-xs font-semibold text-slate-700 hover:bg-white transition-colors cursor-pointer shrink-0"
+                    >
+                      <span className="w-4 h-4 text-slate-600 shrink-0">❓</span>
+                      <span className="whitespace-nowrap text-[10px]">Bantuan</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </header>
+
+          {/* Announcement Strip (green, below header like Golrox) */}
+          <div className="bg-[#e7f7ec] text-[#006115] text-xs sm:text-sm py-2.5 px-4 border-b border-[#bfe3c9]">
+            <div className="max-w-7xl mx-auto flex items-center gap-3 text-center sm:text-left">
+              <span className="w-4 h-4 text-[#00a223] shrink-0">📣</span>
+              <span className="font-semibold">
+                Upload &amp; bagikan pengalaman belanja kamu di Lasdo, raih bonus hingga 10.000 Robux!
+              </span>
+              <Link
+                to="/pesan"
+                className="ml-2 font-bold text-[#00a223] underline underline-offset-2 hover:text-[#006115] cursor-pointer"
+              >
+                Cek Sekarang →
+              </Link>
+            </div>
           </div>
-        </div>
+        </>
       )}
 
-      {/* Main Sticky Header (56px crisp white) */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-[0_1px_3px_rgba(26,32,41,0.06)]">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between gap-3 h-14">
-            {/* Brand Badge & Wordmark */}
-            <Link
-              to="/"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                goTo('/');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-              className="flex items-center gap-2.5 shrink-0 cursor-pointer group"
-            >
-              <span className="w-8 h-8 rounded-lg bg-[#00a223] text-white font-heading font-extrabold text-sm flex items-center justify-center shadow-xs group-hover:bg-[#006115] transition-colors">
-                L
-              </span>
-              <span className="font-heading font-bold text-base sm:text-lg tracking-tight text-[#1a2029] whitespace-nowrap">
-                Lasdo <span className="text-[#006115]">Futsal</span>
-              </span>
-            </Link>
-
-            {/* Quick Booking Lookup Bar (Desktop & Tablet) */}
-            {!isAdmin && (
-              <form
-                onSubmit={handleSearchSubmit}
-                className="hidden sm:flex items-center flex-1 max-w-xs lg:max-w-sm mx-2"
+      {/* Admin header (simplified) */}
+      {isAdmin && (
+        <header className="sticky top-0 z-40 bg-white border-b border-slate-200 shadow-sm">
+          <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-12">
+            <div className="flex items-center justify-between">
+              <Link
+                to="/"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  goTo('/');
+                }}
+                className="flex items-center gap-2 shrink-0 cursor-pointer group"
               >
-                <div className="relative w-full">
-                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <input
-                    type="text"
-                    value={quickCode}
-                    onChange={(e) => setQuickCode(e.target.value)}
-                    placeholder="Cari kode booking (misal LFF-2611-001)..."
-                    aria-label="Cari kode booking atau nomor WhatsApp"
-                    className="w-full h-9 pl-8 pr-16 rounded-full bg-[#f2f4f7] border border-slate-200 text-xs text-[#1a2029] placeholder:text-slate-400 focus:bg-white focus:border-[#00a223] focus:outline-none transition-colors"
-                  />
-                  <button
-                    type="submit"
-                    className="absolute right-1 top-1/2 -translate-y-1/2 h-7 px-3 rounded-full bg-[#00a223] hover:bg-[#006115] text-white text-[11px] font-bold transition-colors cursor-pointer"
-                  >
-                    Cek
-                  </button>
-                </div>
-              </form>
-            )}
-
-            {/* Desktop Nav Links */}
-            <nav aria-label="Navigasi Utama" className="hidden lg:flex items-center gap-6 text-xs font-semibold text-slate-600">
-              {isAdmin ? (
-                <Link
-                  to="/"
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    goTo('/');
-                  }}
-                  className="hover:text-[#006115] transition-colors whitespace-nowrap cursor-pointer"
-                >
-                  Kembali ke Beranda
-                </Link>
-              ) : (
-                <>
-                  <Link
-                    to="/"
-                    className="hover:text-[#006115] transition-colors whitespace-nowrap cursor-pointer"
-                  >
-                    Slot Kosong
-                  </Link>
-                  <Link
-                    to="/pesan"
-                    className="hover:text-[#006115] transition-colors whitespace-nowrap cursor-pointer"
-                  >
-                    Jadwal &amp; Pesan
-                  </Link>
-                  <Link
-                    to="/qris"
-                    className="hover:text-[#006115] transition-colors whitespace-nowrap cursor-pointer"
-                  >
-                    Status QRIS
-                  </Link>
-                  <Link
-                    to="/fasilitas"
-                    className="hover:text-[#006115] transition-colors whitespace-nowrap cursor-pointer"
-                  >
-                    Fasilitas
-                  </Link>
-                </>
-              )}
-            </nav>
-
-            {/* Right Action + Mobile Drawer Toggle */}
-            <div className="flex items-center gap-2 shrink-0">
-              {isAdmin ? (
-                <Link
-                  to="/"
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    goTo('/');
-                  }}
-                  className="px-3.5 py-2 text-xs font-bold rounded-lg bg-[#00a223] hover:bg-[#006115] text-white transition-colors whitespace-nowrap cursor-pointer"
-                >
-                  Tampilan Customer
-                </Link>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    goTo('/admin');
-                  }}
-                  className="px-3.5 py-2 text-xs font-bold rounded-lg bg-[#1a2029] hover:bg-slate-800 text-white transition-colors whitespace-nowrap cursor-pointer"
-                >
-                  Portal Pengelola
-                </button>
-              )}
-
+                <span className="w-8 h-8 rounded-lg bg-[#00a223] text-white font-heading font-extrabold text-sm flex items-center justify-center shadow-xs group-hover:bg-[#006115] transition-colors">
+                  L
+                </span>
+                <span className="font-heading font-bold text-base sm:text-lg tracking-tight text-[#1a2029] whitespace-nowrap">
+                  Lasdo <span className="text-[#006115]">Futsal</span>
+                </span>
+              </Link>
               <button
                 type="button"
-                onClick={() => setMobileMenuOpen((prev) => !prev)}
-                aria-label={mobileMenuOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
-                aria-expanded={mobileMenuOpen}
-                className="lg:hidden p-2 rounded-lg text-slate-700 hover:bg-[#f2f4f7] transition-colors cursor-pointer"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  goTo('/');
+                }}
+                className="px-3.5 py-2 text-xs font-bold rounded-lg bg-[#00a223] hover:bg-[#006115] text-white transition-colors whitespace-nowrap cursor-pointer"
               >
-                {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+                Tampilan Customer
               </button>
             </div>
           </div>
-
-          {/* Mobile / Tablet Drawer */}
-          {mobileMenuOpen && (
-            <div className="lg:hidden py-3 border-t border-slate-200 space-y-3">
-              {!isAdmin && (
-                <form onSubmit={handleSearchSubmit} className="sm:hidden flex items-center gap-2">
-                  <input
-                    type="text"
-                    value={quickCode}
-                    onChange={(e) => setQuickCode(e.target.value)}
-                    placeholder="Cari kode booking / nomor HP..."
-                    className="flex-1 h-9 px-3 rounded-lg bg-[#f2f4f7] border border-slate-200 text-xs text-[#1a2029] focus:bg-white focus:outline-none focus:border-[#00a223]"
-                  />
-                  <button
-                    type="submit"
-                    className="h-9 px-3.5 rounded-lg bg-[#00a223] text-white text-xs font-bold shrink-0"
-                  >
-                    Cek
-                  </button>
-                </form>
-              )}
-              <nav aria-label="Navigasi Mobile" className="grid grid-cols-2 gap-2">
-                {isAdmin ? (
-                  <Link
-                    to="/"
-                    onClick={() => {
-                      setMobileMenuOpen(false);
-                      goTo('/');
-                    }}
-                    className="px-3 py-2 text-left text-xs font-semibold text-slate-700 bg-[#f2f4f7] hover:bg-slate-200 rounded-lg block"
-                  >
-                    Kembali ke Beranda
-                  </Link>
-                ) : (
-                  <>
-                    <Link
-                      to="/"
-                      className="px-3 py-2 text-left text-xs font-semibold text-slate-700 bg-[#f2f4f7] hover:bg-slate-200 rounded-lg block"
-                    >
-                      Slot Kosong
-                    </Link>
-                    <Link
-                      to="/pesan"
-                      className="px-3 py-2 text-left text-xs font-semibold text-slate-700 bg-[#f2f4f7] hover:bg-slate-200 rounded-lg block"
-                    >
-                      Form Pemesanan
-                    </Link>
-                    <Link
-                      to="/qris"
-                      className="px-3 py-2 text-left text-xs font-semibold text-slate-700 bg-[#f2f4f7] hover:bg-slate-200 rounded-lg block"
-                    >
-                      Cek Status QRIS
-                    </Link>
-                    <Link
-                      to="/fasilitas"
-                      className="px-3 py-2 text-left text-xs font-semibold text-slate-700 bg-[#f2f4f7] hover:bg-slate-200 rounded-lg block"
-                    >
-                      Fasilitas &amp; Aturan
-                    </Link>
-                  </>
-                )}
-              </nav>
-            </div>
-          )}
-        </div>
-      </header>
-
-      {/* Mobile Bottom Navigation Bar (Golrox mobile app feel) */}
-      {!isAdmin && (
-        <nav
-          aria-label="Navigasi Bawah Ponsel"
-          className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 shadow-[0_-2px_10px_rgba(26,32,41,0.06)] grid grid-cols-4 h-[64px]"
-        >
-          <Link
-            to="/"
-            className="flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-[#006115] cursor-pointer"
-          >
-            <Home className="w-4 h-4" />
-            <span>Slot</span>
-          </Link>
-          <Link
-            to="/pesan"
-            className="flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-slate-600 hover:text-[#006115] cursor-pointer"
-          >
-            <ClipboardCheck className="w-4 h-4" />
-            <span>Pesan</span>
-          </Link>
-          <Link
-            to="/qris"
-            className="flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-slate-600 hover:text-[#006115] cursor-pointer"
-          >
-            <QrCode className="w-4 h-4" />
-            <span>QRIS</span>
-          </Link>
-          <button
-            type="button"
-            onClick={() => {
-              setMobileMenuOpen(false);
-              goTo('/admin');
-            }}
-            className="flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-slate-600 hover:text-[#1a2029] cursor-pointer"
-          >
-            <ShieldCheck className="w-4 h-4" />
-            <span>Admin</span>
-          </button>
-        </nav>
+        </header>
       )}
     </>
   );
