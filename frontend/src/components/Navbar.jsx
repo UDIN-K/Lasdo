@@ -308,8 +308,8 @@ export default function Navbar() {
               </Link>
             </nav>
 
-            {/* Right Clean Link Group on White */}
-            <div className="flex items-center gap-5 pb-2 text-xs font-bold text-[#1a2029]">
+            {/* Right Clean Link Group on White (jarak rengang ala golrox) */}
+            <div className="flex items-center gap-10 pb-2 text-xs font-bold text-[#1a2029]">
               <Link
                 to="/pesan?service=futsal"
                 className="flex items-center gap-1.5 hover:text-[#006115] transition-colors whitespace-nowrap"
