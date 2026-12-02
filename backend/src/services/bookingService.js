@@ -183,22 +183,35 @@ function lookupBooking(query) {
   const cleanQ = query.trim();
   const cleanPhone = cleanQ.replace(/[\s\-]/g, '');
 
-  const booking = db
+  const matches = db
     .prepare(
       `SELECT * FROM bookings 
        WHERE booking_code = ? 
           OR phone_number = ? 
           OR phone_number = ?
-       ORDER BY id DESC LIMIT 1`
+       ORDER BY date DESC, start_hour DESC, id DESC`
     )
-    .get(cleanQ.toUpperCase(), cleanQ, cleanPhone);
+    .all(cleanQ.toUpperCase(), cleanQ, cleanPhone);
 
-  if (!booking) {
+  if (!matches || matches.length === 0) {
     return null;
   }
 
+  const booking = matches[0];
+
   return {
     ...booking,
+    matches: matches.map((b) => ({
+      ...b,
+      qrisDetails: {
+        merchantName: 'Lasdo Family Futsal',
+        nmid: 'ID102026110015099',
+        bookingCode: b.booking_code,
+        amount: b.total_price,
+        paymentStatus: b.payment_status,
+        bookingStatus: b.booking_status,
+      },
+    })),
     qrisDetails: {
       merchantName: 'Lasdo Family Futsal',
       nmid: 'ID102026110015099',

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   CheckCircle2,
   AlertCircle,
@@ -86,12 +86,25 @@ export default function ScheduleSection({
   };
 
   useEffect(() => {
-    if (propScheduleData === undefined && !onReloadSchedule) {
-      loadSchedule(urlDate);
+    setClashWarning(null);
+    if (onReloadSchedule) {
+      if (scheduleData?.date !== urlDate) {
+        onReloadSchedule(urlDate);
+      }
     } else {
-      setClashWarning(null);
+      loadSchedule(urlDate);
     }
   }, [urlDate]);
+
+  useEffect(() => {
+    if (urlHour) {
+      const parsed = parseInt(urlHour, 10);
+      if (!Number.isNaN(parsed)) {
+        setStartHour(parsed);
+        setDuration(1);
+      }
+    }
+  }, [urlHour]);
 
   useEffect(() => {
     if (!scheduleData?.slots) return;
@@ -184,8 +197,19 @@ export default function ScheduleSection({
       });
 
       setCreatedBooking(res.data);
-      const updatedSchedule = await fetchSchedule(urlDate);
-      if (setLocalScheduleData) setLocalScheduleData(updatedSchedule);
+      try {
+        const stored = JSON.parse(localStorage.getItem('lasdo_recent_bookings') || '[]');
+        const nextList = [res.data.booking.booking_code, ...stored.filter((c) => c !== res.data.booking.booking_code)].slice(0, 10);
+        localStorage.setItem('lasdo_recent_bookings', JSON.stringify(nextList));
+      } catch {
+        // ignore storage errors
+      }
+      if (onReloadSchedule) {
+        await onReloadSchedule(urlDate);
+      } else {
+        const updatedSchedule = await fetchSchedule(urlDate);
+        setLocalScheduleData(updatedSchedule);
+      }
 
       if (onBookingSuccess) {
         onBookingSuccess(res.data.booking.booking_code);
@@ -339,34 +363,67 @@ export default function ScheduleSection({
                 </div>
               ) : (
                 <>
-                  <div className="overflow-x-auto no-scrollbar mb-4 border-b border-slate-200 pb-2">
-                    <div className="flex gap-2 min-w-max">
-                      {scheduleData.slots.map((slot) => {
-                        const isSelected = startHour === slot.hour;
-                        const isAvailable = slot.isAvailable;
-                        return (
-                          <button
-                            key={slot.hour}
-                            type="button"
-                            onClick={() => handleSlotClick(slot)}
-                            aria-pressed={isSelected}
-                            disabled={!isAvailable}
-                            className={`flex flex-col items-center gap-1.5 px-3 py-3 rounded-xl border transition-all cursor-pointer shrink-0 ${
+                  <div className="flex items-center justify-between mb-2">
+                    <h3 className="font-heading font-bold text-sm sm:text-base text-[#1a2029]">
+                      Pilih Slot Jam ({scheduleData?.operationalHours || '06:00 - 24:00 WIB'})
+                    </h3>
+                    <span className="text-xs text-slate-500 tabular-nums">
+                      {scheduleData?.availableSlotsCount ?? 0} dari {scheduleData?.totalSlots ?? 18} kosong
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                    {(scheduleData?.slots || []).map((slot) => {
+                      const isSelected = startHour === slot.hour;
+                      const isAvailable = slot.isAvailable;
+                      const slotPrice =
+                        urlService === 'serbaguna' ? slot.serbagunaPrice : slot.futsalPrice;
+                      return (
+                        <button
+                          key={slot.hour}
+                          type="button"
+                          onClick={() => handleSlotClick(slot)}
+                          aria-pressed={isSelected}
+                          className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                            !isAvailable
+                              ? 'bg-stone-100 border-stone-200 text-stone-400'
+                              : isSelected
+                              ? 'bg-[#006115] border-[#006115] text-white shadow-sm'
+                              : 'bg-white border-slate-200 text-[#1a2029] hover:border-[#00a223]'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="font-heading font-bold text-xs sm:text-sm tabular-nums">
+                              {formatHour(slot.hour)} – {formatHour(slot.endHour)}
+                            </span>
+                            <span
+                              className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded ${
+                                !isAvailable
+                                  ? 'bg-stone-200 text-stone-500'
+                                  : isSelected
+                                  ? 'bg-[#00a223] text-white'
+                                  : 'bg-[#e7f7ec] text-[#006115]'
+                              }`}
+                            >
+                              {isAvailable ? 'Kosong' : 'Terisi'}
+                            </span>
+                          </div>
+                          <div
+                            className={`text-[11px] mt-1 tabular-nums ${
                               !isAvailable
-                                ? 'bg-stone-50 border-stone-200 text-stone-400'
+                                ? 'text-stone-400'
                                 : isSelected
-                                ? 'bg-[#00a223] border-[#006115] text-white shadow-md'
-                                : 'bg-white border-slate-200 text-[#1a2029] hover:bg-[#f2f4f7]'
+                                ? 'text-emerald-100'
+                                : 'text-slate-500'
                             }`}
                           >
-                            <span className="font-heading font-bold text-xs tabular-nums">
-                              {formatHour(slot.hour)}
-                            </span>
-                            <span className="text-[10px]">{slot.isAvailable ? 'Kosong' : 'Terisi'}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
+                            {isAvailable
+                              ? `${formatRupiah(slotPrice)} / jam`
+                              : slot.booking?.customer_name || 'Sudah dipesan'}
+                          </div>
+                        </button>
+                      );
+                    })}
                   </div>
 
                   {clashWarning && (
@@ -413,18 +470,25 @@ export default function ScheduleSection({
                         {createdBooking.booking.booking_code}
                       </span>
                     </p>
-                    <div className="mt-3 flex items-center justify-center gap-2">
+                    <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                      <Link
+                        to={`/qris?q=${encodeURIComponent(createdBooking.booking.booking_code)}`}
+                        className="px-4 py-2 rounded-full bg-[#00a223] text-white text-xs font-bold hover:bg-[#006115] transition-colors"
+                      >
+                        Bayar QRIS Sekarang →
+                      </Link>
                       <button
                         type="button"
                         onClick={() => handleCopyBookingCode(createdBooking.booking.booking_code)}
-                        className="px-4 py-2 rounded-lg bg-white border border-slate-200 text-xs font-bold text-[#1a2029] hover:bg-slate-50 transition-colors cursor-pointer"
+                        className="px-3.5 py-2 rounded-full bg-white border border-slate-200 text-xs font-bold text-[#1a2029] hover:bg-slate-50 transition-colors cursor-pointer inline-flex items-center gap-1"
                       >
-                        {copiedCode ? 'Tersalin' : 'Salin Kode'}
+                        {copiedCode ? <Check className="w-3.5 h-3.5 text-[#00a223]" /> : <Copy className="w-3.5 h-3.5" />}
+                        <span>{copiedCode ? 'Tersalin' : 'Salin Kode'}</span>
                       </button>
                       <button
                         type="button"
                         onClick={handleResetForNewBooking}
-                        className="px-4 py-2 rounded-lg bg-[#00a223] text-white text-xs font-bold hover:bg-[#006115] transition-colors cursor-pointer"
+                        className="px-3.5 py-2 rounded-full bg-white border border-slate-200 text-[#1a2029] text-xs font-bold hover:bg-slate-50 transition-colors cursor-pointer"
                       >
                         Pesan Lagi
                       </button>
@@ -469,6 +533,26 @@ export default function ScheduleSection({
                         Gunakan nomor HP Indonesia yang valid (08... atau +62...).
                       </p>
                     )}
+                  </div>
+
+                  <div>
+                    <label htmlFor="booking-start-hour" className="block text-xs font-bold text-slate-700 mb-1.5">
+                      Jam Mulai
+                    </label>
+                    <select
+                      id="booking-start-hour"
+                      value={startHour}
+                      onChange={(e) => setStartHour(parseInt(e.target.value, 10))}
+                      className="w-full bg-[#f2f4f7] border border-slate-200 rounded-lg px-3 py-2.5 text-xs sm:text-sm text-[#1a2029] focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600 tabular-nums"
+                    >
+                      {(scheduleData?.slots || Array.from({ length: 18 }, (_, i) => ({ hour: i + 6, isAvailable: true }))).map(
+                        (s) => (
+                          <option key={s.hour} value={s.hour} disabled={!s.isAvailable}>
+                            {formatHour(s.hour)} WIB {!s.isAvailable ? '(Terisi)' : ''}
+                          </option>
+                        )
+                      )}
+                    </select>
                   </div>
 
                   <div>

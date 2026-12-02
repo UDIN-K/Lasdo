@@ -83,7 +83,7 @@ export default function App() {
         <Route
           path="/pesan"
           element={
-            <div className="min-h-screen bg-[#fafaf8] text-[#1a2029] flex flex-col font-sans">
+            <div className="min-h-screen bg-white text-[#1a2029] flex flex-col font-sans pb-[68px] md:pb-0">
               <Navbar />
               <main className="flex-1">
                 <ScheduleSection
@@ -94,6 +94,7 @@ export default function App() {
                   onBookingSuccess={handleBookingSuccess}
                 />
               </main>
+              <ChatbotWidget />
               <Footer onSwitchToAdmin={() => goTo('/admin')} />
             </div>
           }
@@ -101,11 +102,12 @@ export default function App() {
         <Route
           path="/qris"
           element={
-            <div className="min-h-screen bg-[#fafaf8] text-[#1a2029] flex flex-col font-sans">
+            <div className="min-h-screen bg-white text-[#1a2029] flex flex-col font-sans pb-[68px] md:pb-0">
               <Navbar />
-              <main className="flex-1 pt-12 sm:pt-14">
+              <main className="flex-1">
                 <QrisLookupSection prefillCode={qrisPrefillCode} />
               </main>
+              <ChatbotWidget />
               <Footer onSwitchToAdmin={() => goTo('/admin')} />
             </div>
           }
@@ -113,11 +115,12 @@ export default function App() {
         <Route
           path="/fasilitas"
           element={
-            <div className="min-h-screen bg-[#fafaf8] text-[#1a2029] flex flex-col font-sans">
+            <div className="min-h-screen bg-white text-[#1a2029] flex flex-col font-sans pb-[68px] md:pb-0">
               <Navbar />
-              <main className="flex-1 pt-12 sm:pt-14">
+              <main className="flex-1">
                 <FacilitiesSection />
               </main>
+              <ChatbotWidget />
               <Footer onSwitchToAdmin={() => goTo('/admin')} />
             </div>
           }

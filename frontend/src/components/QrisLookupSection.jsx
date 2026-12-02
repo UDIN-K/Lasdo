@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   Search,
   Copy,
@@ -9,9 +9,18 @@ import {
   Clock,
   CheckCircle2,
   XCircle,
+  Calendar,
+  QrCode,
+  ReceiptText,
+  CalendarDays,
+  Building2,
+  ShieldCheck,
+  Sparkles,
 } from 'lucide-react';
 import { lookupBooking } from '../services/api';
 import { formatHour, formatRupiah } from '../utils/bookingHelpers';
+import venueCourtImg from '../assets/images/venue_futsal_court_1795716184209.jpg';
+import hallImg from '../assets/images/venue_multipurpose_hall_1795716184581.jpg';
 
 function buildDeterministicQrMatrix(seedText) {
   const size = 21;
@@ -60,26 +69,40 @@ function buildDeterministicQrMatrix(seedText) {
   return grid;
 }
 
+const DEMO_CODES = ['LFF-2611-001', 'LFF-2611-003', 'LFF-2611-004'];
+
 export default function QrisLookupSection({ prefillCode }) {
   const [searchParams, setSearchParams] = useSearchParams();
-  const urlQuery = searchParams.get('q') || prefillCode || 'LFF-2611-001';
-  const [query, setQuery] = useState(urlQuery);
-  const [bookingData, setBookingData] = useState(null);
+  const urlQuery = searchParams.get('q') || '';
+
+  const [query, setQuery] = useState(urlQuery || prefillCode || 'LFF-2611-001');
+  const [orders, setOrders] = useState([]);
+  const [selectedOrderCode, setSelectedOrderCode] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
-  const [copied, setCopied] = useState(false);
+  const [copiedCode, setCopiedCode] = useState(null);
 
-  const handleSearch = async (searchQ = query) => {
-    if (!searchQ || !searchQ.trim()) return;
-    setSearchParams({ q: searchQ.trim() }, { replace: true });
+  const [statusTab, setStatusTab] = useState('semua');
+  const [serviceFilter, setServiceFilter] = useState('');
+  const [dateFilter, setDateFilter] = useState('');
+
+  const loadByQuery = async (searchQ, updateUrl = false) => {
+    const clean = (searchQ || '').trim();
+    if (!clean) return;
+    if (updateUrl) {
+      setSearchParams({ q: clean }, { replace: true });
+    }
     setIsLoading(true);
     setError(null);
     try {
-      const data = await lookupBooking(searchQ.trim());
-      setBookingData(data);
+      const data = await lookupBooking(clean);
+      const list = Array.isArray(data.matches) && data.matches.length > 0 ? data.matches : [data];
+      setOrders(list);
+      setSelectedOrderCode(list[0].booking_code);
     } catch (err) {
       setError(err.message || 'Pesanan tidak ditemukan.');
-      setBookingData(null);
+      setOrders([]);
+      setSelectedOrderCode(null);
     } finally {
       setIsLoading(false);
     }
@@ -88,294 +111,590 @@ export default function QrisLookupSection({ prefillCode }) {
   useEffect(() => {
     if (urlQuery) {
       setQuery(urlQuery);
-      handleSearch(urlQuery);
+      loadByQuery(urlQuery, false);
+      return;
     }
+
+    let recentCodes = [];
+    try {
+      recentCodes = JSON.parse(localStorage.getItem('lasdo_recent_bookings') || '[]');
+    } catch {
+      recentCodes = [];
+    }
+
+    const initialCodes = [...new Set([...recentCodes, ...DEMO_CODES])].slice(0, 4);
+    let cancelled = false;
+
+    (async () => {
+      setIsLoading(true);
+      setError(null);
+      const results = await Promise.allSettled(initialCodes.map((c) => lookupBooking(c)));
+      if (cancelled) return;
+      const loaded = [];
+      const seen = new Set();
+      for (const r of results) {
+        if (r.status === 'fulfilled' && r.value && !seen.has(r.value.booking_code)) {
+          seen.add(r.value.booking_code);
+          loaded.push(r.value);
+        }
+      }
+      setOrders(loaded);
+      if (loaded.length > 0) {
+        setSelectedOrderCode(loaded[0].booking_code);
+      }
+      setIsLoading(false);
+    })();
+
+    return () => {
+      cancelled = true;
+    };
   }, [urlQuery]);
+
+  const filteredOrders = useMemo(() => {
+    return orders.filter((ord) => {
+      if (statusTab === 'belum_bayar' && ord.payment_status !== 'Belum Bayar') return false;
+      if (statusTab === 'lunas' && ord.payment_status !== 'Lunas') return false;
+      if (serviceFilter && ord.service_type !== serviceFilter) return false;
+      if (dateFilter && ord.date !== dateFilter) return false;
+      return true;
+    });
+  }, [orders, statusTab, serviceFilter, dateFilter]);
+
+  const activeOrder =
+    filteredOrders.find((o) => o.booking_code === selectedOrderCode) || filteredOrders[0] || null;
+
+  const qrMatrix = useMemo(
+    () => buildDeterministicQrMatrix(activeOrder?.booking_code || 'LFF-2611-001'),
+    [activeOrder?.booking_code]
+  );
 
   const copyCode = (code) => {
     navigator.clipboard.writeText(code);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    setCopiedCode(code);
+    setTimeout(() => setCopiedCode(null), 2000);
   };
 
-  const qrMatrix = useMemo(
-    () => buildDeterministicQrMatrix(bookingData?.booking_code || 'LFF-2611-001'),
-    [bookingData?.booking_code]
-  );
-
-  const isCancelled = bookingData?.booking_status === 'Dibatalkan';
-  const isPaid = bookingData?.payment_status === 'Lunas';
-  const isConfirmed =
-    bookingData?.booking_status === 'Dikonfirmasi' || bookingData?.booking_status === 'Selesai';
+  const unpaidCount = orders.filter((o) => o.payment_status === 'Belum Bayar').length;
+  const paidCount = orders.filter((o) => o.payment_status === 'Lunas').length;
 
   return (
-    <section id="qris" className="py-7 sm:py-9 bg-white scroll-mt-20">
+    <section id="qris" className="py-6 sm:py-8 bg-white min-h-[70vh]">
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-        <div className="rounded-2xl sm:rounded-[20px] bg-[#f2f4f7] p-4 sm:p-7 border border-slate-200/80 space-y-6">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-            <div>
-              <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#00a223]/10 text-[#006115] text-[11px] font-bold mb-2">
-                Pelacakan &amp; Pembayaran
-              </span>
-              <h2 className="font-heading text-xl sm:text-2xl font-extrabold text-[#1a2029] tracking-tight">
-                Cek Status Pesanan &amp; Bayar QRIS
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-500 mt-1">
-                Masukkan kode booking atau nomor WhatsApp untuk melihat tagihan dan QRIS resmi.
-              </p>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* LEFT SIDEBAR */}
+          <aside className="lg:col-span-4 space-y-4">
+            <div className="bg-white rounded-[20px] border border-slate-200/90 shadow-xs overflow-hidden">
+              <div className="p-5 space-y-4">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-12 h-12 rounded-full bg-[#e7f7ec] border border-[#bfe3c9] text-[#006115] font-heading font-extrabold text-base flex items-center justify-center shrink-0">
+                      LF
+                    </div>
+                    <div className="min-w-0">
+                      <div className="font-heading font-extrabold text-sm text-[#1a2029] truncate">
+                        Lasdo Family Futsal
+                      </div>
+                      <div className="text-[11px] text-slate-500 truncate">
+                        Pelacakan &amp; QRIS Resmi
+                      </div>
+                    </div>
+                  </div>
+                  <Link
+                    to="/pesan"
+                    className="px-3.5 py-1.5 rounded-full border border-slate-300 text-xs font-bold text-[#1a2029] hover:border-[#00a223] hover:text-[#006115] transition-colors shrink-0"
+                  >
+                    Booking
+                  </Link>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div className="rounded-xl bg-[#f2f4f7] px-3 py-2.5">
+                    <span className="text-[11px] text-slate-500 block">Jam Buka</span>
+                    <span className="text-xs font-extrabold text-[#1a2029] tabular-nums">
+                      06:00 – 24:00
+                    </span>
+                  </div>
+                  <div className="rounded-xl bg-[#f2f4f7] px-3 py-2.5">
+                    <span className="text-[11px] text-slate-500 block">QRIS NMID</span>
+                    <span className="text-xs font-extrabold text-[#1a2029] font-mono truncate block">
+                      110015099
+                    </span>
+                  </div>
+                </div>
+
+                <div className="rounded-2xl border border-slate-200 p-3.5 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#1a2029] text-white text-[11px] font-bold">
+                      <Sparkles className="w-3 h-3 text-[#00a223]" />
+                      <span>Cek Cepat</span>
+                    </span>
+                    <Link
+                      to="/pesan"
+                      className="text-[11px] font-bold text-[#006115] hover:underline"
+                    >
+                      Buat Pesanan Baru →
+                    </Link>
+                  </div>
+
+                  <div className="text-[11px] text-slate-500">
+                    Pilih kode contoh untuk menguji status &amp; QRIS:
+                  </div>
+
+                  <div className="flex flex-wrap gap-1.5">
+                    {DEMO_CODES.map((code) => (
+                      <button
+                        key={code}
+                        type="button"
+                        onClick={() => {
+                          setQuery(code);
+                          loadByQuery(code, true);
+                        }}
+                        className={`px-2.5 py-1 rounded-full font-mono text-[11px] font-bold border transition-colors cursor-pointer ${
+                          selectedOrderCode === code
+                            ? 'bg-[#e7f7ec] border-[#00a223] text-[#006115]'
+                            : 'bg-[#f2f4f7] border-slate-200 text-slate-700 hover:bg-slate-200'
+                        }`}
+                      >
+                        {code}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <nav aria-label="Menu Pesanan" className="border-t border-slate-200 py-2">
+                <Link
+                  to="/qris"
+                  className="relative flex items-center gap-3 px-5 py-2.5 text-xs font-extrabold text-[#006115] bg-[#e7f7ec]/50"
+                >
+                  <span className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r bg-[#00a223]" />
+                  <ReceiptText className="w-4 h-4 text-[#00a223]" />
+                  <span>Pesanan &amp; QRIS</span>
+                </Link>
+                <Link
+                  to="/pesan"
+                  className="flex items-center gap-3 px-5 py-2.5 text-xs font-semibold text-slate-700 hover:bg-[#f2f4f7]"
+                >
+                  <CalendarDays className="w-4 h-4 text-slate-500" />
+                  <span>Jadwal &amp; Form Pemesanan</span>
+                </Link>
+                <Link
+                  to="/fasilitas"
+                  className="flex items-center gap-3 px-5 py-2.5 text-xs font-semibold text-slate-700 hover:bg-[#f2f4f7]"
+                >
+                  <Building2 className="w-4 h-4 text-slate-500" />
+                  <span>Fasilitas &amp; Tata Tertib</span>
+                </Link>
+                <div className="my-1.5 border-t border-slate-100" />
+                <Link
+                  to="/admin"
+                  className="flex items-center gap-3 px-5 py-2.5 text-xs font-semibold text-slate-700 hover:bg-[#f2f4f7]"
+                >
+                  <ShieldCheck className="w-4 h-4 text-slate-500" />
+                  <span>Portal Pengelola</span>
+                </Link>
+              </nav>
+            </div>
+          </aside>
+
+          {/* RIGHT MAIN PANEL */}
+          <div className="lg:col-span-8 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h1 className="font-heading text-2xl font-extrabold text-[#1a2029] tracking-tight">
+                Pesanan
+              </h1>
+              {activeOrder && (
+                <button
+                  type="button"
+                  onClick={() => loadByQuery(query || activeOrder.booking_code, false)}
+                  disabled={isLoading}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#f2f4f7] border border-slate-200 text-xs font-bold text-[#1a2029] hover:bg-slate-200 transition-colors cursor-pointer"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+                  <span>Perbarui Status</span>
+                </button>
+              )}
             </div>
 
-            <div className="w-full md:w-auto md:min-w-[380px]">
+            <div className="rounded-2xl bg-[#e7f7ec] border border-[#c5ebd0] px-4 py-3 flex items-center gap-3 text-xs sm:text-sm text-[#1a2029]">
+              <span className="w-5 h-5 rounded-full bg-[#00a223] text-white font-extrabold text-xs flex items-center justify-center shrink-0">
+                !
+              </span>
+              <span>
+                Tidak dapat menemukan pesanan? Masukkan kode booking (misal{' '}
+                <strong className="font-mono">LFF-2611-001</strong>) atau nomor WhatsApp pemesan.
+              </span>
+            </div>
+
+            {/* Filter Controls Row */}
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
-                  handleSearch();
+                  loadByQuery(query, true);
                 }}
-                className="flex items-center gap-2"
+                className="sm:col-span-6 flex items-center gap-2"
               >
                 <div className="relative flex-1">
-                  <label htmlFor="qris-lookup-input" className="sr-only">
-                    Kode Booking atau Nomor WhatsApp
-                  </label>
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     id="qris-lookup-input"
                     type="text"
-                    placeholder="Kode Booking (LFF-...) atau Nomor HP..."
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    className="w-full bg-white border border-slate-200 rounded-full pl-10 pr-4 py-2.5 text-xs sm:text-sm text-[#1a2029] placeholder:text-slate-400 focus:outline-none focus:border-[#00a223]"
+                    placeholder="Kode Booking / Nomor WhatsApp"
+                    aria-label="Kode Booking atau Nomor WhatsApp"
+                    className="w-full h-10 bg-white border border-slate-200 rounded-xl pl-10 pr-3 text-xs sm:text-sm text-[#1a2029] placeholder:text-slate-400 focus:border-[#00a223] focus:outline-none"
                   />
-                  <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
                 </div>
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="px-5 py-2.5 rounded-full bg-[#00a223] hover:bg-[#006115] text-white font-bold text-xs sm:text-sm shrink-0 transition-colors disabled:opacity-50 cursor-pointer"
+                  className="h-10 px-4 rounded-xl bg-[#00a223] hover:bg-[#006115] text-white text-xs font-bold shrink-0 transition-colors cursor-pointer disabled:opacity-50"
                 >
-                  {isLoading ? 'Mencari...' : 'Cari'}
+                  {isLoading ? '...' : 'Cari'}
                 </button>
               </form>
 
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 px-2 text-xs text-slate-500">
-                <span>Contoh:</span>
-                {['LFF-2611-001', 'LFF-2611-003', 'LFF-2611-004'].map((demoCode) => (
-                  <button
-                    key={demoCode}
-                    type="button"
-                    onClick={() => {
-                      setQuery(demoCode);
-                      handleSearch(demoCode);
-                    }}
-                    className="font-mono text-[#006115] hover:underline font-semibold cursor-pointer"
-                  >
-                    {demoCode}
-                  </button>
-                ))}
+              <div className="sm:col-span-3">
+                <select
+                  aria-label="Filter Kategori Layanan"
+                  value={serviceFilter}
+                  onChange={(e) => setServiceFilter(e.target.value)}
+                  className="w-full h-10 bg-white border border-slate-200 rounded-xl px-3 text-xs font-semibold text-[#1a2029] focus:border-[#00a223] focus:outline-none"
+                >
+                  <option value="">Kategori: Semua</option>
+                  <option value="futsal">Lapangan Futsal</option>
+                  <option value="serbaguna">Gedung Serbaguna</option>
+                </select>
+              </div>
+
+              <div className="sm:col-span-3 relative">
+                <Calendar className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="date"
+                  aria-label="Filter Tanggal Pesanan"
+                  value={dateFilter}
+                  onChange={(e) => setDateFilter(e.target.value)}
+                  className="w-full h-10 bg-white border border-slate-200 rounded-xl pl-8 pr-2 text-xs font-semibold text-[#1a2029] focus:border-[#00a223] focus:outline-none"
+                />
               </div>
             </div>
+
+            {/* Status Tabs */}
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setStatusTab('semua')}
+                className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl border text-xs font-bold transition-colors cursor-pointer ${
+                  statusTab === 'semua'
+                    ? 'bg-[#e7f7ec] border-[#00a223] text-[#006115]'
+                    : 'bg-white border-slate-200 text-slate-600 hover:bg-[#f2f4f7]'
+                }`}
+              >
+                <span>Semua</span>
+                <span
+                  className={`min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-extrabold flex items-center justify-center ${
+                    statusTab === 'semua' ? 'bg-[#df2929] text-white' : 'bg-slate-200 text-slate-700'
+                  }`}
+                >
+                  {orders.length}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setStatusTab('belum_bayar')}
+                className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl border text-xs font-bold transition-colors cursor-pointer ${
+                  statusTab === 'belum_bayar'
+                    ? 'bg-[#e7f7ec] border-[#00a223] text-[#006115]'
+                    : 'bg-white border-slate-200 text-slate-600 hover:bg-[#f2f4f7]'
+                }`}
+              >
+                <span>Belum Bayar</span>
+                <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold flex items-center justify-center">
+                  {unpaidCount}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setStatusTab('lunas')}
+                className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl border text-xs font-bold transition-colors cursor-pointer ${
+                  statusTab === 'lunas'
+                    ? 'bg-[#e7f7ec] border-[#00a223] text-[#006115]'
+                    : 'bg-white border-slate-200 text-slate-600 hover:bg-[#f2f4f7]'
+                }`}
+              >
+                <span>Lunas</span>
+                <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-slate-200 text-slate-700 text-[10px] font-extrabold flex items-center justify-center">
+                  {paidCount}
+                </span>
+              </button>
+            </div>
+
+            {error && (
+              <div
+                role="alert"
+                className="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-800 text-xs sm:text-sm flex items-center gap-3"
+              >
+                <AlertCircle className="w-5 h-5 text-red-600 shrink-0" />
+                <span>{error}</span>
+              </div>
+            )}
+
+            {filteredOrders.length === 0 && !isLoading && !error ? (
+              <div className="bg-[#f2f4f7] rounded-2xl border border-slate-200 p-8 text-center">
+                <p className="text-sm font-bold text-[#1a2029]">Tidak ada pesanan pada filter ini.</p>
+                <p className="text-xs text-slate-500 mt-1">
+                  Coba reset filter status/tanggal atau masukkan kode booking lain.
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+                <div className="xl:col-span-7 space-y-3.5">
+                  {filteredOrders.map((ord) => {
+                    const isSelected = activeOrder?.booking_code === ord.booking_code;
+                    const isPaid = ord.payment_status === 'Lunas';
+                    const isCancelled = ord.booking_status === 'Dibatalkan';
+                    const isSerbaguna = ord.service_type === 'serbaguna';
+
+                    return (
+                      <div
+                        key={ord.booking_code}
+                        onClick={() => setSelectedOrderCode(ord.booking_code)}
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            setSelectedOrderCode(ord.booking_code);
+                          }
+                        }}
+                        className={`rounded-2xl overflow-hidden bg-white transition-all cursor-pointer ${
+                          isSelected
+                            ? 'border-2 border-[#00a223] shadow-md'
+                            : 'border border-slate-200 shadow-xs hover:border-slate-300'
+                        }`}
+                      >
+                        <div className="bg-[#006115] text-white px-4 py-2 flex items-center justify-between text-xs font-bold">
+                          <span>{isSerbaguna ? 'Gedung Serbaguna' : 'Lapangan Futsal'}</span>
+                          <span className="tabular-nums text-emerald-100">
+                            {ord.date} • {formatHour(ord.start_hour)} – {formatHour(ord.end_hour)}
+                          </span>
+                        </div>
+
+                        <div className="p-4 space-y-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-dashed border-slate-200">
+                            <div className="flex items-center gap-2 text-xs font-bold text-[#1a2029]">
+                              <span className="w-6 h-6 rounded-full bg-[#f2f4f7] border border-slate-200 flex items-center justify-center text-[10px] font-extrabold text-[#006115]">
+                                {ord.customer_name?.slice(0, 2).toUpperCase()}
+                              </span>
+                              <span>{ord.customer_name}</span>
+                              <span className="text-slate-400 font-normal tabular-nums">
+                                ({ord.phone_number})
+                              </span>
+                            </div>
+
+                            <span
+                              className={`px-2.5 py-0.5 rounded-full border text-[11px] font-bold ${
+                                isCancelled
+                                  ? 'bg-red-50 border-red-200 text-red-700'
+                                  : isPaid
+                                  ? 'bg-[#e7f7ec] border-[#00a223] text-[#006115]'
+                                  : 'bg-amber-50 border-amber-300 text-amber-800'
+                              }`}
+                            >
+                              {isCancelled ? 'Dibatalkan' : `${ord.booking_status} · ${ord.payment_status}`}
+                            </span>
+                          </div>
+
+                          <div className="flex items-center justify-between gap-3">
+                            <div className="flex items-center gap-3 min-w-0">
+                              <img
+                                src={isSerbaguna ? hallImg : venueCourtImg}
+                                alt=""
+                                className="w-12 h-12 rounded-xl object-cover border border-slate-200 shrink-0"
+                              />
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-1.5">
+                                  <span className="font-mono font-extrabold text-sm text-[#1a2029]">
+                                    {ord.booking_code}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      copyCode(ord.booking_code);
+                                    }}
+                                    aria-label="Salin kode booking"
+                                    className="p-1 rounded text-slate-400 hover:text-[#006115] hover:bg-[#f2f4f7] cursor-pointer"
+                                  >
+                                    {copiedCode === ord.booking_code ? (
+                                      <Check className="w-3.5 h-3.5 text-[#00a223]" />
+                                    ) : (
+                                      <Copy className="w-3.5 h-3.5" />
+                                    )}
+                                  </button>
+                                </div>
+                                <div className="text-[11px] text-slate-500">
+                                  {ord.duration} jam · {formatRupiah(ord.locked_price_per_hour)}/jam
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="text-right shrink-0">
+                              <div className="font-heading font-extrabold text-sm sm:text-base text-[#1a2029] tabular-nums">
+                                {formatRupiah(ord.total_price)}
+                              </div>
+                              <div className="text-[10px] text-slate-500">Tarif terkunci</div>
+                            </div>
+                          </div>
+
+                          <div className="pt-2.5 border-t border-dashed border-slate-200 flex items-center justify-between gap-2">
+                            <span className="text-[11px] text-slate-600 truncate">
+                              {ord.event_notes ? `Catatan: ${ord.event_notes}` : 'Pembayaran via QRIS Resmi Arena'}
+                            </span>
+                            <span className="px-3 py-1 rounded-full bg-[#00a223] text-white text-[11px] font-bold shrink-0 inline-flex items-center gap-1">
+                              <QrCode className="w-3 h-3" />
+                              <span>{isSelected ? 'QRIS Aktif' : 'Lihat QRIS'}</span>
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {activeOrder && (
+                  <div className="xl:col-span-5 bg-white p-5 rounded-2xl border-2 border-[#00a223] shadow-sm text-center space-y-4 sticky top-24">
+                    <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                      <span className="font-heading font-extrabold text-[#1a2029] text-sm">
+                        QRIS Pembayaran
+                      </span>
+                      <span className="text-[11px] font-mono text-slate-500">
+                        {activeOrder.booking_code}
+                      </span>
+                    </div>
+
+                    {activeOrder.booking_status === 'Dibatalkan' ? (
+                      <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs flex items-center gap-2 text-left">
+                        <XCircle className="w-4 h-4 text-red-600 shrink-0" />
+                        <span>Pesanan dibatalkan. Hubungi pengelola untuk jadwal ulang.</span>
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-3 rounded-xl bg-[#f2f4f7] border border-slate-200 divide-x divide-slate-200 overflow-hidden text-[11px] text-left">
+                        <div className="p-2 bg-[#e7f7ec]/70">
+                          <span className="font-bold text-[#006115] block">1. Dibuat</span>
+                          <span className="text-slate-600">Terkunci</span>
+                        </div>
+                        <div
+                          className={`p-2 ${
+                            activeOrder.payment_status === 'Lunas' ? 'bg-[#e7f7ec]/70' : 'bg-amber-50'
+                          }`}
+                        >
+                          <span
+                            className={`font-bold block ${
+                              activeOrder.payment_status === 'Lunas' ? 'text-[#006115]' : 'text-amber-800'
+                            }`}
+                          >
+                            2. QRIS
+                          </span>
+                          <span className="text-slate-600">{activeOrder.payment_status}</span>
+                        </div>
+                        <div
+                          className={`p-2 ${
+                            activeOrder.booking_status === 'Dikonfirmasi' ||
+                            activeOrder.booking_status === 'Selesai'
+                              ? 'bg-[#e7f7ec]/70'
+                              : 'bg-white'
+                          }`}
+                        >
+                          <span className="font-bold text-[#1a2029] block">3. Status</span>
+                          <span className="text-slate-600 truncate block">{activeOrder.booking_status}</span>
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="py-1">
+                      <div className="inline-block p-2.5 bg-white border border-slate-200 rounded-xl">
+                        <svg
+                          className="w-36 h-36 mx-auto"
+                          viewBox="0 0 210 210"
+                          fill="none"
+                          xmlns="http://www.w3.org/2000/svg"
+                          role="img"
+                          aria-label={`Kode QRIS pembayaran untuk ${activeOrder.booking_code}`}
+                        >
+                          <rect width="210" height="210" fill="#ffffff" />
+                          {qrMatrix.map((row, r) =>
+                            row.map((filled, c) =>
+                              filled ? (
+                                <rect
+                                  key={`${r}-${c}`}
+                                  x={c * 10}
+                                  y={r * 10}
+                                  width="9.5"
+                                  height="9.5"
+                                  fill="#1a2029"
+                                  rx="1"
+                                />
+                              ) : null
+                            )
+                          )}
+                          <rect
+                            x="82"
+                            y="82"
+                            width="46"
+                            height="46"
+                            rx="6"
+                            fill="#ffffff"
+                            stroke="#e4e4e7"
+                            strokeWidth="2"
+                          />
+                          <text
+                            x="105"
+                            y="109"
+                            fontFamily="Bricolage Grotesque, Plus Jakarta Sans, sans-serif"
+                            fontSize="13"
+                            fontWeight="800"
+                            fill="#006115"
+                            textAnchor="middle"
+                          >
+                            LFF
+                          </text>
+                        </svg>
+                      </div>
+
+                      <div className="mt-2.5 text-sm font-extrabold text-[#1a2029]">
+                        Lasdo Family Futsal
+                      </div>
+                      <div className="text-xs text-slate-600 tabular-nums mt-0.5">
+                        Total: <strong className="text-[#006115]">{formatRupiah(activeOrder.total_price)}</strong>
+                      </div>
+                      <div className="mt-1 inline-flex items-center gap-1 text-xs font-bold">
+                        {activeOrder.payment_status === 'Lunas' ? (
+                          <>
+                            <CheckCircle2 className="w-3.5 h-3.5 text-[#00a223]" />
+                            <span className="text-[#006115]">Pembayaran Lunas</span>
+                          </>
+                        ) : (
+                          <>
+                            <Clock className="w-3.5 h-3.5 text-amber-600" />
+                            <span className="text-amber-700">Menunggu Pembayaran</span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+
+                    <p className="text-[11px] text-slate-500 pt-2 border-t border-dashed border-slate-200">
+                      Mendukung BCA, Mandiri, BRI, BNI, GoPay, OVO, Dana &amp; ShopeePay.
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
-
-          {error && (
-            <div
-              role="alert"
-              className="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-800 text-xs sm:text-sm flex items-center gap-3"
-            >
-              <AlertCircle className="w-5 h-5 text-red-600 shrink-0" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          {bookingData && (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-              {/* Order Slip Card */}
-              <div className="lg:col-span-7 bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/90 shadow-xs space-y-5">
-                <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-dashed border-slate-200">
-                  <div>
-                    <span className="text-xs text-slate-500 block">Kode Booking</span>
-                    <div className="flex items-center gap-2 mt-0.5">
-                      <span className="font-mono text-xl font-extrabold text-[#1a2029] tracking-tight">
-                        {bookingData.booking_code}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => copyCode(bookingData.booking_code)}
-                        aria-label="Salin kode booking"
-                        className="p-1.5 rounded-lg text-slate-500 hover:text-[#006115] hover:bg-[#f2f4f7] transition-colors cursor-pointer"
-                      >
-                        {copied ? <Check className="w-4 h-4 text-[#00a223]" /> : <Copy className="w-4 h-4" />}
-                      </button>
-                      {copied && <span className="text-xs font-bold text-[#00a223]">Tersalin</span>}
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => handleSearch(bookingData.booking_code)}
-                    disabled={isLoading}
-                    aria-label="Perbarui status pesanan"
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#f2f4f7] border border-slate-200 text-xs font-bold text-[#1a2029] hover:bg-slate-200 transition-colors cursor-pointer"
-                  >
-                    <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
-                    <span>Perbarui</span>
-                  </button>
-                </div>
-
-                {isCancelled ? (
-                  <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs sm:text-sm flex items-center gap-2.5">
-                    <XCircle className="w-5 h-5 text-red-600 shrink-0" />
-                    <span>
-                      Pesanan ini berstatus <strong>Dibatalkan</strong>. Hubungi pengelola untuk penjadwalan ulang.
-                    </span>
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-3 rounded-xl bg-[#f2f4f7] border border-slate-200 divide-x divide-slate-200 overflow-hidden text-xs">
-                    <div className="p-3 bg-emerald-50/70">
-                      <span className="font-bold text-[#006115] block">1. Diajukan</span>
-                      <span className="text-slate-600 text-[11px]">Jadwal terkunci</span>
-                    </div>
-                    <div className={`p-3 ${isPaid ? 'bg-emerald-50/70' : 'bg-amber-50/80'}`}>
-                      <span className={`font-bold block ${isPaid ? 'text-[#006115]' : 'text-amber-800'}`}>
-                        2. Pembayaran
-                      </span>
-                      <span className="text-slate-600 text-[11px]">
-                        {isPaid ? 'Lunas terverifikasi' : 'Menunggu QRIS'}
-                      </span>
-                    </div>
-                    <div className={`p-3 ${isConfirmed ? 'bg-emerald-50/70' : 'bg-white'}`}>
-                      <span className={`font-bold block ${isConfirmed ? 'text-[#006115]' : 'text-slate-500'}`}>
-                        3. Konfirmasi
-                      </span>
-                      <span className="text-slate-600 text-[11px]">{bookingData.booking_status}</span>
-                    </div>
-                  </div>
-                )}
-
-                <div className="grid grid-cols-2 gap-4 text-xs sm:text-sm">
-                  <div>
-                    <span className="text-slate-500 text-xs block">Pemesan</span>
-                    <span className="font-bold text-[#1a2029]">{bookingData.customer_name}</span>
-                  </div>
-                  <div>
-                    <span className="text-slate-500 text-xs block">Nomor WhatsApp</span>
-                    <span className="font-semibold text-[#1a2029] tabular-nums">{bookingData.phone_number}</span>
-                  </div>
-                  <div>
-                    <span className="text-slate-500 text-xs block">Layanan</span>
-                    <span className="font-bold text-[#1a2029]">
-                      {bookingData.service_type === 'serbaguna' ? 'Gedung Serbaguna' : 'Lapangan Futsal'}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-slate-500 text-xs block">Jadwal Sewa</span>
-                    <span className="font-bold text-[#1a2029] tabular-nums">
-                      {bookingData.date} ({formatHour(bookingData.start_hour)} – {formatHour(bookingData.end_hour)})
-                    </span>
-                  </div>
-                </div>
-
-                {bookingData.event_notes && (
-                  <div className="pt-3 border-t border-slate-100 text-xs text-slate-600">
-                    <strong className="text-[#1a2029]">Catatan:</strong> {bookingData.event_notes}
-                  </div>
-                )}
-
-                <div className="pt-4 border-t border-dashed border-slate-200 flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <span className="text-xs font-bold text-slate-700 block">Total Tagihan</span>
-                    <span className="text-[11px] text-slate-500 tabular-nums">
-                      Tarif {formatRupiah(bookingData.locked_price_per_hour)} / jam
-                    </span>
-                  </div>
-                  <div className="text-right">
-                    <span className="font-heading text-2xl font-extrabold text-[#006115] tabular-nums block">
-                      {formatRupiah(bookingData.total_price)}
-                    </span>
-                    <span className="inline-flex items-center gap-1 text-xs font-bold mt-0.5 text-slate-700">
-                      {isPaid ? (
-                        <>
-                          <CheckCircle2 className="w-3.5 h-3.5 text-[#00a223]" />
-                          <span className="text-[#006115]">Lunas</span>
-                        </>
-                      ) : (
-                        <>
-                          <Clock className="w-3.5 h-3.5 text-amber-600" />
-                          <span className="text-amber-700">Belum Bayar</span>
-                        </>
-                      )}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* QRIS Standee Card */}
-              <div className="lg:col-span-5 bg-white p-5 sm:p-6 rounded-2xl border-2 border-[#00a223] shadow-sm text-center space-y-4">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                  <span className="font-heading font-extrabold text-[#1a2029] text-sm">
-                    QRIS Pembayaran
-                  </span>
-                  <span className="text-[11px] font-mono text-slate-500">
-                    NMID ID102026110015099
-                  </span>
-                </div>
-
-                <div className="py-1">
-                  <div className="inline-block p-3 bg-white border border-slate-200 rounded-xl">
-                    <svg
-                      className="w-40 h-40 mx-auto"
-                      viewBox="0 0 210 210"
-                      fill="none"
-                      xmlns="http://www.w3.org/2000/svg"
-                      role="img"
-                      aria-label={`Kode QRIS pembayaran untuk ${bookingData.booking_code}`}
-                    >
-                      <rect width="210" height="210" fill="#ffffff" />
-                      {qrMatrix.map((row, r) =>
-                        row.map((filled, c) =>
-                          filled ? (
-                            <rect
-                              key={`${r}-${c}`}
-                              x={c * 10}
-                              y={r * 10}
-                              width="9.5"
-                              height="9.5"
-                              fill="#1a2029"
-                              rx="1"
-                            />
-                          ) : null
-                        )
-                      )}
-                      <rect x="82" y="82" width="46" height="46" rx="6" fill="#ffffff" stroke="#e4e4e7" strokeWidth="2" />
-                      <text
-                        x="105"
-                        y="109"
-                        fontFamily="Bricolage Grotesque, Plus Jakarta Sans, sans-serif"
-                        fontSize="13"
-                        fontWeight="800"
-                        fill="#006115"
-                        textAnchor="middle"
-                      >
-                        LFF
-                      </text>
-                    </svg>
-                  </div>
-
-                  <div className="mt-3 text-sm font-extrabold text-[#1a2029]">
-                    Lasdo Family Futsal
-                  </div>
-                  <div className="text-xs text-slate-600 tabular-nums mt-0.5">
-                    Nominal: <strong className="text-[#006115]">{formatRupiah(bookingData.total_price)}</strong>
-                  </div>
-                </div>
-
-                <div className="text-xs text-slate-500 space-y-1 pt-2 border-t border-dashed border-slate-200">
-                  <p>Mendukung BCA, Mandiri, BRI, BNI, GoPay, OVO, Dana, dan ShopeePay.</p>
-                  <p className="text-[#006115] font-semibold">
-                    Setelah bayar, klik Perbarui untuk cek konfirmasi pengelola.
-                  </p>
-                </div>
-              </div>
-            </div>
-          )}
         </div>
       </div>
     </section>

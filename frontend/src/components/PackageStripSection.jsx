@@ -1,7 +1,8 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { ChevronRight, Sun, Moon, Building2 } from 'lucide-react';
 
-export default function PackageStripSection({ onSelectPackage }) {
+export default function PackageStripSection() {
   const packages = [
     {
       id: 'futsal-siang',
@@ -64,10 +65,9 @@ export default function PackageStripSection({ onSelectPackage }) {
             {packages.map((pkg) => {
               const Icon = pkg.icon;
               return (
-                <button
+                <Link
                   key={pkg.id}
-                  type="button"
-                  onClick={() => onSelectPackage && onSelectPackage(pkg.serviceType)}
+                  to={`/pesan?service=${pkg.serviceType}`}
                   className={`group text-left flex flex-col rounded-[20px] p-[3px] ${pkg.frameBg} shadow-md hover:-translate-y-0.5 hover:shadow-lg transition-all cursor-pointer`}
                 >
                   <div className="flex items-center justify-between px-2.5 pt-1 pb-1">
@@ -100,7 +100,7 @@ export default function PackageStripSection({ onSelectPackage }) {
                   <div className="px-3 py-1.5 text-[11px] font-medium text-white/95 truncate">
                     Cocok untuk: <strong className="font-bold">{pkg.suitable}</strong>
                   </div>
-                </button>
+                </Link>
               );
             })}
           </div>
