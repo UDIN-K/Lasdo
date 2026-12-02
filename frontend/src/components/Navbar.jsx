@@ -134,7 +134,6 @@ export default function Navbar() {
 
   return (
     <>
-      <div className="relative max-w-7xl mx-auto">
       <header className="sticky top-0 z-40 bg-white border-b border-slate-200">
         {/* TIER 1: Primary Bar */}
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
@@ -262,8 +261,11 @@ export default function Navbar() {
             </div>
           </form>
 
-          {/* TIER 2: Secondary Navigation Bar */}
-          <div className="hidden md:flex items-end justify-between gap-4 pt-1">
+        </div>
+
+        {/* TIER 2: Secondary Navigation Bar (full-width row) */}
+        <div className="hidden md:block">
+          <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 relative flex items-end justify-between gap-4 pt-1">
             {/* Left Unified Gray Tab Block */}
             <nav
               aria-label="Navigasi Utama"
@@ -309,7 +311,7 @@ export default function Navbar() {
             </nav>
 
             {/* Right Clean Link Group on White (jarak rengang ala golrox) */}
-            <div className="flex items-center gap-10 pb-2 text-xs font-bold text-[#1a2029]">
+            <div className="flex items-center gap-12 pb-2 text-xs font-bold text-[#1a2029]">
               <Link
                 to="/pesan?service=futsal"
                 className="flex items-center gap-1.5 hover:text-[#006115] transition-colors whitespace-nowrap"
@@ -339,17 +341,14 @@ export default function Navbar() {
                 <span>Pusat Bantuan</span>
               </Link>
             </div>
-          </div>
-        </div>
-      </header>
 
-      {/* Kategori Dropdown (Golrox-style: panel menempel di bawah tab, bukan modal tengah) */}
-      {categoryOpen && (
+            {/* Kategori Dropdown (anchor di container tier-2, rata kiri dengan tab) */}
+            {categoryOpen && (
         <div
           ref={categoryRef}
           role="dialog"
           aria-label="Kategori Layanan Lasdo Family Futsal"
-          className="absolute top-full left-3 sm:left-6 lg:left-8 z-50 mt-4 w-[min(92vw,860px)] bg-white rounded-[24px] shadow-2xl border border-slate-200 p-4 sm:p-6"
+          className="absolute top-full left-3 sm:left-6 lg:left-8 z-50 mt-3 w-[min(92vw,860px)] bg-white rounded-[24px] shadow-2xl border border-slate-200 p-4 sm:p-6"
         >
           <div
             className="grid grid-cols-1 md:grid-cols-12 gap-5"
@@ -493,9 +492,12 @@ export default function Navbar() {
               </Link>
             </div>
           </div>
+              </div>
+            )}
+          </div>
         </div>
-        )}
-      </div>
+      </header>
+
 
       {/* TIER 3: Soft Pastel Mint Announcement Strip */}
       <div className="bg-[#e7f7ec] text-[#1a2029] text-[11px] sm:text-xs py-2 px-4 border-b border-[#c5ebd0]">
