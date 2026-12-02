@@ -52,7 +52,7 @@ export default function AdminPortal({ onBackToCustomer }) {
   });
   const [predictionData, setPredictionData] = useState(null);
   const [isLoadingPrediction, setIsLoadingPrediction] = useState(false);
-  const [testHour, setTestHour] = useState('23');
+  const [testHour, setTestHour] = useState('24');
   const [hourValidationResult, setHourValidationResult] = useState(null);
   const [isTestingHour, setIsTestingHour] = useState(false);
   const [intentInput, setIntentInput] = useState(

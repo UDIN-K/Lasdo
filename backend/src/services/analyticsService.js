@@ -33,7 +33,7 @@ function getAnalyticsSummary() {
       id: 2,
       question: 'Bagaimana kontribusi pendapatan Futsal vs Gedung Serbaguna?',
       finding: 'Futsal menyumbang volume booking tertinggi (~78%), namun Gedung Serbaguna memberikan kontribusi margin per jam yang sangat tinggi (Rp 300.000/jam vs Rp 100.000/jam).',
-      recommendation: 'Tingkatkan promosi sewa serbaguna pada hari kerja pagi/siang (Senin–Kamis 08:00–14:00) untuk senam lansia, syukuran warga, atau pelatihan korporat.',
+      recommendation: 'Tingkatkan promosi sewa serbaguna pada hari kerja pagi/siang (Senin–Kamis 06:00–14:00) untuk senam lansia, syukuran warga, atau pelatihan korporat.',
     },
     {
       id: 3,

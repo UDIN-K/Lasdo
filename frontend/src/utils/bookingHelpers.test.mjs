@@ -14,8 +14,8 @@ test('formatRupiah formats Indonesian currency cleanly', () => {
 });
 
 test('formatHourRange formats start and end hours', () => {
-  assert.equal(formatHourRange(8, 2), '08:00 – 10:00');
-  assert.equal(formatHourRange(19, 3), '19:00 – 22:00');
+  assert.equal(formatHourRange(6, 2), '06:00 – 08:00');
+  assert.equal(formatHourRange(22, 2), '22:00 – 24:00');
 });
 
 test('isValidIndonesianPhone validates 08, 62, and +62 prefixes', () => {
@@ -58,4 +58,14 @@ test('computePreviewPrice calculates mixed day and night rates accurately', () =
 
   const hall = computePreviewPrice(mockSchedule, 'serbaguna', 16, 2);
   assert.equal(hall.total, 600000);
+});
+
+test('getDurationOptions supports 06:00 start and caps at 24:00', () => {
+  const earlyOptions = getDurationOptions([], 6, 5);
+  assert.equal(earlyOptions.length, 5);
+  assert.equal(earlyOptions[0].endHour, 7);
+
+  const lateOptions = getDurationOptions([], 22, 5);
+  assert.equal(lateOptions.length, 2);
+  assert.equal(lateOptions[1].endHour, 24);
 });

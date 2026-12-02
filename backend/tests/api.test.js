@@ -1,4 +1,5 @@
 const assert = require('assert');
+const http = require('http');
 
 // Set test environment
 process.env.NODE_ENV = 'test';
@@ -9,7 +10,13 @@ const db = require('../src/db/database');
 const { getPricing, updatePricing } = require('../src/services/pricingService');
 const { createBooking, lookupBooking } = require('../src/services/bookingService');
 const { getDailySchedule } = require('../src/services/scheduleService');
-const { predictCrowd, classifyIntent, processChatbotMessage } = require('../src/services/aiService');
+const {
+  predictCrowd,
+  getCrowdPrediction,
+  classifyIntent,
+  getIntentClassification,
+  processChatbotMessage,
+} = require('../src/services/aiService');
 const { getAnalyticsSummary } = require('../src/services/analyticsService');
 
 async function runTests() {
@@ -24,12 +31,12 @@ async function runTests() {
   console.log('✓ Master tarif awal valid:', pricing);
 
   // Test 2: Jadwal slot jam operasional
-  console.log('\nTest 2: Memeriksa ketersediaan jadwal harian (08:00 - 22:00)...');
+  console.log('\nTest 2: Memeriksa ketersediaan jadwal harian (06:00 - 24:00)...');
   const todayStr = new Date().toISOString().split('T')[0];
   const schedule = getDailySchedule(todayStr);
-  assert.strictEqual(schedule.slots.length, 14, 'Jumlah slot harus 14 (jam 8 s/d 21)');
-  assert.strictEqual(schedule.slots[0].hour, 8);
-  assert.strictEqual(schedule.slots[13].hour, 21);
+  assert.strictEqual(schedule.slots.length, 18, 'Jumlah slot harus 18 (jam 6 s/d 23)');
+  assert.strictEqual(schedule.slots[0].hour, 6);
+  assert.strictEqual(schedule.slots[17].hour, 23);
   console.log(`✓ Slot jadwal valid (${schedule.slots.length} slot, ${schedule.availableSlotsCount} tersedia)`);
 
   // Test 3: Pembuatan pesanan & Penguncian Harga
@@ -121,19 +128,19 @@ async function runTests() {
   // Test 7: Uji Prediksi Keramaian & Validasi Jam
   console.log('\nTest 7: Uji Prediksi Keramaian & Validasi Jam...');
   const crowd = predictCrowd(testDate);
-  assert.strictEqual(crowd.predictions.length, 14);
-  console.log(`✓ Prediksi keramaian 14 jam valid. Model utama: ${crowd.modelComparison.randomForest.modelName}`);
+  assert.strictEqual(crowd.predictions.length, 18);
+  console.log(`✓ Prediksi keramaian 18 jam valid. Model utama: ${crowd.modelComparison.randomForest.modelName}`);
 
   let hourValidationCaught = false;
   try {
-    predictCrowd(testDate, 23); // Jam 23 di luar operasional (08 - 21)
+    predictCrowd(testDate, 24); // Jam 24 di luar operasional (06 - 23)
   } catch (err) {
     if (err.statusCode === 400) {
       hourValidationCaught = true;
       console.log('✓ Validasi jam di luar operasional berhasil:', err.message);
     }
   }
-  assert.strictEqual(hourValidationCaught, true, 'Sistem harus menolak jam di luar 08-21 dengan HTTP 400!');
+  assert.strictEqual(hourValidationCaught, true, 'Sistem harus menolak jam di luar 06-23 dengan HTTP 400!');
 
   // Test 8: Uji Analitik & Flag Data Dummy
   console.log('\nTest 8: Uji Analisis Data & Transparansi Simulasi...');
@@ -141,6 +148,66 @@ async function runTests() {
   assert.strictEqual(analytics.isDemoData, true, 'Flag isDemoData harus true');
   assert.ok(analytics.weeklyDistribution.length === 7);
   console.log(`✓ Analitik data valid (isDemoData: ${analytics.isDemoData}, ${analytics.businessInsights.length} temuan bisnis)`);
+
+  // Test 9: Uji Kontrak Integrasi CROWD_MODEL_API_URL & Fallback
+  console.log('\nTest 9: Uji Kontrak Integrasi External ML API & Fallback...');
+  delete process.env.CROWD_MODEL_API_URL;
+  delete process.env.INTENT_MODEL_API_URL;
+
+  const fallbackCrowd = await getCrowdPrediction(testDate);
+  assert.strictEqual(fallbackCrowd.source, 'local_fallback');
+  assert.strictEqual(fallbackCrowd.predictions.length, 18);
+
+  const fallbackIntent = await getIntentClassification('Mau tanya harga lapangan futsal');
+  assert.strictEqual(fallbackIntent.source, 'local_fallback');
+
+  const mockMlServer = http.createServer((req, res) => {
+    res.setHeader('Content-Type', 'application/json');
+    if (req.url === '/predict' && req.method === 'POST') {
+      res.end(
+        JSON.stringify({
+          predictions: [{ hour: 6, probability: 0.42 }, { hour: 19, scorePercent: 91 }],
+          peakHoursSummary: '17:00 - 22:00 WIB',
+        })
+      );
+      return;
+    }
+    if (req.url === '/classify-intent' && req.method === 'POST') {
+      res.end(
+        JSON.stringify({
+          intent: 'Tanya Tarif / Harga',
+          confidence: 0.97,
+          suggestedAction: 'Tampilkan daftar tarif resmi.',
+        })
+      );
+      return;
+    }
+    res.statusCode = 404;
+    res.end(JSON.stringify({ error: 'Not found' }));
+  });
+
+  await new Promise((resolve) => mockMlServer.listen(0, '127.0.0.1', resolve));
+  const mockPort = mockMlServer.address().port;
+  try {
+    process.env.CROWD_MODEL_API_URL = `http://127.0.0.1:${mockPort}`;
+    const remoteCrowd = await getCrowdPrediction(testDate);
+    assert.strictEqual(remoteCrowd.source, 'external_ml_api');
+    assert.strictEqual(remoteCrowd.predictions.find((p) => p.hour === 6).scorePercent, 42);
+    assert.strictEqual(remoteCrowd.predictions.find((p) => p.hour === 19).scorePercent, 91);
+
+    const remoteIntent = await getIntentClassification('Berapa tarif sewa?');
+    assert.strictEqual(remoteIntent.source, 'external_ml_api');
+    assert.strictEqual(remoteIntent.confidence, 0.97);
+  } finally {
+    await new Promise((resolve) => mockMlServer.close(resolve));
+  }
+
+  // Simulasi endpoint mati -> harus kembali ke local_fallback tanpa error
+  process.env.CROWD_MODEL_API_URL = `http://127.0.0.1:${mockPort}`;
+  const recoveredCrowd = await getCrowdPrediction(testDate);
+  assert.strictEqual(recoveredCrowd.source, 'local_fallback');
+  delete process.env.CROWD_MODEL_API_URL;
+  console.log('✓ Kontrak integrasi ML API (external_ml_api & graceful local_fallback) valid!');
 
   console.log('\n🎉 SEMUA PENGUJIAN BACKEND BERHASIL 100%!');
 }

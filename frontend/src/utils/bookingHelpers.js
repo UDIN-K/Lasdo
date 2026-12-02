@@ -8,7 +8,7 @@ export function formatHour(hour) {
 }
 
 export function formatHourRange(startHour, duration) {
-  const start = Number(startHour) || 8;
+  const start = Number(startHour) || 6;
   const dur = Math.max(1, Number(duration) || 1);
   return `${formatHour(start)} – ${formatHour(start + dur)}`;
 }
@@ -41,11 +41,11 @@ export function buildQuickDates(count = 7, baseDate = new Date()) {
 export function getDurationOptions(slots = [], startHour, maxHours = 5) {
   const options = [];
   const start = Number(startHour);
-  if (Number.isNaN(start) || start < 8 || start > 21) return options;
+  if (Number.isNaN(start) || start < 6 || start > 23) return options;
 
   for (let d = 1; d <= maxHours; d++) {
     const endHour = start + d;
-    if (endHour > 22) break;
+    if (endHour > 24) break;
 
     let conflictHour = null;
     for (let h = start; h < endHour; h++) {
@@ -78,7 +78,7 @@ export function computePreviewPrice(scheduleData, serviceType, startHour, durati
 
   for (let i = 0; i < duration; i++) {
     const h = startHour + i;
-    if (h >= 22) break;
+    if (h >= 24) break;
     const slot = scheduleData.slots.find((s) => s.hour === h);
 
     let rate = 0;

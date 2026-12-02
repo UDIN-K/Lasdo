@@ -12,7 +12,7 @@ export default function HeroSection({ onBookClick, onScheduleClick, onQrisClick 
           {/* Left Column: Direct Copy & Actions */}
           <div className="lg:col-span-6 flex flex-col justify-center space-y-5 py-2">
             <p className="text-xs sm:text-sm font-medium text-emerald-800">
-              Buka setiap hari pukul 08:00 – 22:00 WIB
+              Buka setiap hari pukul 06:00 – 24:00 WIB
             </p>
 
             <h1 className="text-3xl sm:text-[44px] font-bold text-zinc-900 tracking-tight leading-[1.12]">
@@ -69,7 +69,7 @@ export default function HeroSection({ onBookClick, onScheduleClick, onQrisClick 
           <div>
             <span className="text-xs text-zinc-500 block">Jam Operasional</span>
             <span className="font-heading text-sm sm:text-base font-bold text-zinc-900 tabular-nums mt-0.5 block">
-              08:00 – 22:00 WIB
+              06:00 – 24:00 WIB
             </span>
           </div>
           <div>

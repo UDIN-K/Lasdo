@@ -74,7 +74,7 @@ function createBooking(payload) {
   const endH = startH + dur;
   if (endH > OPERATIONAL_HOURS.END) {
     const err = new Error(
-      `Total durasi sewa melebihi jam operasional tutup (${String(OPERATIONAL_HOURS.END).padStart(2, '0')}:00 WIB). Maksimal sewa hingga pukul 22:00.`
+      `Total durasi sewa melebihi jam operasional tutup (${String(OPERATIONAL_HOURS.END).padStart(2, '0')}:00 WIB). Maksimal sewa hingga pukul ${String(OPERATIONAL_HOURS.END).padStart(2, '0')}:00.`
     );
     err.statusCode = 400;
     throw err;

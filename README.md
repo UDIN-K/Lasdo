@@ -15,7 +15,7 @@ Sistem ini menghadirkan:
 4. **Portal Pengelola Terpusat**: Pengelola dapat memantau keterisian slot harian, mengubah status pemesanan (`Menunggu Konfirmasi`, `Dikonfirmasi`, `Selesai`, `Dibatalkan`), memperbarui status QRIS (`Belum Bayar` / `Lunas`), dan mengatur master tarif sewa.
 5. **Dukungan AI & Analisis Data**:
    - **Widget Chatbot FAQ**: Didukung sistem *guardrail* ketat yang hanya menjawab topik seputar Lasdo Family Futsal dengan fallback cerdas berbasis template.
-   - **Prediksi Keramaian (*Crowd Prediction*)**: Model machine learning per jam (`08:00–21:00`) berbasis Random Forest vs Logistic Regression, dilengkapi validasi jam di luar jam operasional (HTTP `400`).
+   - **Prediksi Keramaian (*Crowd Prediction*)**: Model machine learning per jam (`06:00–23:00`) berbasis Random Forest vs Logistic Regression, dilengkapi validasi jam di luar jam operasional (HTTP `400`).
    - **Penguji Klasifikasi Maksud Pesan (*Intent Classification*)**: Mendeteksi maksud calon penyewa beserta tingkat keyakinan (*confidence*).
    - **Analisis Pola Penyewaan**: Ringkasan okupansi mingguan, perbandingan Futsal vs Gedung Serbaguna, dan rekomendasi bisnis dengan label transparan `isDemoData: true`.
 
@@ -106,12 +106,12 @@ Jalankan pengujian backend untuk memverifikasi logika pencegahan bentrok, pengun
 npm test
 ```
 Hasil pengujian mencakup:
-- ✅ Master tarif awal dan pembacaan slot operasional 08:00 – 22:00.
+- ✅ Master tarif awal dan pembacaan slot operasional 06:00 – 24:00.
 - ✅ Pembuatan pesanan & penguncian total harga (*price locking*).
 - ✅ Pencegahan bentrok jadwal (verifikasi penolakan HTTP 409 Conflict).
 - ✅ Uji kekebalan harga lama saat master tarif sewa diubah.
 - ✅ Respons Chatbot guardrail dan klasifikasi intent pesan.
-- ✅ Prediksi keramaian 14 slot jam dan validasi penolakan jam di luar operasional (HTTP 400).
+- ✅ Prediksi keramaian 18 slot jam dan validasi penolakan jam di luar operasional (HTTP 400).
 - ✅ Validasi integritas analitik data dummy bertanda `isDemoData: true`.
 
 ---

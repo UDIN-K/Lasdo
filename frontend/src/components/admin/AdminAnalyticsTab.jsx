@@ -59,7 +59,7 @@ export default function AdminAnalyticsTab({ analyticsData, isLoadingAnalytics })
             Distribusi Okupansi Mingguan (Senin – Minggu)
           </h4>
           <p className="text-xs text-slate-500 mt-0.5">
-            Persentase jam terisi sepanjang jam operasional 08:00–22:00 WIB.
+            Persentase jam terisi sepanjang jam operasional 06:00–24:00 WIB.
           </p>
         </div>
 

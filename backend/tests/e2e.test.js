@@ -4,6 +4,7 @@ process.env.NODE_ENV = 'test';
 process.env.PORT = '5002';
 
 const app = require('../server');
+const db = require('../src/db/database');
 
 async function testHttpEndpoints() {
   console.log('🌐 Memulai Pengujian End-to-End HTTP Server Lasdo Family Futsal...\n');
@@ -26,11 +27,14 @@ async function testHttpEndpoints() {
     assert.strictEqual(schedRes.status, 200);
     const schedData = await schedRes.json();
     assert.strictEqual(schedData.success, true);
-    assert.strictEqual(schedData.data.slots.length, 14);
-    console.log(`✓ Jadwal berhasil dimuat (${schedData.data.slots.length} slot jam 08:00 - 22:00)`);
+    assert.strictEqual(schedData.data.slots.length, 18);
+    console.log(`✓ Jadwal berhasil dimuat (${schedData.data.slots.length} slot jam 06:00 - 24:00)`);
 
     // 3. Create Booking & Collision Prevention via HTTP
     console.log('\n3. Pengujian POST /api/bookings...');
+    db.prepare(
+      "DELETE FROM bookings WHERE date = '2026-12-05' AND customer_name IN ('Juan Herbert Marpaung', 'Penyewa Menabrak')"
+    ).run();
     const bookingRes = await fetch(`${BASE_URL}/api/bookings`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -141,10 +145,10 @@ async function testHttpEndpoints() {
     });
     assert.strictEqual(crowdRes.status, 200);
     const crowdJson = await crowdRes.json();
-    assert.strictEqual(crowdJson.data.predictions.length, 14);
+    assert.strictEqual(crowdJson.data.predictions.length, 18);
 
-    // Uji validasi jam salah (misal jam 25 atau jam 3 pagi)
-    const invalidHourRes = await fetch(`${BASE_URL}/api/admin/crowd-prediction?date=2026-12-05&hour=23`, {
+    // Uji validasi jam salah (misal jam 24 atau jam 3 pagi)
+    const invalidHourRes = await fetch(`${BASE_URL}/api/admin/crowd-prediction?date=2026-12-05&hour=24`, {
       headers: { Authorization: `Bearer ${adminToken}` },
     });
     assert.strictEqual(invalidHourRes.status, 400, 'Jam di luar operasional wajib ditolak dengan HTTP 400');

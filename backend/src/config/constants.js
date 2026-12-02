@@ -1,9 +1,9 @@
 module.exports = {
   OPERATIONAL_HOURS: {
-    START: 8,
-    END: 22,
-    MIN_SLOT: 8,
-    MAX_SLOT: 21,
+    START: 6,
+    END: 24,
+    MIN_SLOT: 6,
+    MAX_SLOT: 23,
   },
   DEFAULT_PRICING: {
     futsal_day: 100000,
@@ -26,6 +26,6 @@ module.exports = {
     address: 'Jl. Lapangan Futsal No. 15, Area Olahraga & Komunitas',
     phone: '0812-3456-7890',
     qrisNmid: 'ID102026110015099',
-    operationalText: '08:00 - 22:00 WIB Setiap Hari',
+    operationalText: '06:00 - 24:00 WIB Setiap Hari',
   },
 };

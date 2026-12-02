@@ -34,10 +34,10 @@ function calculateRentalPrice({ serviceType, date, startHour, duration, pricing 
         // Hari kerja biasa
         if (hour >= 17) {
           hourlyRate = pricing.futsal_night_weekend;
-          rateType = 'Malam Hari (17:00 - 22:00)';
+          rateType = 'Malam Hari (17:00 - 24:00)';
         } else {
           hourlyRate = pricing.futsal_day;
-          rateType = 'Siang Hari (08:00 - 17:00)';
+          rateType = 'Siang Hari (06:00 - 17:00)';
         }
       }
     }

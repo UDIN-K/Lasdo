@@ -14,7 +14,7 @@ export default function Footer({ onSwitchToAdmin, onNavigateTo }) {
               Reservasi lapangan futsal indoor dan gedung serbaguna dengan pengecekan jadwal kosong dan pembayaran QRIS.
             </p>
             <p className="text-xs text-zinc-500">
-              Jam Operasional: 08:00 – 22:00 WIB setiap hari
+              Jam Operasional: 06:00 – 24:00 WIB setiap hari
             </p>
           </div>
 

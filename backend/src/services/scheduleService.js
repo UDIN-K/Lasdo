@@ -22,7 +22,7 @@ function getDailySchedule(dateStr) {
   const holiday = getHolidayInfo(dateStr);
   const pricing = getPricing();
 
-  // Susun slot jam 08:00 sampai 21:00 (14 slot 1-jam)
+  // Susun slot jam 06:00 sampai 23:00 (18 slot 1-jam)
   const slots = [];
   for (let hour = OPERATIONAL_HOURS.MIN_SLOT; hour <= OPERATIONAL_HOURS.MAX_SLOT; hour++) {
     const endHour = hour + 1;

@@ -315,7 +315,7 @@ export default function ScheduleSection({ onBookingSuccess }) {
           <div className="lg:col-span-7 space-y-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-base font-bold text-zinc-900">
-                Pilih Jam Mulai (08:00 – 22:00)
+                Pilih Jam Mulai (06:00 – 24:00)
               </h3>
               <div className="flex items-center gap-4 text-xs text-zinc-600">
                 <span className="flex items-center gap-1.5">
@@ -568,7 +568,7 @@ export default function ScheduleSection({ onBookingSuccess }) {
                           onChange={(e) => setStartHour(parseInt(e.target.value, 10))}
                           className="w-full bg-stone-50 border border-stone-300 rounded-md px-2.5 py-2.5 text-zinc-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-700 text-xs sm:text-sm tabular-nums"
                         >
-                          {(scheduleData?.slots || Array.from({ length: 14 }, (_, i) => ({ hour: i + 8, isAvailable: true }))).map(
+                          {(scheduleData?.slots || Array.from({ length: 18 }, (_, i) => ({ hour: i + 6, isAvailable: true }))).map(
                             (s) => (
                               <option key={s.hour} value={s.hour} disabled={!s.isAvailable}>
                                 {formatHour(s.hour)} WIB {!s.isAvailable ? '(Terisi)' : ''}

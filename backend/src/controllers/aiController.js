@@ -1,7 +1,7 @@
 const {
   processChatbotMessage,
-  predictCrowd,
-  classifyIntent,
+  getCrowdPrediction,
+  getIntentClassification,
 } = require('../services/aiService');
 const { getAnalyticsSummary } = require('../services/analyticsService');
 
@@ -18,10 +18,10 @@ async function handleChatbot(req, res, next) {
   }
 }
 
-function handleCrowdPrediction(req, res, next) {
+async function handleCrowdPrediction(req, res, next) {
   try {
     const { date, hour } = req.query;
-    const result = predictCrowd(date, hour);
+    const result = await getCrowdPrediction(date, hour);
     res.json({
       success: true,
       data: result,
@@ -31,10 +31,10 @@ function handleCrowdPrediction(req, res, next) {
   }
 }
 
-function handleClassifyIntent(req, res, next) {
+async function handleClassifyIntent(req, res, next) {
   try {
     const { text } = req.body;
-    const result = classifyIntent(text);
+    const result = await getIntentClassification(text);
     res.json({
       success: true,
       data: result,

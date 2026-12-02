@@ -30,7 +30,7 @@ export default function AdminPricingTab({
       <form onSubmit={onSavePricing} className="space-y-5 max-w-lg text-xs sm:text-sm">
         <div>
           <label htmlFor="price-futsal-day" className="block text-xs font-bold text-slate-700 mb-1.5">
-            Tarif Futsal Siang (08:00 – 17:00 Hari Kerja)
+            Tarif Futsal Siang (06:00 – 17:00 Hari Kerja)
           </label>
           <div className="relative">
             <span className="absolute left-3 top-2.5 text-xs text-slate-500 font-bold">Rp</span>
@@ -49,7 +49,7 @@ export default function AdminPricingTab({
 
         <div>
           <label htmlFor="price-futsal-night" className="block text-xs font-bold text-slate-700 mb-1.5">
-            Tarif Futsal Malam (17:00 – 22:00) & Akhir Pekan / Libur
+            Tarif Futsal Malam (17:00 – 24:00) & Akhir Pekan / Libur
           </label>
           <div className="relative">
             <span className="absolute left-3 top-2.5 text-xs text-slate-500 font-bold">Rp</span>

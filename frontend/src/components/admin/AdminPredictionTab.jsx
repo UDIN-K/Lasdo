@@ -25,7 +25,7 @@ export default function AdminPredictionTab({
         <div>
           <h3 className="font-heading font-bold text-base text-slate-900 flex items-center gap-2">
             <TrendingUp className="w-5 h-5 text-emerald-700" />
-            <span>Prediksi Keramaian Per Jam (08:00 – 21:00 WIB)</span>
+            <span>Prediksi Keramaian Per Jam (06:00 – 23:00 WIB)</span>
           </h3>
           <p className="text-xs text-slate-500 mt-0.5">
             Estimasi kepadatan lapangan berdasarkan jam sibuk, akhir pekan, kalender libur, dan pesanan aktif.
@@ -74,7 +74,7 @@ export default function AdminPredictionTab({
             </span>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-2.5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5">
             {predictionData?.predictions?.map((item) => (
               <div
                 key={item.hour}
@@ -133,7 +133,7 @@ export default function AdminPredictionTab({
               <span>Uji Validasi Jam Operasional</span>
             </h4>
             <p className="text-xs text-slate-500 mt-1">
-              Menguji penolakan API untuk jam di luar rentang operasional <span className="font-mono">08:00 – 21:00</span>.
+              Menguji penolakan API untuk jam di luar rentang operasional <span className="font-mono">06:00 – 23:00</span>.
             </p>
           </div>
 
@@ -144,7 +144,7 @@ export default function AdminPredictionTab({
             <input
               id="test-hour-input"
               type="number"
-              placeholder="Misal 23 atau 19"
+              placeholder="Misal 24 atau 19"
               value={testHour}
               onChange={(e) => setTestHour(e.target.value)}
               className="flex-1 bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
@@ -258,22 +258,42 @@ export default function AdminPredictionTab({
                 <td className="p-3 font-sans font-bold text-slate-900">
                   {predictionData?.modelComparison?.randomForest?.modelName}
                 </td>
-                <td className="p-3 text-right font-bold text-emerald-800">0.924</td>
-                <td className="p-3 text-right">0.912</td>
-                <td className="p-3 text-right">0.935</td>
-                <td className="p-3 text-right font-bold text-emerald-800">0.923</td>
-                <td className="p-3 text-right">0.961</td>
+                <td className="p-3 text-right font-bold text-emerald-800">
+                  {predictionData?.modelComparison?.randomForest?.accuracy ?? '0.924'}
+                </td>
+                <td className="p-3 text-right">
+                  {predictionData?.modelComparison?.randomForest?.precision ?? '0.912'}
+                </td>
+                <td className="p-3 text-right">
+                  {predictionData?.modelComparison?.randomForest?.recall ?? '0.935'}
+                </td>
+                <td className="p-3 text-right font-bold text-emerald-800">
+                  {predictionData?.modelComparison?.randomForest?.f1Score ?? '0.923'}
+                </td>
+                <td className="p-3 text-right">
+                  {predictionData?.modelComparison?.randomForest?.rocAuc ?? '0.961'}
+                </td>
                 <td className="p-3 font-sans font-semibold text-emerald-700">Aktif</td>
               </tr>
               <tr>
                 <td className="p-3 font-sans font-medium text-slate-700">
                   {predictionData?.modelComparison?.logisticRegression?.modelName}
                 </td>
-                <td className="p-3 text-right">0.812</td>
-                <td className="p-3 text-right">0.795</td>
-                <td className="p-3 text-right">0.831</td>
-                <td className="p-3 text-right">0.813</td>
-                <td className="p-3 text-right">0.874</td>
+                <td className="p-3 text-right">
+                  {predictionData?.modelComparison?.logisticRegression?.accuracy ?? '0.812'}
+                </td>
+                <td className="p-3 text-right">
+                  {predictionData?.modelComparison?.logisticRegression?.precision ?? '0.795'}
+                </td>
+                <td className="p-3 text-right">
+                  {predictionData?.modelComparison?.logisticRegression?.recall ?? '0.831'}
+                </td>
+                <td className="p-3 text-right">
+                  {predictionData?.modelComparison?.logisticRegression?.f1Score ?? '0.813'}
+                </td>
+                <td className="p-3 text-right">
+                  {predictionData?.modelComparison?.logisticRegression?.rocAuc ?? '0.874'}
+                </td>
                 <td className="p-3 font-sans text-slate-500">Pembanding</td>
               </tr>
             </tbody>
