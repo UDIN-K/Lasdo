@@ -65,6 +65,7 @@ export default function Navbar() {
   const [activeCategoryTab, setActiveCategoryTab] = useState('futsal');
   const [quickCode, setQuickCode] = useState('');
   const menuRef = useRef(null);
+  const categoryRef = useRef(null);
   const location = useLocation();
   const isAdmin = location.pathname.startsWith('/admin');
 
@@ -77,6 +78,9 @@ export default function Navbar() {
     const handleClickOutside = (e) => {
       if (menuRef.current && !menuRef.current.contains(e.target)) {
         setMenuOpen(false);
+      }
+      if (categoryRef.current && !categoryRef.current.contains(e.target)) {
+        setCategoryOpen(false);
       }
     };
     const handleEsc = (e) => {
@@ -130,6 +134,7 @@ export default function Navbar() {
 
   return (
     <>
+      <div className="relative">
       <header className="sticky top-0 z-40 bg-white border-b border-slate-200">
         {/* TIER 1: Primary Bar */}
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
@@ -338,18 +343,16 @@ export default function Navbar() {
         </div>
       </header>
 
-      {/* GOLROX-STYLE KATEGORI MODAL OVERLAY */}
+      {/* Kategori Dropdown (Golrox-style: panel menempel di bawah tab, bukan modal tengah) */}
       {categoryOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black/30 backdrop-blur-[1px] flex items-start justify-center pt-20 sm:pt-28 px-3"
-          onClick={() => setCategoryOpen(false)}
+          ref={categoryRef}
           role="dialog"
-          aria-modal="true"
           aria-label="Kategori Layanan Lasdo Family Futsal"
+          className="absolute top-full left-1/2 -translate-x-1/2 z-50 mt-1.5 w-[min(94vw,900px)] bg-white rounded-[24px] shadow-2xl border border-slate-200 p-4 sm:p-6"
         >
           <div
-            className="w-full max-w-4xl bg-white rounded-[24px] shadow-2xl border border-slate-200 p-4 sm:p-6 grid grid-cols-1 md:grid-cols-12 gap-5"
-            onClick={(e) => e.stopPropagation()}
+            className="grid grid-cols-1 md:grid-cols-12 gap-5"
           >
             {/* Left Column: 3 Vertical Service Category Cards */}
             <div className="md:col-span-4 space-y-3">
@@ -491,7 +494,8 @@ export default function Navbar() {
             </div>
           </div>
         </div>
-      )}
+        )}
+      </div>
 
       {/* TIER 3: Soft Pastel Mint Announcement Strip */}
       <div className="bg-[#e7f7ec] text-[#1a2029] text-[11px] sm:text-xs py-2 px-4 border-b border-[#c5ebd0]">
