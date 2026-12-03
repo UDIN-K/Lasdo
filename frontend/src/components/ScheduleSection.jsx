@@ -526,10 +526,10 @@ export default function ScheduleSection({
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-slate-500">Metode Pembayaran</span>
                         <span className="font-bold text-[#1a2029]">
-                          {createdBooking.booking.payment_method || 'QRIS'}
+                          {createdBooking.booking.payment_method || paymentMethod}
                         </span>
                       </div>
-                      {createdBooking.booking.payment_method === 'Transfer Bank' && (
+                      {(createdBooking.booking.payment_method || paymentMethod) === 'Transfer Bank' && (
                         <>
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-slate-500">Bank Tujuan</span>
@@ -584,7 +584,7 @@ export default function ScheduleSection({
                         <p className="text-[#333333]">Halo {createdBooking.booking.customer_name},</p>
                         <p className="text-[#333333]">
                           Terima kasih anda telah menyelesaikan transaksi di Lasdo Family Futsal. Pembayaran menggunakan{' '}
-                          {createdBooking.booking.payment_method || 'QRIS'} telah berhasil.
+                          {createdBooking.booking.payment_method || paymentMethod} telah berhasil.
                         </p>
                         <p className="text-[#333333]">Berikut detail pembayaranmu:</p>
                         <div className="rounded-xl border border-[#e5e5e5] bg-white p-3 shadow-xs space-y-1.5">
@@ -603,13 +603,13 @@ export default function ScheduleSection({
                           <div className="grid grid-cols-12 gap-2">
                             <span className="col-span-5 text-[#222222]">Metode Pembayaran</span>
                             <span className="col-span-7 font-bold text-black">
-                              {createdBooking.booking.payment_method || 'QRIS'}
+                              {createdBooking.booking.payment_method || paymentMethod}
                             </span>
                           </div>
                           <div className="grid grid-cols-12 gap-2">
                             <span className="col-span-5 text-[#222222]">No. Virtual Account</span>
                             <span className="col-span-7 text-[#222222] font-mono">
-                              {createdBooking.booking.payment_method === 'Transfer Bank'
+                              {(createdBooking.booking.payment_method || paymentMethod) === 'Transfer Bank'
                                 ? `${createdBooking.booking.virtual_account_number || BANK_TRANSFER_INFO.virtualAccount} (${BANK_TRANSFER_INFO.bankName})`
                                 : '-'}
                             </span>
@@ -623,8 +623,8 @@ export default function ScheduleSection({
                         to={`/qris?q=${encodeURIComponent(createdBooking.booking.booking_code)}`}
                         className="px-4 py-2 rounded-full bg-[#00a223] text-white text-xs font-bold hover:bg-[#006115] transition-colors"
                       >
-                        {createdBooking.booking.payment_method === 'Transfer Bank'
-                          ? 'Lihat Detail Transfer →'
+                        {(createdBooking.booking.payment_method || paymentMethod) === 'Transfer Bank'
+                          ? 'Bayar Transfer Sekarang →'
                           : 'Bayar QRIS Sekarang →'}
                       </Link>
                       <button

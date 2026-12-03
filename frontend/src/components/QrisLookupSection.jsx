@@ -72,6 +72,10 @@ function buildDeterministicQrMatrix(seedText) {
 
 const DEMO_CODES = ['LFF-2611-001', 'LFF-2611-003', 'LFF-2611-004'];
 
+function isBankTransferMethod(method) {
+  return String(method || '').toLowerCase().includes('transfer');
+}
+
 export default function QrisLookupSection({ prefillCode }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const urlQuery = searchParams.get('q') || '';
@@ -459,7 +463,7 @@ export default function QrisLookupSection({ prefillCode }) {
                     const isPaid = ord.payment_status === 'Lunas';
                     const isCancelled = ord.booking_status === 'Dibatalkan';
                     const isSerbaguna = ord.service_type === 'serbaguna';
-                    const isBankTransfer = ord.payment_method === 'Transfer Bank';
+                    const isBankTransfer = isBankTransferMethod(ord.payment_method);
 
                     return (
                       <div
@@ -584,8 +588,8 @@ export default function QrisLookupSection({ prefillCode }) {
                   <div className="xl:col-span-5 bg-white p-5 rounded-2xl border-2 border-[#00a223] shadow-sm text-center space-y-4 sticky top-24">
                     <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                       <span className="font-heading font-extrabold text-[#1a2029] text-sm">
-                        {activeOrder.payment_method === 'Transfer Bank'
-                          ? 'Transfer Bank Pembayaran'
+                        {isBankTransferMethod(activeOrder.payment_method)
+                          ? 'Transfer Pembayaran'
                           : 'QRIS Pembayaran'}
                       </span>
                       <span className="text-[11px] font-mono text-slate-500">
@@ -614,7 +618,7 @@ export default function QrisLookupSection({ prefillCode }) {
                               activeOrder.payment_status === 'Lunas' ? 'text-[#006115]' : 'text-amber-800'
                             }`}
                           >
-                            {activeOrder.payment_method === 'Transfer Bank' ? '2. Transfer' : '2. QRIS'}
+                            {isBankTransferMethod(activeOrder.payment_method) ? '2. Transfer' : '2. QRIS'}
                           </span>
                           <span className="text-slate-600">{activeOrder.payment_status}</span>
                         </div>
@@ -632,7 +636,7 @@ export default function QrisLookupSection({ prefillCode }) {
                       </div>
                     )}
 
-                    {activeOrder.payment_method === 'Transfer Bank' ? (
+                    {isBankTransferMethod(activeOrder.payment_method) ? (
                       <div className="py-1 space-y-3 text-left">
                         <div className="rounded-xl bg-[#f2f4f7] border border-slate-200 p-4 space-y-2.5">
                           <div className="flex items-center justify-between">
@@ -777,7 +781,7 @@ export default function QrisLookupSection({ prefillCode }) {
                     )}
 
                     <p className="text-[11px] text-slate-500 pt-2 border-t border-dashed border-slate-200">
-                      {activeOrder.payment_method === 'Transfer Bank'
+                      {isBankTransferMethod(activeOrder.payment_method)
                         ? 'Cantumkan kode booking di berita transfer agar verifikasi pengelola lebih cepat.'
                         : 'Mendukung BCA, Mandiri, BRI, BNI, GoPay, OVO, Dana & ShopeePay.'}
                     </p>
