@@ -50,12 +50,12 @@ export default function Footer({ onSwitchToAdmin }) {
             <ul className="text-xs space-y-2">
               <li>
                 <Link to="/fasilitas" className="hover:text-[#006115] transition-colors cursor-pointer">
-                  Fasilitas Arena
+                  Fasilitas & Tata Tertib
                 </Link>
               </li>
               <li>
-                <Link to="/fasilitas" className="hover:text-[#006115] transition-colors cursor-pointer">
-                  Tata Tertib
+                <Link to="/bantuan" className="hover:text-[#006115] transition-colors cursor-pointer">
+                  Pusat Bantuan
                 </Link>
               </li>
             </ul>

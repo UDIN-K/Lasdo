@@ -18,6 +18,7 @@ import {
   QrCode,
   Home,
   X,
+  Check,
   CheckCheck,
 } from 'lucide-react';
 import venueCourtImg from '../assets/images/venue_futsal_court_1795716184209.jpg';
@@ -64,6 +65,90 @@ function IndonesiaFlagIcon() {
   );
 }
 
+function USFlagIcon() {
+  return (
+    <svg viewBox="0 0 20 14" className="w-4 h-3 rounded-[2px] border border-slate-200 shrink-0" aria-hidden="true">
+      <rect width="20" height="14" fill="#ffffff" />
+      {[0, 2, 4, 6, 8, 10, 12].map((y) => (
+        <rect key={y} width="20" height="1" y={y} fill="#b91c1c" />
+      ))}
+      <rect width="9" height="7" fill="#1e3a8a" />
+      <circle cx="2" cy="2" r="0.5" fill="#ffffff" />
+      <circle cx="4.5" cy="2" r="0.5" fill="#ffffff" />
+      <circle cx="7" cy="2" r="0.5" fill="#ffffff" />
+      <circle cx="3.2" cy="4" r="0.5" fill="#ffffff" />
+      <circle cx="5.8" cy="4" r="0.5" fill="#ffffff" />
+      <circle cx="2" cy="6" r="0.5" fill="#ffffff" />
+      <circle cx="4.5" cy="6" r="0.5" fill="#ffffff" />
+      <circle cx="7" cy="6" r="0.5" fill="#ffffff" />
+    </svg>
+  );
+}
+
+// String chrome untuk bahasa pilihan pengguna (ID default; EN penuh untuk header/nav).
+const NAV_STRINGS = {
+  id: {
+    langAria: 'Ganti bahasa',
+    langHeader: 'Bahasa / Language',
+    searchPlaceholder: 'Cari kode booking (misal LFF-2611-001) atau no. HP...',
+    searchPlaceholderMobile: 'Cari kode booking atau no. HP...',
+    pengelola: 'Pengelola',
+    navKategori: 'Kategori',
+    navBooking: 'Booking Lapangan',
+    navPesanan: 'Pesanan',
+    navTarifHemat: 'Tarif Hemat',
+    navFasilitasTataTertib: 'Fasilitas & Tata Tertib',
+    navPusatBantuan: 'Pusat Bantuan',
+    notifTitle: 'Notifikasi',
+    notifEmpty: 'Belum ada notifikasi',
+    tabSemua: 'Semua',
+    tabPesanan: 'Pesanan',
+    tabPromo: 'Promo',
+    tabPengumuman: 'Pengumuman',
+    markAllRead: 'Tandai Semua Dibaca',
+    seeMore: 'Lihat Selengkapnya →',
+    announce1: 'Buka setiap hari',
+    announce2: '06:00 – 24:00 WIB',
+    announce3: 'Booking bebas bentrok &',
+    announce4: 'tarif otomatis terkunci!',
+    bookNow: 'Pesan Sekarang →',
+    mobileSlot: 'Slot',
+    mobilePesan: 'Pesan',
+    mobileQRIS: 'QRIS',
+    mobileAdmin: 'Admin',
+  },
+  en: {
+    langAria: 'Change language',
+    langHeader: 'Bahasa / Language',
+    searchPlaceholder: 'Search booking code (e.g. LFF-2611-001) or phone no...',
+    searchPlaceholderMobile: 'Search booking code or phone no...',
+    pengelola: 'Manager',
+    navKategori: 'Categories',
+    navBooking: 'Book Field',
+    navPesanan: 'Orders',
+    navTarifHemat: 'Promo Rates',
+    navFasilitasTataTertib: 'Facilities & Rules',
+    navPusatBantuan: 'Help Center',
+    notifTitle: 'Notifications',
+    notifEmpty: 'No notifications yet',
+    tabSemua: 'All',
+    tabPesanan: 'Orders',
+    tabPromo: 'Promo',
+    tabPengumuman: 'Announcements',
+    markAllRead: 'Mark All Read',
+    seeMore: 'View More →',
+    announce1: 'Open daily',
+    announce2: '06:00 – 24:00 WIB',
+    announce3: 'Conflict-free booking &',
+    announce4: 'auto price locking!',
+    bookNow: 'Book Now →',
+    mobileSlot: 'Slots',
+    mobilePesan: 'Book',
+    mobileQRIS: 'QRIS',
+    mobileAdmin: 'Admin',
+  },
+};
+
 const CATEGORY_ITEMS = {
   futsal: {
     heading: 'Kategori Lapangan Futsal',
@@ -104,6 +189,13 @@ export default function Navbar() {
       return new Set(JSON.parse(localStorage.getItem('lasdo_read_notifications') || '[]'));
     } catch {
       return new Set();
+    }
+  });
+  const [lang, setLang] = useState(() => {
+    try {
+      return localStorage.getItem('lasdo_lang') || 'id';
+    } catch {
+      return 'id';
     }
   });
   const menuRef = useRef(null);
@@ -222,11 +314,24 @@ export default function Navbar() {
     }
   };
 
+  const t = (key) => (NAV_STRINGS[lang] && NAV_STRINGS[lang][key]) || NAV_STRINGS.id[key] || key;
+
+  const selectLang = (code) => {
+    setLang(code);
+    try {
+      localStorage.setItem('lasdo_lang', code);
+    } catch {
+      // ignore storage errors
+    }
+    document.documentElement.lang = code;
+    setMenuOpen(false);
+  };
+
   const notifTabs = [
-    { key: 'semua', label: 'Semua' },
-    { key: 'pesanan', label: 'Pesanan' },
-    { key: 'promo', label: 'Promo' },
-    { key: 'pengumuman', label: 'Pengumuman' },
+    { key: 'semua', label: t('tabSemua') },
+    { key: 'pesanan', label: t('tabPesanan') },
+    { key: 'promo', label: t('tabPromo') },
+    { key: 'pengumuman', label: t('tabPengumuman') },
   ];
   const notifCount = (key) =>
     key === 'semua' ? notifications.length : notifications.filter((n) => n.type === key).length;
@@ -294,8 +399,8 @@ export default function Navbar() {
                   type="text"
                   value={quickCode}
                   onChange={(e) => setQuickCode(e.target.value)}
-                  placeholder="Cari kode booking (misal LFF-2611-001) atau no. HP..."
-                  aria-label="Cari kode booking atau nomor WhatsApp"
+                  placeholder={t('searchPlaceholder')}
+                  aria-label={t('searchPlaceholder')}
                   className="w-full h-10 pl-10 pr-4 rounded-full bg-white border border-slate-200 text-xs sm:text-sm text-[#1a2029] placeholder:text-slate-400 focus:border-[#00a223] focus:outline-none transition-colors shadow-[0_1px_2px_rgba(26,32,41,0.04)]"
                 />
               </div>
@@ -308,7 +413,7 @@ export default function Navbar() {
                 <button
                   type="button"
                   onClick={() => setNotifOpen((prev) => !prev)}
-                  aria-label="Notifikasi"
+                  aria-label={t('notifTitle')}
                   aria-expanded={notifOpen}
                   className="relative p-2 text-[#1a2029] hover:bg-[#f2f4f7] rounded-full transition-colors cursor-pointer"
                 >
@@ -324,11 +429,11 @@ export default function Navbar() {
                   <div className="absolute right-0 top-full mt-2 w-[min(92vw,380px)] bg-white rounded-2xl shadow-2xl border border-slate-200 z-50 overflow-hidden">
                     {/* Panel Header */}
                     <div className="px-4 pt-3.5 pb-2 border-b border-slate-100 flex items-center justify-between">
-                      <h3 className="font-heading font-extrabold text-sm text-[#1a2029]">Notifikasi</h3>
+                      <h3 className="font-heading font-extrabold text-sm text-[#1a2029]">{t('notifTitle')}</h3>
                       <button
                         type="button"
                         onClick={() => setNotifOpen(false)}
-                        aria-label="Tutup notifikasi"
+                        aria-label={t('notifTitle') + ' — tutup'}
                         className="p-1 rounded-full text-slate-400 hover:text-slate-700 hover:bg-[#f2f4f7] cursor-pointer md:hidden"
                       >
                         <X className="w-3.5 h-3.5" />
@@ -368,7 +473,7 @@ export default function Navbar() {
                       {visibleNotifs.length === 0 ? (
                         <div className="py-10 text-center">
                           <Bell className="w-7 h-7 text-slate-300 mx-auto mb-2" />
-                          <p className="text-xs font-semibold text-slate-500">Belum ada notifikasi</p>
+                          <p className="text-xs font-semibold text-slate-500">{t('notifEmpty')}</p>
                         </div>
                       ) : (
                         visibleNotifs.map((n) => {
@@ -416,14 +521,14 @@ export default function Navbar() {
                         className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-600 hover:text-[#006115] disabled:text-slate-300 disabled:hover:text-slate-300 transition-colors cursor-pointer"
                       >
                         <CheckCheck className="w-3.5 h-3.5" />
-                        <span>Tandai Semua Dibaca</span>
+                        <span>{t('markAllRead')}</span>
                       </button>
                       <Link
                         to="/qris"
                         onClick={() => setNotifOpen(false)}
                         className="text-[11px] font-extrabold text-[#006115] hover:underline"
                       >
-                        Lihat Selengkapnya →
+                        {t('seeMore')}
                       </Link>
                     </div>
                   </div>
@@ -443,47 +548,44 @@ export default function Navbar() {
                   type="button"
                   onClick={() => setMenuOpen((prev) => !prev)}
                   aria-expanded={menuOpen}
-                  aria-label="Menu Akun & Pengelola"
+                  aria-label={t('langAria')}
                   className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border border-slate-200 bg-white hover:bg-[#f2f4f7] transition-colors cursor-pointer"
                 >
-                  <IndonesiaFlagIcon />
-                  <span className="text-xs font-bold text-[#1a2029]">ID</span>
+                  {lang === 'id' ? <IndonesiaFlagIcon /> : <USFlagIcon />}
+                  <span className="text-xs font-bold text-[#1a2029]">{lang === 'id' ? 'ID' : 'EN'}</span>
                   <ChevronDown className="w-3.5 h-3.5 text-slate-500" />
                 </button>
 
                 {menuOpen && (
-                  <div className="absolute right-0 mt-2 w-52 bg-white border border-slate-200 rounded-xl shadow-lg py-1.5 z-50">
-                    <Link
-                      to="/qris"
-                      className="flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-[#1a2029] hover:bg-[#f2f4f7]"
+                  <div className="absolute right-0 mt-2 w-56 bg-white border border-slate-200 rounded-xl shadow-lg py-1.5 z-50">
+                    <p className="px-3.5 pt-1 pb-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-400">
+                      {t('langHeader')}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => selectLang('id')}
+                      className={`w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-bold transition-colors cursor-pointer ${
+                        lang === 'id' ? 'bg-[#e7f7ec] text-[#006115]' : 'text-[#1a2029] hover:bg-[#f2f4f7]'
+                      }`}
                     >
-                      <QrCode className="w-4 h-4 text-[#00a223]" />
-                      <span>Cek Pesanan &amp; QRIS</span>
-                    </Link>
-                      <Link
-                      to="/fasilitas"
-                      className="flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-[#1a2029] hover:bg-[#f2f4f7]"
-                      >
-                      <Building2 className="w-4 h-4 text-slate-500" />
-                      <span>Fasilitas & Aturan</span>
-                      </Link>
-                      <Link
-                      to="/bantuan"
-                      className="flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-[#1a2029] hover:bg-[#f2f4f7]"
-                      >
-                      <HelpCircle className="w-4 h-4 text-slate-500" />
-                      <span>Pusat Bantuan</span>
-                      </Link>
-                      <div className="my-1 border-t border-slate-100" />
-                    <Link
-                      to="/admin"
-                      className="flex items-center gap-2.5 px-3.5 py-2 text-xs font-bold text-[#006115] hover:bg-[#e7f7ec]"
+                      <IndonesiaFlagIcon />
+                      <span>Bahasa Indonesia</span>
+                      {lang === 'id' && <Check className="w-3.5 h-3.5 ml-auto text-[#00a223]" />}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => selectLang('en')}
+                      className={`w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-bold transition-colors cursor-pointer ${
+                        lang === 'en' ? 'bg-[#e7f7ec] text-[#006115]' : 'text-[#1a2029] hover:bg-[#f2f4f7]'
+                      }`}
                     >
-                      <ShieldCheck className="w-4 h-4 text-[#00a223]" />
-                      <span>Portal Pengelola</span>
-                    </Link>
+                      <USFlagIcon />
+                      <span>English</span>
+                      {lang === 'en' && <Check className="w-3.5 h-3.5 ml-auto text-[#00a223]" />}
+                    </button>
                   </div>
                 )}
+
               </div>
 
               <span className="hidden md:block h-6 border-r border-dashed border-slate-200" />
@@ -493,7 +595,7 @@ export default function Navbar() {
                 className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#1a2029] hover:bg-slate-800 text-white text-xs font-bold transition-colors whitespace-nowrap"
               >
                 <ShieldCheck className="w-3.5 h-3.5 text-[#00a223]" />
-                <span>Pengelola</span>
+                <span>{t('pengelola')}</span>
               </Link>
             </div>
           </div>
@@ -506,8 +608,8 @@ export default function Navbar() {
                 type="text"
                 value={quickCode}
                 onChange={(e) => setQuickCode(e.target.value)}
-                placeholder="Cari kode booking atau no. HP..."
-                aria-label="Cari kode booking"
+                placeholder={t('searchPlaceholderMobile')}
+                aria-label={t('searchPlaceholderMobile')}
                 className="w-full h-9 pl-9 pr-14 rounded-full bg-[#f2f4f7] border border-slate-200 text-xs text-[#1a2029] placeholder:text-slate-400 focus:bg-white focus:border-[#00a223] focus:outline-none"
               />
               <button
@@ -542,7 +644,7 @@ export default function Navbar() {
                 }`}
               >
                 <LayoutGrid className={`w-4 h-4 ${categoryOpen ? 'text-[#00a223]' : 'text-slate-600'}`} />
-                <span>Kategori</span>
+                <span>{t('navKategori')}</span>
               </button>
               <Link
                 to="/pesan"
@@ -553,7 +655,7 @@ export default function Navbar() {
                 }`}
               >
                 <CalendarDays className="w-4 h-4 text-slate-600" />
-                <span>Booking Lapangan</span>
+                <span>{t('navBooking')}</span>
               </Link>
               <Link
                 to="/qris"
@@ -564,7 +666,7 @@ export default function Navbar() {
                 }`}
               >
                 <ReceiptText className="w-4 h-4 text-slate-600" />
-                <span>Pesanan</span>
+                <span>{t('navPesanan')}</span>
               </Link>
             </nav>
 
@@ -575,21 +677,21 @@ export default function Navbar() {
                 className="flex items-center gap-1.5 hover:text-[#006115] transition-colors whitespace-nowrap"
               >
                 <Gift className="w-4 h-4 text-[#00a223]" />
-                <span>Tarif Hemat</span>
+                <span>{t('navTarifHemat')}</span>
               </Link>
               <Link
                 to="/fasilitas"
                 className="flex items-center gap-1.5 hover:text-[#006115] transition-colors whitespace-nowrap"
               >
                 <Building2 className="w-4 h-4 text-slate-600" />
-                <span>Fasilitas & Tata Tertib</span>
+                <span>{t('navFasilitasTataTertib')}</span>
               </Link>
               <Link
                 to="/bantuan"
                 className="flex items-center gap-1.5 hover:text-[#006115] transition-colors whitespace-nowrap"
               >
                 <HelpCircle className="w-4 h-4 text-slate-600" />
-                <span>Pusat Bantuan</span>
+                <span>{t('navPusatBantuan')}</span>
               </Link>
             </div>
 
@@ -755,14 +857,14 @@ export default function Navbar() {
         <div className="max-w-7xl mx-auto flex items-center justify-center gap-2 text-center flex-wrap">
           <Megaphone className="w-3.5 h-3.5 text-[#df2929] shrink-0" />
           <span>
-            Buka setiap hari <strong>06:00 – 24:00 WIB</strong> · Booking bebas bentrok &amp;{' '}
-            <strong>tarif otomatis terkunci!</strong>
+            {t('announce1')} <strong>{t('announce2')}</strong> · {t('announce3')}{' '}
+            <strong>{t('announce4')}</strong>
           </span>
           <Link
             to="/pesan"
             className="font-extrabold text-[#2563eb] hover:underline whitespace-nowrap"
           >
-            Pesan Sekarang →
+            {t('bookNow')}
           </Link>
         </div>
       </div>
@@ -779,7 +881,7 @@ export default function Navbar() {
           }`}
         >
           <Home className="w-4 h-4" />
-          <span>Slot</span>
+          <span>{t('mobileSlot')}</span>
         </Link>
         <Link
           to="/pesan"
@@ -788,7 +890,7 @@ export default function Navbar() {
           }`}
         >
           <ClipboardCheck className="w-4 h-4" />
-          <span>Pesan</span>
+          <span>{t('mobilePesan')}</span>
         </Link>
         <Link
           to="/qris"
@@ -797,14 +899,14 @@ export default function Navbar() {
           }`}
         >
           <QrCode className="w-4 h-4" />
-          <span>QRIS</span>
+          <span>{t('mobileQRIS')}</span>
         </Link>
         <Link
           to="/admin"
           className="flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-slate-600 hover:text-[#1a2029]"
         >
           <ShieldCheck className="w-4 h-4" />
-          <span>Admin</span>
+          <span>{t('mobileAdmin')}</span>
         </Link>
       </nav>
     </>
