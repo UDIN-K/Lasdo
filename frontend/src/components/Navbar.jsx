@@ -11,7 +11,6 @@ import {
   ReceiptText,
   Gift,
   Building2,
-  FileText,
   HelpCircle,
   Megaphone,
   ShieldCheck,
@@ -583,14 +582,7 @@ export default function Navbar() {
                 className="flex items-center gap-1.5 hover:text-[#006115] transition-colors whitespace-nowrap"
               >
                 <Building2 className="w-4 h-4 text-slate-600" />
-                <span>Fasilitas</span>
-              </Link>
-              <Link
-                to="/fasilitas"
-                className="flex items-center gap-1.5 hover:text-[#006115] transition-colors whitespace-nowrap"
-              >
-                <FileText className="w-4 h-4 text-slate-600" />
-                <span>Tata Tertib</span>
+                <span>Fasilitas & Tata Tertib</span>
               </Link>
               <Link
                 to="/bantuan"
