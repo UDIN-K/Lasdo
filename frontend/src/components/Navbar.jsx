@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
   Search,
@@ -19,9 +19,42 @@ import {
   QrCode,
   Home,
   X,
+  CheckCheck,
 } from 'lucide-react';
 import venueCourtImg from '../assets/images/venue_futsal_court_1795716184209.jpg';
 import hallImg from '../assets/images/venue_multipurpose_hall_1795716184581.jpg';
+import { lookupBooking } from '../services/api';
+
+function formatNotifTime(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const now = new Date();
+  const sameDay = d.toDateString() === now.toDateString();
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  const isYesterday = d.toDateString() === yesterday.toDateString();
+  const time = new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit' }).format(d);
+  if (sameDay) return `Hari ini, ${time}`;
+  if (isYesterday) return `Kemarin, ${time}`;
+  const date = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }).format(d);
+  return `${date}, ${time}`;
+}
+
+const STATIC_NOTIFICATIONS = [
+  {
+    id: 'promo-tarif-pagi',
+    type: 'promo',
+    title: 'Tarif Hemat Pagi!',
+    body: 'Sewa lapangan futsal mulai Rp 100.000/jam untuk jam 06:00–11:00 WIB. Booking sebelum penuh!',
+  },
+  {
+    id: 'pengumuman-jam-operasional',
+    type: 'pengumuman',
+    title: 'Jam Operasional Terbaru',
+    body: 'Lasdo Family Futsal kini buka 06:00–24:00 WIB setiap hari. 18 slot tersedia setiap hari!',
+  },
+];
 
 function IndonesiaFlagIcon() {
   return (
@@ -64,20 +97,99 @@ export default function Navbar() {
   const [categoryOpen, setCategoryOpen] = useState(false);
   const [activeCategoryTab, setActiveCategoryTab] = useState('futsal');
   const [quickCode, setQuickCode] = useState('');
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [notifTab, setNotifTab] = useState('semua');
+  const [notifications, setNotifications] = useState(STATIC_NOTIFICATIONS);
+  const [readIds, setReadIds] = useState(() => {
+    try {
+      return new Set(JSON.parse(localStorage.getItem('lasdo_read_notifications') || '[]'));
+    } catch {
+      return new Set();
+    }
+  });
   const menuRef = useRef(null);
+  const notifRef = useRef(null);
   const categoryRef = useRef(null);
   const location = useLocation();
   const isAdmin = location.pathname.startsWith('/admin');
 
+  // Muat notifikasi pesanan dari booking terbaru di browser ini
+  const loadNotifications = useCallback(async () => {
+    let recent = [];
+    try {
+      recent = JSON.parse(localStorage.getItem('lasdo_recent_bookings') || '[]');
+    } catch {
+      recent = [];
+    }
+    if (!Array.isArray(recent) || recent.length === 0) return;
+
+    const results = await Promise.allSettled(recent.map((code) => lookupBooking(code)));
+
+    const orderNotifs = [];
+    const seen = new Set();
+    for (const r of results) {
+      if (r.status !== 'fulfilled' || !r.value) continue;
+      const b = r.value;
+      if (seen.has(b.booking_code)) continue;
+      seen.add(b.booking_code);
+
+      const time = formatNotifTime(b.updated_at || b.created_at);
+      let title = 'Pesanan terkirim! 🎉';
+      let body = `Order ${b.booking_code} menunggu pembayaran QRIS, yuk selesaikan sekarang! • ${time}`;
+      if (b.booking_status === 'Dibatalkan') {
+        title = 'Pesananmu dibatalkan';
+        body = `Order ${b.booking_code} telah dibatalkan. Hubungi pengelola untuk jadwal ulang. • ${time}`;
+      } else if (b.payment_status === 'Belum Bayar') {
+        title = 'Pesanan terkirim! 🎉';
+        body = `Order ${b.booking_code} menunggu pembayaran QRIS, yuk selesaikan sekarang! • ${time}`;
+      } else if (b.booking_status === 'Dikonfirmasi') {
+        title = 'Pesananmu diproses nih!';
+        body = `Order ${b.booking_code} sudah dikonfirmasi pengelola. • ${time}`;
+      } else {
+        title = 'Pembayaran lunas! ✅';
+        body = `Order ${b.booking_code} lunas. Sampai jumpa di arena! • ${time}`;
+      }
+
+      orderNotifs.push({
+        id: `order-${b.booking_code}-${b.updated_at || b.created_at || ''}`,
+        type: 'pesanan',
+        title,
+        body,
+      });
+    }
+
+    setNotifications((prev) => {
+      const dynamic = orderNotifs.filter(
+        (n) => !prev.some((p) => p.id === n.id)
+      );
+      return [...dynamic, ...prev];
+    });
+  }, []);
+
+  useEffect(() => {
+    loadNotifications();
+    const onBookingUpdated = () => {
+      loadNotifications();
+    };
+    window.addEventListener('lasdo:booking-updated', onBookingUpdated);
+    return () => {
+      window.removeEventListener('lasdo:booking-updated', onBookingUpdated);
+    };
+  }, [loadNotifications]);
+
   useEffect(() => {
     setMenuOpen(false);
     setCategoryOpen(false);
+    setNotifOpen(false);
   }, [location.pathname, location.search]);
 
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (menuRef.current && !menuRef.current.contains(e.target)) {
         setMenuOpen(false);
+      }
+      if (notifRef.current && !notifRef.current.contains(e.target)) {
+        setNotifOpen(false);
       }
       if (categoryRef.current && !categoryRef.current.contains(e.target)) {
         setCategoryOpen(false);
@@ -87,6 +199,7 @@ export default function Navbar() {
       if (e.key === 'Escape') {
         setCategoryOpen(false);
         setMenuOpen(false);
+        setNotifOpen(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -96,6 +209,29 @@ export default function Navbar() {
       document.removeEventListener('keydown', handleEsc);
     };
   }, []);
+
+  const unreadCount = notifications.filter((n) => !readIds.has(n.id)).length;
+
+  const markAllNotifRead = () => {
+    const next = new Set(readIds);
+    notifications.forEach((n) => next.add(n.id));
+    setReadIds(next);
+    try {
+      localStorage.setItem('lasdo_read_notifications', JSON.stringify([...next]));
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const notifTabs = [
+    { key: 'semua', label: 'Semua' },
+    { key: 'pesanan', label: 'Pesanan' },
+    { key: 'promo', label: 'Promo' },
+    { key: 'pengumuman', label: 'Pengumuman' },
+  ];
+  const notifCount = (key) =>
+    key === 'semua' ? notifications.length : notifications.filter((n) => n.type === key).length;
+  const visibleNotifs = notifications.filter((n) => notifTab === 'semua' || n.type === notifTab);
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
@@ -168,16 +304,132 @@ export default function Navbar() {
 
             {/* Right Utility Group */}
             <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-              <Link
-                to="/pesan"
-                aria-label="Slot Kosong Hari Ini"
-                className="relative p-2 text-[#1a2029] hover:bg-[#f2f4f7] rounded-full transition-colors"
-              >
-                <Bell className="w-5 h-5 fill-[#1a2029]" />
-                <span className="absolute top-0.5 right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#df2929] text-white text-[10px] font-extrabold flex items-center justify-center ring-2 ring-white tabular-nums">
-                  18
-                </span>
-              </Link>
+              {/* Notifikasi Dropdown (Golrox-style: tab, kartu ikon struk, mark all read) */}
+              <div className="relative" ref={notifRef}>
+                <button
+                  type="button"
+                  onClick={() => setNotifOpen((prev) => !prev)}
+                  aria-label="Notifikasi"
+                  aria-expanded={notifOpen}
+                  className="relative p-2 text-[#1a2029] hover:bg-[#f2f4f7] rounded-full transition-colors cursor-pointer"
+                >
+                  <Bell className="w-5 h-5 fill-[#1a2029]" />
+                  {unreadCount > 0 && (
+                    <span className="absolute top-0.5 right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#df2929] text-white text-[10px] font-extrabold flex items-center justify-center ring-2 ring-white tabular-nums">
+                      {unreadCount}
+                    </span>
+                  )}
+                </button>
+
+                {notifOpen && (
+                  <div className="absolute right-0 top-full mt-2 w-[min(92vw,380px)] bg-white rounded-2xl shadow-2xl border border-slate-200 z-50 overflow-hidden">
+                    {/* Panel Header */}
+                    <div className="px-4 pt-3.5 pb-2 border-b border-slate-100 flex items-center justify-between">
+                      <h3 className="font-heading font-extrabold text-sm text-[#1a2029]">Notifikasi</h3>
+                      <button
+                        type="button"
+                        onClick={() => setNotifOpen(false)}
+                        aria-label="Tutup notifikasi"
+                        className="p-1 rounded-full text-slate-400 hover:text-slate-700 hover:bg-[#f2f4f7] cursor-pointer md:hidden"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+
+                    {/* Tabs Row (Semua / Pesanan / Promo / Pengumuman) */}
+                    <div className="flex items-center gap-4 px-4 pt-2 text-[11px] font-bold border-b border-slate-100">
+                      {notifTabs.map((tab) => {
+                        const active = notifTab === tab.key;
+                        return (
+                          <button
+                            key={tab.key}
+                            type="button"
+                            onClick={() => setNotifTab(tab.key)}
+                            className={`flex items-center gap-1 pb-2 border-b-2 transition-colors cursor-pointer ${
+                              active
+                                ? 'border-[#00a223] text-[#006115]'
+                                : 'border-transparent text-slate-500 hover:text-[#1a2029]'
+                            }`}
+                          >
+                            <span>{tab.label}</span>
+                            <span
+                              className={`min-w-[16px] h-4 px-1 rounded-full text-[9px] font-extrabold flex items-center justify-center tabular-nums ${
+                                active ? 'bg-[#e7f7ec] text-[#006115]' : 'bg-slate-100 text-slate-500'
+                              }`}
+                            >
+                              {notifCount(tab.key)}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {/* Notification Cards */}
+                    <div className="max-h-[340px] overflow-y-auto divide-y divide-slate-100">
+                      {visibleNotifs.length === 0 ? (
+                        <div className="py-10 text-center">
+                          <Bell className="w-7 h-7 text-slate-300 mx-auto mb-2" />
+                          <p className="text-xs font-semibold text-slate-500">Belum ada notifikasi</p>
+                        </div>
+                      ) : (
+                        visibleNotifs.map((n) => {
+                          const isUnread = !readIds.has(n.id);
+                          const NotifIcon = n.type === 'promo' ? Gift : n.type === 'pengumuman' ? Megaphone : ReceiptText;
+                          return (
+                            <Link
+                              key={n.id}
+                              to="/qris"
+                              onClick={() => setNotifOpen(false)}
+                              className={`flex items-start gap-3 px-4 py-3 hover:bg-[#f2f4f7] transition-colors ${
+                                isUnread ? 'bg-[#f6fbf7]' : ''
+                              }`}
+                            >
+                              <span
+                                className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${
+                                  n.type === 'promo'
+                                    ? 'bg-[#e7f7ec] text-[#00a223]'
+                                    : n.type === 'pengumuman'
+                                    ? 'bg-[#f2f4f7] text-slate-600'
+                                    : 'bg-[#f2f4f7] text-slate-700'
+                                }`}
+                              >
+                                <NotifIcon className="w-4 h-4" />
+                              </span>
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center gap-1.5">
+                                  <p className="text-xs font-extrabold text-[#1a2029] leading-tight">{n.title}</p>
+                                  {isUnread && <span className="w-1.5 h-1.5 rounded-full bg-[#df2929] shrink-0" />}
+                                </div>
+                                <p className="text-[11px] text-slate-500 leading-snug mt-0.5 line-clamp-2">{n.body}</p>
+                              </div>
+                            </Link>
+                          );
+                        })
+                      )}
+                    </div>
+
+                    {/* Footer Actions */}
+                    <div className="px-4 py-2.5 border-t border-slate-100 flex items-center justify-between">
+                      <button
+                        type="button"
+                        onClick={markAllNotifRead}
+                        disabled={unreadCount === 0}
+                        className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-600 hover:text-[#006115] disabled:text-slate-300 disabled:hover:text-slate-300 transition-colors cursor-pointer"
+                      >
+                        <CheckCheck className="w-3.5 h-3.5" />
+                        <span>Tandai Semua Dibaca</span>
+                      </button>
+                      <Link
+                        to="/qris"
+                        onClick={() => setNotifOpen(false)}
+                        className="text-[11px] font-extrabold text-[#006115] hover:underline"
+                      >
+                        Lihat Selengkapnya →
+                      </Link>
+                    </div>
+                  </div>
+                )}
+              </div>
 
               <Link
                 to="/qris"

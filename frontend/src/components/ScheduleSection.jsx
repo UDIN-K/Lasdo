@@ -204,6 +204,7 @@ export default function ScheduleSection({
       } catch {
         // ignore storage errors
       }
+      window.dispatchEvent(new Event('lasdo:booking-updated'));
       if (onReloadSchedule) {
         await onReloadSchedule(urlDate);
       } else {
