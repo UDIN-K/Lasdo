@@ -6,6 +6,7 @@ import PackageStripSection from './components/PackageStripSection';
 import ScheduleSection from './components/ScheduleSection';
 import QrisLookupSection from './components/QrisLookupSection';
 import FacilitiesSection from './components/FacilitiesSection';
+import HelpCenterPage from './pages/HelpCenterPage';
 import ChatbotWidget from './components/ChatbotWidget';
 import Footer from './components/Footer';
 import AdminPortal from './pages/AdminPortal';
@@ -119,6 +120,19 @@ export default function App() {
               <Navbar />
               <main className="flex-1">
                 <FacilitiesSection />
+              </main>
+              <ChatbotWidget />
+              <Footer onSwitchToAdmin={() => goTo('/admin')} />
+            </div>
+          }
+        />
+        <Route
+          path="/bantuan"
+          element={
+            <div className="min-h-screen bg-white text-[#1a2029] flex flex-col font-sans pb-[68px] md:pb-0">
+              <Navbar />
+              <main className="flex-1">
+                <HelpCenterPage />
               </main>
               <ChatbotWidget />
               <Footer onSwitchToAdmin={() => goTo('/admin')} />

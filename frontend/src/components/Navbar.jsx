@@ -461,14 +461,21 @@ export default function Navbar() {
                       <QrCode className="w-4 h-4 text-[#00a223]" />
                       <span>Cek Pesanan &amp; QRIS</span>
                     </Link>
-                    <Link
+                      <Link
                       to="/fasilitas"
                       className="flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-[#1a2029] hover:bg-[#f2f4f7]"
-                    >
+                      >
                       <Building2 className="w-4 h-4 text-slate-500" />
-                      <span>Fasilitas &amp; Aturan</span>
-                    </Link>
-                    <div className="my-1 border-t border-slate-100" />
+                      <span>Fasilitas & Aturan</span>
+                      </Link>
+                      <Link
+                      to="/bantuan"
+                      className="flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-[#1a2029] hover:bg-[#f2f4f7]"
+                      >
+                      <HelpCircle className="w-4 h-4 text-slate-500" />
+                      <span>Pusat Bantuan</span>
+                      </Link>
+                      <div className="my-1 border-t border-slate-100" />
                     <Link
                       to="/admin"
                       className="flex items-center gap-2.5 px-3.5 py-2 text-xs font-bold text-[#006115] hover:bg-[#e7f7ec]"
@@ -586,7 +593,7 @@ export default function Navbar() {
                 <span>Tata Tertib</span>
               </Link>
               <Link
-                to="/qris"
+                to="/bantuan"
                 className="flex items-center gap-1.5 hover:text-[#006115] transition-colors whitespace-nowrap"
               >
                 <HelpCircle className="w-4 h-4 text-slate-600" />
