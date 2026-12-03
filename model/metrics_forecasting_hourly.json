@@ -1,0 +1,103 @@
+{
+  "model": "XGBClassifier",
+  "brier_score": 0.1436,
+  "roc_auc": 0.8463,
+  "accuracy": 0.797,
+  "log_loss": 0.4484,
+  "konfigurasi_terbaik": {
+    "n_estimators": 100,
+    "max_depth": 3,
+    "learning_rate": 0.1
+  },
+  "jumlah_data_latih_uji": 12456,
+  "fitur_dipakai": [
+    "slot_jam",
+    "hari_num"
+  ],
+  "slot_jam_operasional": [
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23
+  ],
+  "histori_forward_selection": [
+    {
+      "tambah_fitur": "slot_jam",
+      "brier_setelah_ditambah": 0.15112
+    },
+    {
+      "tambah_fitur": "hari_num",
+      "brier_setelah_ditambah": 0.14364
+    }
+  ],
+  "semua_kandidat_konfigurasi_dicoba": [
+    {
+      "n_estimators": 100,
+      "max_depth": 3,
+      "learning_rate": 0.1,
+      "brier_score": 0.1436,
+      "roc_auc": 0.8463,
+      "accuracy": 0.797,
+      "log_loss": 0.4484
+    },
+    {
+      "n_estimators": 150,
+      "max_depth": 3,
+      "learning_rate": 0.05,
+      "brier_score": 0.1437,
+      "roc_auc": 0.846,
+      "accuracy": 0.797,
+      "log_loss": 0.4487
+    },
+    {
+      "n_estimators": 50,
+      "max_depth": 3,
+      "learning_rate": 0.1,
+      "brier_score": 0.1438,
+      "roc_auc": 0.8456,
+      "accuracy": 0.797,
+      "log_loss": 0.4493
+    },
+    {
+      "n_estimators": 200,
+      "max_depth": 4,
+      "learning_rate": 0.05,
+      "brier_score": 0.1438,
+      "roc_auc": 0.8453,
+      "accuracy": 0.7954,
+      "log_loss": 0.4484
+    },
+    {
+      "n_estimators": 50,
+      "max_depth": 2,
+      "learning_rate": 0.1,
+      "brier_score": 0.1447,
+      "roc_auc": 0.8405,
+      "accuracy": 0.795,
+      "log_loss": 0.4525
+    },
+    {
+      "n_estimators": 30,
+      "max_depth": 2,
+      "learning_rate": 0.15,
+      "brier_score": 0.1449,
+      "roc_auc": 0.8384,
+      "accuracy": 0.795,
+      "log_loss": 0.4532
+    }
+  ]
+}
