@@ -225,14 +225,15 @@ export default function Navbar() {
       seen.add(b.booking_code);
 
       const time = formatNotifTime(b.updated_at || b.created_at);
+      const payLabel = b.payment_method === 'Transfer Bank' ? 'Transfer Bank' : 'QRIS';
       let title = 'Pesanan terkirim! 🎉';
-      let body = `Order ${b.booking_code} menunggu pembayaran QRIS, yuk selesaikan sekarang! • ${time}`;
+      let body = `Order ${b.booking_code} menunggu pembayaran ${payLabel}, yuk selesaikan sekarang! • ${time}`;
       if (b.booking_status === 'Dibatalkan') {
         title = 'Pesananmu dibatalkan';
         body = `Order ${b.booking_code} telah dibatalkan. Hubungi pengelola untuk jadwal ulang. • ${time}`;
       } else if (b.payment_status === 'Belum Bayar') {
         title = 'Pesanan terkirim! 🎉';
-        body = `Order ${b.booking_code} menunggu pembayaran QRIS, yuk selesaikan sekarang! • ${time}`;
+        body = `Order ${b.booking_code} menunggu pembayaran ${payLabel}, yuk selesaikan sekarang! • ${time}`;
       } else if (b.booking_status === 'Dikonfirmasi') {
         title = 'Pesananmu diproses nih!';
         body = `Order ${b.booking_code} sudah dikonfirmasi pengelola. • ${time}`;

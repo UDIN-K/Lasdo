@@ -7,15 +7,21 @@ import {
   Copy,
   Check,
   RefreshCw,
+  QrCode,
+  Landmark,
+  Mail,
 } from 'lucide-react';
 import { fetchSchedule, createBooking } from '../services/api';
 import {
+  BANK_TRANSFER_INFO,
   buildQuickDates,
   computePreviewPrice,
   formatHour,
   formatHourRange,
   formatRupiah,
   getDurationOptions,
+  isSlotInSelectedRange,
+  isValidEmail,
   isValidIndonesianPhone,
 } from '../utils/bookingHelpers';
 
@@ -55,14 +61,19 @@ export default function ScheduleSection({
   const [customerName, setCustomerName] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [phoneTouched, setPhoneTouched] = useState(false);
+  const [customerEmail, setCustomerEmail] = useState('');
+  const [emailTouched, setEmailTouched] = useState(false);
   const [startHour, setStartHour] = useState(urlHour ? parseInt(urlHour, 10) : 19);
   const [duration, setDuration] = useState(1);
+  const [paymentMethod, setPaymentMethod] = useState('QRIS');
   const [eventNotes, setEventNotes] = useState('');
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [bookingError, setBookingError] = useState(null);
   const [createdBooking, setCreatedBooking] = useState(null);
   const [copiedCode, setCopiedCode] = useState(false);
+  const [copiedVa, setCopiedVa] = useState(false);
+  const [showEmailPreview, setShowEmailPreview] = useState(false);
 
   const quickDates = useMemo(() => buildQuickDates(7), []);
 
@@ -159,7 +170,6 @@ export default function ScheduleSection({
     setClashWarning(null);
     setBookingError(null);
     setStartHour(slot.hour);
-    setDuration(1);
     setSearchParams(
       { date: urlDate, service: urlService, hour: String(slot.hour) },
       { replace: true }
@@ -167,15 +177,22 @@ export default function ScheduleSection({
   };
 
   const phoneIsValid = !phoneNumber || isValidIndonesianPhone(phoneNumber);
+  const emailIsValid = !customerEmail || isValidEmail(customerEmail);
   const selectedDurationValid = durationOptions.find((d) => d.duration === duration)?.isAvailable ?? true;
 
   const handleBookingSubmit = async (e) => {
     e.preventDefault();
     setPhoneTouched(true);
+    setEmailTouched(true);
     setBookingError(null);
 
     if (!isValidIndonesianPhone(phoneNumber)) {
       setBookingError('Masukkan nomor WhatsApp Indonesia yang valid (contoh: 081234567890).');
+      return;
+    }
+
+    if (!isValidEmail(customerEmail)) {
+      setBookingError('Masukkan alamat email yang valid (contoh: nama@email.com).');
       return;
     }
 
@@ -189,14 +206,17 @@ export default function ScheduleSection({
       const res = await createBooking({
         customer_name: customerName,
         phone_number: phoneNumber,
+        customer_email: customerEmail.trim(),
         date: urlDate,
         start_hour: startHour,
         duration,
         service_type: urlService,
+        payment_method: paymentMethod,
         event_notes: eventNotes,
       });
 
       setCreatedBooking(res.data);
+      setShowEmailPreview(false);
       try {
         const stored = JSON.parse(localStorage.getItem('lasdo_recent_bookings') || '[]');
         const nextList = [res.data.booking.booking_code, ...stored.filter((c) => c !== res.data.booking.booking_code)].slice(0, 10);
@@ -227,8 +247,12 @@ export default function ScheduleSection({
     setCustomerName('');
     setPhoneNumber('');
     setPhoneTouched(false);
+    setCustomerEmail('');
+    setEmailTouched(false);
+    setPaymentMethod('QRIS');
     setEventNotes('');
     setBookingError(null);
+    setShowEmailPreview(false);
     const firstAvailable = scheduleData?.slots.find((s) => s.isAvailable);
     if (firstAvailable) {
       setStartHour(firstAvailable.hour);
@@ -244,6 +268,12 @@ export default function ScheduleSection({
     navigator.clipboard.writeText(code);
     setCopiedCode(true);
     setTimeout(() => setCopiedCode(false), 2000);
+  };
+
+  const handleCopyAccount = (value) => {
+    navigator.clipboard.writeText(value);
+    setCopiedVa(true);
+    setTimeout(() => setCopiedVa(false), 2000);
   };
 
   return (
@@ -364,19 +394,29 @@ export default function ScheduleSection({
                 </div>
               ) : (
                 <>
-                  <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center justify-between mb-2 gap-2 flex-wrap">
                     <h3 className="font-heading font-bold text-sm sm:text-base text-[#1a2029]">
                       Pilih Slot Jam ({scheduleData?.operationalHours || '06:00 - 24:00 WIB'})
                     </h3>
-                    <span className="text-xs text-slate-500 tabular-nums">
-                      {scheduleData?.availableSlotsCount ?? 0} dari {scheduleData?.totalSlots ?? 18} kosong
-                    </span>
+                    <div className="flex items-center gap-2">
+                      {duration > 1 && (
+                        <span className="px-2.5 py-0.5 rounded-full bg-[#e7f7ec] border border-[#00a223]/40 text-[#006115] text-[11px] font-bold tabular-nums">
+                          Terpilih: {formatHourRange(startHour, duration)} ({duration} jam)
+                        </span>
+                      )}
+                      <span className="text-xs text-slate-500 tabular-nums">
+                        {scheduleData?.availableSlotsCount ?? 0} dari {scheduleData?.totalSlots ?? 18} kosong
+                      </span>
+                    </div>
                   </div>
 
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                     {(scheduleData?.slots || []).map((slot) => {
-                      const isSelected = startHour === slot.hour;
                       const isAvailable = slot.isAvailable;
+                      const isStartSlot = isAvailable && startHour === slot.hour;
+                      const isSelected =
+                        isAvailable && isSlotInSelectedRange(slot.hour, startHour, duration);
+                      const isContinuationSlot = isSelected && !isStartSlot;
                       const slotPrice =
                         urlService === 'serbaguna' ? slot.serbagunaPrice : slot.futsalPrice;
                       return (
@@ -388,8 +428,10 @@ export default function ScheduleSection({
                           className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
                             !isAvailable
                               ? 'bg-stone-100 border-stone-200 text-stone-400'
-                              : isSelected
-                              ? 'bg-[#006115] border-[#006115] text-white shadow-sm'
+                              : isStartSlot
+                              ? 'bg-[#006115] border-[#006115] text-white shadow-sm ring-2 ring-[#00a223]/30'
+                              : isContinuationSlot
+                              ? 'bg-[#0b7a22] border-[#006115] text-white shadow-sm'
                               : 'bg-white border-slate-200 text-[#1a2029] hover:border-[#00a223]'
                           }`}
                         >
@@ -406,7 +448,15 @@ export default function ScheduleSection({
                                   : 'bg-[#e7f7ec] text-[#006115]'
                               }`}
                             >
-                              {isAvailable ? 'Kosong' : 'Terisi'}
+                              {!isAvailable
+                                ? 'Terisi'
+                                : isStartSlot
+                                ? duration > 1
+                                  ? 'Jam Mulai'
+                                  : 'Dipilih'
+                                : isContinuationSlot
+                                ? 'Terpilih'
+                                : 'Kosong'}
                             </span>
                           </div>
                           <div
@@ -471,12 +521,111 @@ export default function ScheduleSection({
                         {createdBooking.booking.booking_code}
                       </span>
                     </p>
+
+                    <div className="mt-3 rounded-lg bg-white border border-emerald-200/80 p-3 text-left text-xs space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-slate-500">Metode Pembayaran</span>
+                        <span className="font-bold text-[#1a2029]">
+                          {createdBooking.booking.payment_method || 'QRIS'}
+                        </span>
+                      </div>
+                      {createdBooking.booking.payment_method === 'Transfer Bank' && (
+                        <>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-slate-500">Bank Tujuan</span>
+                            <span className="font-bold text-[#1a2029]">
+                              {BANK_TRANSFER_INFO.bankName} (a.n. {BANK_TRANSFER_INFO.accountHolder})
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-slate-500">No. Rekening</span>
+                            <button
+                              type="button"
+                              onClick={() => handleCopyAccount(BANK_TRANSFER_INFO.accountNumber)}
+                              className="inline-flex items-center gap-1 font-mono font-bold text-[#006115] hover:underline cursor-pointer"
+                            >
+                              <span>{BANK_TRANSFER_INFO.accountNumber}</span>
+                              {copiedVa ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                            </button>
+                          </div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-slate-500">No. Virtual Account</span>
+                            <span className="font-mono font-bold text-[#1a2029]">
+                              {createdBooking.booking.virtual_account_number || BANK_TRANSFER_INFO.virtualAccount}
+                            </span>
+                          </div>
+                        </>
+                      )}
+                    </div>
+
+                    {createdBooking.booking.customer_email && (
+                      <div className="mt-3 rounded-lg bg-white border border-slate-200 p-2.5 text-left text-[11px] text-slate-600 flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <Mail className="w-3.5 h-3.5 text-[#00a223] shrink-0" />
+                          <span className="truncate">
+                            {createdBooking.emailNotification?.sent
+                              ? `Email konfirmasi terkirim ke ${createdBooking.booking.customer_email}`
+                              : `Email konfirmasi disiapkan untuk ${createdBooking.booking.customer_email}`}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setShowEmailPreview((prev) => !prev)}
+                          className="font-bold text-[#006115] hover:underline shrink-0 cursor-pointer"
+                        >
+                          {showEmailPreview ? 'Tutup' : 'Pratinjau'}
+                        </button>
+                      </div>
+                    )}
+
+                    {showEmailPreview && (
+                      <div className="mt-3 rounded-xl border border-slate-200 bg-white p-4 text-left text-xs text-[#222222] shadow-xs space-y-2.5">
+                        <div className="font-bold text-sm text-[#222222]">Pemesanan Berhasil</div>
+                        <p className="text-[#333333]">Halo {createdBooking.booking.customer_name},</p>
+                        <p className="text-[#333333]">
+                          Terima kasih anda telah menyelesaikan transaksi di Lasdo Family Futsal. Pembayaran menggunakan{' '}
+                          {createdBooking.booking.payment_method || 'QRIS'} telah berhasil.
+                        </p>
+                        <p className="text-[#333333]">Berikut detail pembayaranmu:</p>
+                        <div className="rounded-xl border border-[#e5e5e5] bg-white p-3 shadow-xs space-y-1.5">
+                          <div className="grid grid-cols-12 gap-2">
+                            <span className="col-span-5 font-bold text-black">ID Transaksi</span>
+                            <span className="col-span-7 text-[#222222] font-mono">
+                              {createdBooking.booking.booking_code}
+                            </span>
+                          </div>
+                          <div className="grid grid-cols-12 gap-2">
+                            <span className="col-span-5 font-bold text-black">Total Bayar</span>
+                            <span className="col-span-7 font-bold text-black tabular-nums">
+                              {formatRupiah(createdBooking.booking.total_price)}
+                            </span>
+                          </div>
+                          <div className="grid grid-cols-12 gap-2">
+                            <span className="col-span-5 text-[#222222]">Metode Pembayaran</span>
+                            <span className="col-span-7 font-bold text-black">
+                              {createdBooking.booking.payment_method || 'QRIS'}
+                            </span>
+                          </div>
+                          <div className="grid grid-cols-12 gap-2">
+                            <span className="col-span-5 text-[#222222]">No. Virtual Account</span>
+                            <span className="col-span-7 text-[#222222] font-mono">
+                              {createdBooking.booking.payment_method === 'Transfer Bank'
+                                ? `${createdBooking.booking.virtual_account_number || BANK_TRANSFER_INFO.virtualAccount} (${BANK_TRANSFER_INFO.bankName})`
+                                : '-'}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
                     <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
                       <Link
                         to={`/qris?q=${encodeURIComponent(createdBooking.booking.booking_code)}`}
                         className="px-4 py-2 rounded-full bg-[#00a223] text-white text-xs font-bold hover:bg-[#006115] transition-colors"
                       >
-                        Bayar QRIS Sekarang →
+                        {createdBooking.booking.payment_method === 'Transfer Bank'
+                          ? 'Lihat Detail Transfer →'
+                          : 'Bayar QRIS Sekarang →'}
                       </Link>
                       <button
                         type="button"
@@ -525,13 +674,35 @@ export default function ScheduleSection({
                       value={phoneNumber}
                       onChange={(e) => setPhoneNumber(e.target.value)}
                       placeholder="Contoh: 081234567890"
-                      className={`w-full rounded-lg pl-3 pr-3 py-2.5 text-xs sm:text-sm text-[#1a2029] focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600 ${
-                        phoneTouched && !phoneIsValid ? 'border-red-500' : 'border-slate-200 bg-[#f2f4f7]'
+                      className={`w-full rounded-lg pl-3 pr-3 py-2.5 text-xs sm:text-sm text-[#1a2029] border focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600 ${
+                        phoneTouched && !phoneIsValid ? 'border-red-500 bg-red-50/40' : 'border-slate-200 bg-[#f2f4f7]'
                       }`}
                     />
                     {phoneTouched && !phoneIsValid && (
                       <p className="text-[11px] text-red-600 mt-1">
                         Gunakan nomor HP Indonesia yang valid (08... atau +62...).
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label htmlFor="booking-email" className="block text-xs font-bold text-slate-700 mb-1.5">
+                      Email
+                    </label>
+                    <input
+                      id="booking-email"
+                      type="email"
+                      value={customerEmail}
+                      onChange={(e) => setCustomerEmail(e.target.value)}
+                      onBlur={() => setEmailTouched(true)}
+                      placeholder="Contoh: nama@email.com"
+                      className={`w-full rounded-lg pl-3 pr-3 py-2.5 text-xs sm:text-sm text-[#1a2029] border focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600 ${
+                        emailTouched && !emailIsValid ? 'border-red-500 bg-red-50/40' : 'border-slate-200 bg-[#f2f4f7]'
+                      }`}
+                    />
+                    {emailTouched && !emailIsValid && (
+                      <p className="text-[11px] text-red-600 mt-1">
+                        Masukkan alamat email yang valid (contoh: nama@email.com).
                       </p>
                     )}
                   </div>
@@ -580,6 +751,60 @@ export default function ScheduleSection({
                   </div>
 
                   <div>
+                    <span className="block text-xs font-bold text-slate-700 mb-1.5">
+                      Metode Pembayaran
+                    </span>
+                    <div className="grid grid-cols-2 gap-2.5" role="radiogroup" aria-label="Metode Pembayaran">
+                      <button
+                        type="button"
+                        role="radio"
+                        aria-checked={paymentMethod === 'QRIS'}
+                        onClick={() => setPaymentMethod('QRIS')}
+                        className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex items-start gap-2.5 ${
+                          paymentMethod === 'QRIS'
+                            ? 'bg-[#e7f7ec] border-2 border-[#00a223] text-[#006115]'
+                            : 'bg-[#f2f4f7] border-slate-200 text-[#1a2029] hover:border-slate-300'
+                        }`}
+                      >
+                        <QrCode className={`w-4 h-4 mt-0.5 shrink-0 ${paymentMethod === 'QRIS' ? 'text-[#00a223]' : 'text-slate-500'}`} />
+                        <div className="min-w-0">
+                          <div className="text-xs font-extrabold leading-tight">QRIS</div>
+                          <div className="text-[11px] text-slate-500 mt-0.5 leading-snug">
+                            Scan e-wallet &amp; m-banking
+                          </div>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        role="radio"
+                        aria-checked={paymentMethod === 'Transfer Bank'}
+                        onClick={() => setPaymentMethod('Transfer Bank')}
+                        className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex items-start gap-2.5 ${
+                          paymentMethod === 'Transfer Bank'
+                            ? 'bg-[#e7f7ec] border-2 border-[#00a223] text-[#006115]'
+                            : 'bg-[#f2f4f7] border-slate-200 text-[#1a2029] hover:border-slate-300'
+                        }`}
+                      >
+                        <Landmark className={`w-4 h-4 mt-0.5 shrink-0 ${paymentMethod === 'Transfer Bank' ? 'text-[#00a223]' : 'text-slate-500'}`} />
+                        <div className="min-w-0">
+                          <div className="text-xs font-extrabold leading-tight">Transfer Bank</div>
+                          <div className="text-[11px] text-slate-500 mt-0.5 leading-snug">
+                            Transfer ke nomor bank
+                          </div>
+                        </div>
+                      </button>
+                    </div>
+                    {paymentMethod === 'Transfer Bank' && (
+                      <div className="mt-2 rounded-lg bg-[#f2f4f7] border border-slate-200 px-3 py-2 text-[11px] text-slate-600">
+                        Tujuan: <strong className="text-[#1a2029]">Bank {BANK_TRANSFER_INFO.bankName}</strong> · Rek.{' '}
+                        <strong className="font-mono text-[#1a2029]">{BANK_TRANSFER_INFO.accountNumber}</strong> a.n.{' '}
+                        {BANK_TRANSFER_INFO.accountHolder}
+                      </div>
+                    )}
+                  </div>
+
+                  <div>
                     <label htmlFor="booking-notes" className="block text-xs font-bold text-slate-700 mb-1.5">
                       Catatan <span className="text-zinc-400 font-normal">(Opsional)</span>
                     </label>
@@ -622,9 +847,9 @@ export default function ScheduleSection({
 
                   <button
                     type="submit"
-                    disabled={isSubmitting || !selectedDurationValid || !phoneIsValid || !customerName.trim()}
+                    disabled={isSubmitting || !selectedDurationValid || !phoneIsValid || !emailIsValid || !customerName.trim()}
                     className={`w-full py-3 px-4 rounded-md text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors disabled:opacity-50 cursor-pointer ${
-                      isSubmitting || !selectedDurationValid || !phoneIsValid || !customerName.trim()
+                      isSubmitting || !selectedDurationValid || !phoneIsValid || !emailIsValid || !customerName.trim()
                         ? 'bg-slate-400'
                         : 'bg-emerald-700 hover:bg-emerald-800'
                     }`}

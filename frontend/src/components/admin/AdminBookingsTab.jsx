@@ -146,7 +146,7 @@ export default function AdminBookingsTab({
                 <th className="px-4 py-3">Layanan & Jam</th>
                 <th className="px-4 py-3 text-right">Total Terkunci</th>
                 <th className="px-4 py-3">Status Booking</th>
-                <th className="px-4 py-3">Status QRIS</th>
+                <th className="px-4 py-3">Metode &amp; Status Bayar</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -189,9 +189,14 @@ export default function AdminBookingsTab({
                       <span className="font-semibold text-slate-900 block">
                         {b.customer_name}
                       </span>
-                      <span className="text-[11px] text-slate-500 tabular-nums">
+                      <span className="text-[11px] text-slate-500 tabular-nums block">
                         {b.phone_number}
                       </span>
+                      {b.customer_email && (
+                        <span className="text-[11px] text-slate-500 block truncate max-w-[180px]">
+                          {b.customer_email}
+                        </span>
+                      )}
                     </td>
 
                     <td className="px-4 py-3 whitespace-nowrap">
@@ -238,33 +243,38 @@ export default function AdminBookingsTab({
                     </td>
 
                     <td className="px-4 py-3">
-                      <button
-                        type="button"
-                        disabled={updatingBookingId === b.id}
-                        onClick={() =>
-                          onUpdateStatus(b.id, {
-                            payment_status: b.payment_status === 'Lunas' ? 'Belum Bayar' : 'Lunas',
-                          })
-                        }
-                        aria-label={`Ubah status pembayaran ${b.booking_code}`}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
-                          b.payment_status === 'Lunas'
-                            ? 'bg-emerald-700 hover:bg-emerald-800 text-white'
-                            : 'bg-white hover:bg-red-50 text-red-700 border border-red-300'
-                        }`}
-                      >
-                        {b.payment_status === 'Lunas' ? (
-                          <>
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                            <span>Lunas</span>
-                          </>
-                        ) : (
-                          <>
-                            <Clock className="w-3.5 h-3.5" />
-                            <span>Tandai Lunas</span>
-                          </>
-                        )}
-                      </button>
+                      <div className="flex flex-col items-start gap-1">
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700">
+                          {b.payment_method || 'QRIS'}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={updatingBookingId === b.id}
+                          onClick={() =>
+                            onUpdateStatus(b.id, {
+                              payment_status: b.payment_status === 'Lunas' ? 'Belum Bayar' : 'Lunas',
+                            })
+                          }
+                          aria-label={`Ubah status pembayaran ${b.booking_code}`}
+                          className={`px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
+                            b.payment_status === 'Lunas'
+                              ? 'bg-emerald-700 hover:bg-emerald-800 text-white'
+                              : 'bg-white hover:bg-red-50 text-red-700 border border-red-300'
+                          }`}
+                        >
+                          {b.payment_status === 'Lunas' ? (
+                            <>
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              <span>Lunas</span>
+                            </>
+                          ) : (
+                            <>
+                              <Clock className="w-3.5 h-3.5" />
+                              <span>Tandai Lunas</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))

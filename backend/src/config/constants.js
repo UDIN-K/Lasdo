@@ -17,7 +17,14 @@ module.exports = {
     'Dibatalkan',
   ],
   PAYMENT_STATUSES: ['Belum Bayar', 'Lunas'],
+  PAYMENT_METHODS: ['QRIS', 'Transfer Bank'],
   SERVICE_TYPES: ['futsal', 'serbaguna'],
+  BANK_TRANSFER_INFO: {
+    bankName: 'BCA',
+    accountNumber: '5420881920',
+    virtualAccount: '8808202611001509',
+    accountHolder: 'Lasdo Family Futsal',
+  },
   BUSINESS_INFO: {
     name: 'Lasdo Family Futsal',
     tagline: 'Penyewaan Lapangan Futsal Indoor & Gedung Serbaguna',

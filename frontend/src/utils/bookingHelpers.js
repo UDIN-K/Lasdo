@@ -1,3 +1,10 @@
+export const BANK_TRANSFER_INFO = {
+  bankName: 'BCA',
+  accountNumber: '5420881920',
+  virtualAccount: '8808202611001509',
+  accountHolder: 'Lasdo Family Futsal',
+};
+
 export function formatRupiah(amount) {
   const num = Number(amount) || 0;
   return `Rp ${num.toLocaleString('id-ID')}`;
@@ -17,6 +24,18 @@ export function isValidIndonesianPhone(phone) {
   if (!phone || typeof phone !== 'string') return false;
   const cleanPhone = phone.replace(/[\s\-]/g, '');
   return /^(?:\+62|62|0)8[1-9][0-9]{6,11}$/.test(cleanPhone);
+}
+
+export function isValidEmail(email) {
+  if (!email || typeof email !== 'string') return false;
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+}
+
+export function isSlotInSelectedRange(slotHour, startHour, duration) {
+  const s = Number(startHour);
+  const d = Math.max(1, Number(duration) || 1);
+  if (Number.isNaN(s)) return false;
+  return slotHour >= s && slotHour < s + d;
 }
 
 export function buildQuickDates(count = 7, baseDate = new Date()) {

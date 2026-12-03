@@ -4,6 +4,8 @@ import {
   formatRupiah,
   formatHourRange,
   isValidIndonesianPhone,
+  isValidEmail,
+  isSlotInSelectedRange,
   getDurationOptions,
   computePreviewPrice,
 } from './bookingHelpers.js';
@@ -68,4 +70,22 @@ test('getDurationOptions supports 06:00 start and caps at 24:00', () => {
   const lateOptions = getDurationOptions([], 22, 5);
   assert.equal(lateOptions.length, 2);
   assert.equal(lateOptions[1].endHour, 24);
+});
+
+test('isValidEmail validates standard email addresses', () => {
+  assert.equal(isValidEmail('user@example.com'), true);
+  assert.equal(isValidEmail('  fiori.lasdo@gmail.com '), true);
+  assert.equal(isValidEmail('invalid-email'), false);
+  assert.equal(isValidEmail('user@'), false);
+  assert.equal(isValidEmail(''), false);
+});
+
+test('isSlotInSelectedRange highlights all consecutive slots for chosen duration', () => {
+  assert.equal(isSlotInSelectedRange(18, 19, 3), false);
+  assert.equal(isSlotInSelectedRange(19, 19, 3), true);
+  assert.equal(isSlotInSelectedRange(20, 19, 3), true);
+  assert.equal(isSlotInSelectedRange(21, 19, 3), true);
+  assert.equal(isSlotInSelectedRange(22, 19, 3), false);
+  assert.equal(isSlotInSelectedRange(10, 10, 1), true);
+  assert.equal(isSlotInSelectedRange(11, 10, 1), false);
 });

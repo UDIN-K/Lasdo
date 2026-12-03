@@ -4,14 +4,23 @@ const {
   getAllBookings,
   updateBookingStatus,
 } = require('../services/bookingService');
+const { sendBookingConfirmationEmail } = require('../services/emailService');
 
-function handleCreateBooking(req, res, next) {
+async function handleCreateBooking(req, res, next) {
   try {
     const result = createBooking(req.body);
+    const emailNotification = await sendBookingConfirmationEmail(result.booking);
+    const isBankTransfer = result.booking.payment_method === 'Transfer Bank';
+
     res.status(201).json({
       success: true,
-      message: 'Pesanan berhasil dibuat! Silakan lakukan pembayaran via QRIS.',
-      data: result,
+      message: isBankTransfer
+        ? 'Pesanan berhasil dibuat! Silakan lakukan transfer bank sesuai nomor rekening/VA.'
+        : 'Pesanan berhasil dibuat! Silakan lakukan pembayaran via QRIS.',
+      data: {
+        ...result,
+        emailNotification,
+      },
     });
   } catch (error) {
     next(error);

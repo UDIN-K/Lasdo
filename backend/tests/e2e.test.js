@@ -41,16 +41,22 @@ async function testHttpEndpoints() {
       body: JSON.stringify({
         customer_name: 'Juan Herbert Marpaung',
         phone_number: '081399887766',
+        customer_email: 'juan@example.com',
         date: '2026-12-05',
         start_hour: 18,
         duration: 2, // 18:00 - 20:00
         service_type: 'futsal',
+        payment_method: 'Transfer Bank',
         event_notes: 'Latihan tim futsal kampus',
       }),
     });
     assert.strictEqual(bookingRes.status, 201);
     const bookingJson = await bookingRes.json();
     const createdCode = bookingJson.data.booking.booking_code;
+    assert.strictEqual(bookingJson.data.booking.customer_email, 'juan@example.com');
+    assert.strictEqual(bookingJson.data.booking.payment_method, 'Transfer Bank');
+    assert.strictEqual(bookingJson.data.emailNotification.to, 'juan@example.com');
+    assert.ok(bookingJson.data.emailNotification.htmlPreview.includes('Pemesanan Berhasil'));
     console.log(`✓ Pesanan berhasil dibuat via HTTP: ${createdCode}, Total: Rp ${bookingJson.data.booking.total_price.toLocaleString('id-ID')}`);
 
     // Uji bentrok HTTP 409 Conflict

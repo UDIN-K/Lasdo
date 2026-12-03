@@ -8,10 +8,10 @@ function getDailySchedule(dateStr) {
   // Ambil semua booking aktif di tanggal tersebut
   const activeBookings = db
     .prepare(
-      `SELECT id, booking_code, service_type, customer_name, phone_number,
+      `SELECT id, booking_code, service_type, customer_name, phone_number, customer_email,
               date, start_hour, duration, end_hour,
               locked_price_per_hour, total_price,
-              booking_status, payment_status, event_notes, created_at
+              booking_status, payment_status, payment_method, virtual_account_number, event_notes, created_at
        FROM bookings
        WHERE date = ? AND booking_status != 'Dibatalkan'
        ORDER BY start_hour ASC`

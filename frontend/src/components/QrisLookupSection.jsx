@@ -16,9 +16,10 @@ import {
   Building2,
   ShieldCheck,
   Sparkles,
+  Landmark,
 } from 'lucide-react';
 import { lookupBooking } from '../services/api';
-import { formatHour, formatRupiah } from '../utils/bookingHelpers';
+import { BANK_TRANSFER_INFO, formatHour, formatRupiah } from '../utils/bookingHelpers';
 import venueCourtImg from '../assets/images/venue_futsal_court_1795716184209.jpg';
 import hallImg from '../assets/images/venue_multipurpose_hall_1795716184581.jpg';
 
@@ -458,6 +459,7 @@ export default function QrisLookupSection({ prefillCode }) {
                     const isPaid = ord.payment_status === 'Lunas';
                     const isCancelled = ord.booking_status === 'Dibatalkan';
                     const isSerbaguna = ord.service_type === 'serbaguna';
+                    const isBankTransfer = ord.payment_method === 'Transfer Bank';
 
                     return (
                       <div
@@ -553,11 +555,23 @@ export default function QrisLookupSection({ prefillCode }) {
 
                           <div className="pt-2.5 border-t border-dashed border-slate-200 flex items-center justify-between gap-2">
                             <span className="text-[11px] text-slate-600 truncate">
-                              {ord.event_notes ? `Catatan: ${ord.event_notes}` : 'Pembayaran via QRIS Resmi Arena'}
+                              {ord.event_notes
+                                ? `Catatan: ${ord.event_notes}`
+                                : isBankTransfer
+                                ? `Pembayaran via Transfer Bank (${BANK_TRANSFER_INFO.bankName})`
+                                : 'Pembayaran via QRIS Resmi Arena'}
                             </span>
                             <span className="px-3 py-1 rounded-full bg-[#00a223] text-white text-[11px] font-bold shrink-0 inline-flex items-center gap-1">
-                              <QrCode className="w-3 h-3" />
-                              <span>{isSelected ? 'QRIS Aktif' : 'Lihat QRIS'}</span>
+                              {isBankTransfer ? <Landmark className="w-3 h-3" /> : <QrCode className="w-3 h-3" />}
+                              <span>
+                                {isBankTransfer
+                                  ? isSelected
+                                    ? 'Transfer Aktif'
+                                    : 'Lihat Transfer'
+                                  : isSelected
+                                  ? 'QRIS Aktif'
+                                  : 'Lihat QRIS'}
+                              </span>
                             </span>
                           </div>
                         </div>
@@ -570,7 +584,9 @@ export default function QrisLookupSection({ prefillCode }) {
                   <div className="xl:col-span-5 bg-white p-5 rounded-2xl border-2 border-[#00a223] shadow-sm text-center space-y-4 sticky top-24">
                     <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                       <span className="font-heading font-extrabold text-[#1a2029] text-sm">
-                        QRIS Pembayaran
+                        {activeOrder.payment_method === 'Transfer Bank'
+                          ? 'Transfer Bank Pembayaran'
+                          : 'QRIS Pembayaran'}
                       </span>
                       <span className="text-[11px] font-mono text-slate-500">
                         {activeOrder.booking_code}
@@ -598,7 +614,7 @@ export default function QrisLookupSection({ prefillCode }) {
                               activeOrder.payment_status === 'Lunas' ? 'text-[#006115]' : 'text-amber-800'
                             }`}
                           >
-                            2. QRIS
+                            {activeOrder.payment_method === 'Transfer Bank' ? '2. Transfer' : '2. QRIS'}
                           </span>
                           <span className="text-slate-600">{activeOrder.payment_status}</span>
                         </div>
@@ -616,79 +632,154 @@ export default function QrisLookupSection({ prefillCode }) {
                       </div>
                     )}
 
-                    <div className="py-1">
-                      <div className="inline-block p-2.5 bg-white border border-slate-200 rounded-xl">
-                        <svg
-                          className="w-36 h-36 mx-auto"
-                          viewBox="0 0 210 210"
-                          fill="none"
-                          xmlns="http://www.w3.org/2000/svg"
-                          role="img"
-                          aria-label={`Kode QRIS pembayaran untuk ${activeOrder.booking_code}`}
-                        >
-                          <rect width="210" height="210" fill="#ffffff" />
-                          {qrMatrix.map((row, r) =>
-                            row.map((filled, c) =>
-                              filled ? (
-                                <rect
-                                  key={`${r}-${c}`}
-                                  x={c * 10}
-                                  y={r * 10}
-                                  width="9.5"
-                                  height="9.5"
-                                  fill="#1a2029"
-                                  rx="1"
-                                />
-                              ) : null
-                            )
-                          )}
-                          <rect
-                            x="82"
-                            y="82"
-                            width="46"
-                            height="46"
-                            rx="6"
-                            fill="#ffffff"
-                            stroke="#e4e4e7"
-                            strokeWidth="2"
-                          />
-                          <text
-                            x="105"
-                            y="109"
-                            fontFamily="Bricolage Grotesque, Plus Jakarta Sans, sans-serif"
-                            fontSize="13"
-                            fontWeight="800"
-                            fill="#006115"
-                            textAnchor="middle"
-                          >
-                            LFF
-                          </text>
-                        </svg>
-                      </div>
+                    {activeOrder.payment_method === 'Transfer Bank' ? (
+                      <div className="py-1 space-y-3 text-left">
+                        <div className="rounded-xl bg-[#f2f4f7] border border-slate-200 p-4 space-y-2.5">
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs text-slate-500">Bank Tujuan</span>
+                            <span className="text-xs font-extrabold text-[#1a2029]">
+                              Bank {BANK_TRANSFER_INFO.bankName}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs text-slate-500">Atas Nama</span>
+                            <span className="text-xs font-bold text-[#1a2029]">
+                              {BANK_TRANSFER_INFO.accountHolder}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-200">
+                            <span className="text-xs text-slate-500">No. Rekening</span>
+                            <button
+                              type="button"
+                              onClick={() => copyCode(BANK_TRANSFER_INFO.accountNumber)}
+                              className="inline-flex items-center gap-1.5 font-mono text-sm font-extrabold text-[#006115] hover:underline cursor-pointer"
+                            >
+                              <span>{BANK_TRANSFER_INFO.accountNumber}</span>
+                              {copiedCode === BANK_TRANSFER_INFO.accountNumber ? (
+                                <Check className="w-3.5 h-3.5 text-[#00a223]" />
+                              ) : (
+                                <Copy className="w-3.5 h-3.5" />
+                              )}
+                            </button>
+                          </div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs text-slate-500">No. Virtual Account</span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                copyCode(activeOrder.virtual_account_number || BANK_TRANSFER_INFO.virtualAccount)
+                              }
+                              className="inline-flex items-center gap-1.5 font-mono text-xs font-extrabold text-[#1a2029] hover:text-[#006115] cursor-pointer"
+                            >
+                              <span>
+                                {activeOrder.virtual_account_number || BANK_TRANSFER_INFO.virtualAccount}
+                              </span>
+                              {copiedCode ===
+                              (activeOrder.virtual_account_number || BANK_TRANSFER_INFO.virtualAccount) ? (
+                                <Check className="w-3.5 h-3.5 text-[#00a223]" />
+                              ) : (
+                                <Copy className="w-3.5 h-3.5" />
+                              )}
+                            </button>
+                          </div>
+                        </div>
 
-                      <div className="mt-2.5 text-sm font-extrabold text-[#1a2029]">
-                        Lasdo Family Futsal
+                        <div className="text-center">
+                          <div className="text-xs text-slate-600 tabular-nums">
+                            Total: <strong className="text-[#006115]">{formatRupiah(activeOrder.total_price)}</strong>
+                          </div>
+                          <div className="mt-1 inline-flex items-center gap-1 text-xs font-bold">
+                            {activeOrder.payment_status === 'Lunas' ? (
+                              <>
+                                <CheckCircle2 className="w-3.5 h-3.5 text-[#00a223]" />
+                                <span className="text-[#006115]">Pembayaran Lunas</span>
+                              </>
+                            ) : (
+                              <>
+                                <Clock className="w-3.5 h-3.5 text-amber-600" />
+                                <span className="text-amber-700">Menunggu Transfer Bank</span>
+                              </>
+                            )}
+                          </div>
+                        </div>
                       </div>
-                      <div className="text-xs text-slate-600 tabular-nums mt-0.5">
-                        Total: <strong className="text-[#006115]">{formatRupiah(activeOrder.total_price)}</strong>
+                    ) : (
+                      <div className="py-1">
+                        <div className="inline-block p-2.5 bg-white border border-slate-200 rounded-xl">
+                          <svg
+                            className="w-36 h-36 mx-auto"
+                            viewBox="0 0 210 210"
+                            fill="none"
+                            xmlns="http://www.w3.org/2000/svg"
+                            role="img"
+                            aria-label={`Kode QRIS pembayaran untuk ${activeOrder.booking_code}`}
+                          >
+                            <rect width="210" height="210" fill="#ffffff" />
+                            {qrMatrix.map((row, r) =>
+                              row.map((filled, c) =>
+                                filled ? (
+                                  <rect
+                                    key={`${r}-${c}`}
+                                    x={c * 10}
+                                    y={r * 10}
+                                    width="9.5"
+                                    height="9.5"
+                                    fill="#1a2029"
+                                    rx="1"
+                                  />
+                                ) : null
+                              )
+                            )}
+                            <rect
+                              x="82"
+                              y="82"
+                              width="46"
+                              height="46"
+                              rx="6"
+                              fill="#ffffff"
+                              stroke="#e4e4e7"
+                              strokeWidth="2"
+                            />
+                            <text
+                              x="105"
+                              y="109"
+                              fontFamily="Bricolage Grotesque, Plus Jakarta Sans, sans-serif"
+                              fontSize="13"
+                              fontWeight="800"
+                              fill="#006115"
+                              textAnchor="middle"
+                            >
+                              LFF
+                            </text>
+                          </svg>
+                        </div>
+
+                        <div className="mt-2.5 text-sm font-extrabold text-[#1a2029]">
+                          Lasdo Family Futsal
+                        </div>
+                        <div className="text-xs text-slate-600 tabular-nums mt-0.5">
+                          Total: <strong className="text-[#006115]">{formatRupiah(activeOrder.total_price)}</strong>
+                        </div>
+                        <div className="mt-1 inline-flex items-center gap-1 text-xs font-bold">
+                          {activeOrder.payment_status === 'Lunas' ? (
+                            <>
+                              <CheckCircle2 className="w-3.5 h-3.5 text-[#00a223]" />
+                              <span className="text-[#006115]">Pembayaran Lunas</span>
+                            </>
+                          ) : (
+                            <>
+                              <Clock className="w-3.5 h-3.5 text-amber-600" />
+                              <span className="text-amber-700">Menunggu Pembayaran</span>
+                            </>
+                          )}
+                        </div>
                       </div>
-                      <div className="mt-1 inline-flex items-center gap-1 text-xs font-bold">
-                        {activeOrder.payment_status === 'Lunas' ? (
-                          <>
-                            <CheckCircle2 className="w-3.5 h-3.5 text-[#00a223]" />
-                            <span className="text-[#006115]">Pembayaran Lunas</span>
-                          </>
-                        ) : (
-                          <>
-                            <Clock className="w-3.5 h-3.5 text-amber-600" />
-                            <span className="text-amber-700">Menunggu Pembayaran</span>
-                          </>
-                        )}
-                      </div>
-                    </div>
+                    )}
 
                     <p className="text-[11px] text-slate-500 pt-2 border-t border-dashed border-slate-200">
-                      Mendukung BCA, Mandiri, BRI, BNI, GoPay, OVO, Dana &amp; ShopeePay.
+                      {activeOrder.payment_method === 'Transfer Bank'
+                        ? 'Cantumkan kode booking di berita transfer agar verifikasi pengelola lebih cepat.'
+                        : 'Mendukung BCA, Mandiri, BRI, BNI, GoPay, OVO, Dana & ShopeePay.'}
                     </p>
                   </div>
                 )}

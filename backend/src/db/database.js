@@ -33,6 +33,7 @@ db.exec(`
     service_type TEXT NOT NULL,
     customer_name TEXT NOT NULL,
     phone_number TEXT NOT NULL,
+    customer_email TEXT DEFAULT '',
     date TEXT NOT NULL,
     start_hour INTEGER NOT NULL,
     duration INTEGER NOT NULL,
@@ -42,6 +43,7 @@ db.exec(`
     booking_status TEXT NOT NULL DEFAULT 'Menunggu Konfirmasi',
     payment_status TEXT NOT NULL DEFAULT 'Belum Bayar',
     payment_method TEXT DEFAULT 'QRIS',
+    virtual_account_number TEXT DEFAULT '',
     event_notes TEXT,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
@@ -50,6 +52,16 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_bookings_code ON bookings(booking_code);
   CREATE INDEX IF NOT EXISTS idx_bookings_phone ON bookings(phone_number);
 `);
+
+// Migrasi aman untuk database lama yang belum punya kolom email / VA
+const bookingColumns = db.prepare('PRAGMA table_info(bookings)').all().map((c) => c.name);
+if (!bookingColumns.includes('customer_email')) {
+  db.exec("ALTER TABLE bookings ADD COLUMN customer_email TEXT DEFAULT ''");
+}
+if (!bookingColumns.includes('virtual_account_number')) {
+  db.exec("ALTER TABLE bookings ADD COLUMN virtual_account_number TEXT DEFAULT ''");
+}
+db.exec('CREATE INDEX IF NOT EXISTS idx_bookings_email ON bookings(customer_email);');
 
 // Seed Default Pricing if not present
 const existingPricing = db.prepare('SELECT * FROM pricing WHERE id = 1').get();

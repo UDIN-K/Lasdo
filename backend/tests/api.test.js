@@ -9,6 +9,7 @@ const app = require('../server');
 const db = require('../src/db/database');
 const { getPricing, updatePricing } = require('../src/services/pricingService');
 const { createBooking, lookupBooking } = require('../src/services/bookingService');
+const { buildBookingConfirmationEmail } = require('../src/services/emailService');
 const { getDailySchedule } = require('../src/services/scheduleService');
 const {
   predictCrowd,
@@ -208,6 +209,71 @@ async function runTests() {
   assert.strictEqual(recoveredCrowd.source, 'local_fallback');
   delete process.env.CROWD_MODEL_API_URL;
   console.log('✓ Kontrak integrasi ML API (external_ml_api & graceful local_fallback) valid!');
+
+  // Test 10: Uji Email, Metode Pembayaran Transfer Bank & Template Email
+  console.log('\nTest 10: Uji email pemesan, pilihan Transfer Bank & format email...');
+  db.prepare("DELETE FROM bookings WHERE date = '2026-12-06' AND customer_name = 'Sinta Dewi'").run();
+  const bankBookingRes = createBooking({
+    customer_name: 'Sinta Dewi',
+    phone_number: '081299887766',
+    customer_email: 'sinta.dewi@example.com',
+    date: '2026-12-06',
+    start_hour: 10,
+    duration: 3,
+    service_type: 'futsal',
+    payment_method: 'Transfer Bank',
+    event_notes: 'Uji Transfer Bank & Email',
+  });
+  assert.strictEqual(bankBookingRes.booking.customer_email, 'sinta.dewi@example.com');
+  assert.strictEqual(bankBookingRes.booking.payment_method, 'Transfer Bank');
+  assert.ok(bankBookingRes.booking.virtual_account_number.length > 0);
+  assert.strictEqual(bankBookingRes.paymentDetails.method, 'Transfer Bank');
+
+  const emailPreview = buildBookingConfirmationEmail(bankBookingRes.booking);
+  assert.ok(emailPreview.html.includes('Pemesanan Berhasil'));
+  assert.ok(emailPreview.html.includes('Halo Sinta Dewi,'));
+  assert.ok(emailPreview.html.includes('ID Transaksi'));
+  assert.ok(emailPreview.html.includes(bankBookingRes.booking.booking_code));
+  assert.ok(emailPreview.html.includes('Total Bayar'));
+  assert.ok(emailPreview.html.includes('Metode Pembayaran'));
+  assert.ok(emailPreview.html.includes('Transfer Bank'));
+  assert.ok(emailPreview.html.includes('No. Virtual Account'));
+  assert.ok(emailPreview.html.includes(bankBookingRes.booking.virtual_account_number));
+
+  let invalidEmailCaught = false;
+  try {
+    createBooking({
+      customer_name: 'Email Salah',
+      phone_number: '081299887755',
+      customer_email: 'bukan-email',
+      date: '2026-12-06',
+      start_hour: 15,
+      duration: 1,
+      service_type: 'futsal',
+      payment_method: 'QRIS',
+    });
+  } catch (err) {
+    if (err.statusCode === 400) invalidEmailCaught = true;
+  }
+  assert.strictEqual(invalidEmailCaught, true, 'Email tidak valid harus ditolak dengan HTTP 400');
+
+  let invalidMethodCaught = false;
+  try {
+    createBooking({
+      customer_name: 'Metode Salah',
+      phone_number: '081299887744',
+      customer_email: 'ok@example.com',
+      date: '2026-12-06',
+      start_hour: 16,
+      duration: 1,
+      service_type: 'futsal',
+      payment_method: 'Crypto',
+    });
+  } catch (err) {
+    if (err.statusCode === 400) invalidMethodCaught = true;
+  }
+  assert.strictEqual(invalidMethodCaught, true, 'Metode pembayaran selain QRIS/Transfer Bank harus ditolak!');
+  console.log('✓ Validasi email, pilihan Transfer Bank, dan template email berhasil diuji!');
 
   console.log('\n🎉 SEMUA PENGUJIAN BACKEND BERHASIL 100%!');
 }

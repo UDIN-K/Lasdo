@@ -1,5 +1,11 @@
 const db = require('../db/database');
-const { OPERATIONAL_HOURS, BOOKING_STATUSES, PAYMENT_STATUSES } = require('../config/constants');
+const {
+  OPERATIONAL_HOURS,
+  BOOKING_STATUSES,
+  PAYMENT_STATUSES,
+  PAYMENT_METHODS,
+  BANK_TRANSFER_INFO,
+} = require('../config/constants');
 const { generateBookingCode } = require('../utils/bookingCodeGenerator');
 const { getPricing } = require('./pricingService');
 const { calculateRentalPrice } = require('../utils/priceCalculator');
@@ -10,6 +16,52 @@ function isValidIndonesianPhone(phone) {
   const cleanPhone = phone.replace(/[\s\-]/g, '');
   const regex = /^(?:\+62|62|0)8[1-9][0-9]{6,11}$/;
   return regex.test(cleanPhone);
+}
+
+function isValidEmail(email) {
+  if (!email || typeof email !== 'string') return false;
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+}
+
+function normalizePaymentMethod(method) {
+  if (!method || typeof method !== 'string') return 'QRIS';
+  const cleaned = method.trim().toLowerCase();
+  if (cleaned === 'qris') return 'QRIS';
+  if (
+    cleaned === 'transfer bank' ||
+    cleaned === 'transfer_bank' ||
+    cleaned === 'bank_transfer' ||
+    cleaned === 'bank' ||
+    cleaned === 'transfer'
+  ) {
+    return 'Transfer Bank';
+  }
+  return null;
+}
+
+function buildPaymentDetails(booking) {
+  if (booking.payment_method === 'Transfer Bank') {
+    return {
+      method: 'Transfer Bank',
+      bankName: BANK_TRANSFER_INFO.bankName,
+      accountNumber: BANK_TRANSFER_INFO.accountNumber,
+      virtualAccount: booking.virtual_account_number || BANK_TRANSFER_INFO.virtualAccount,
+      accountHolder: BANK_TRANSFER_INFO.accountHolder,
+      bookingCode: booking.booking_code,
+      amount: booking.total_price,
+      paymentStatus: booking.payment_status,
+      bookingStatus: booking.booking_status,
+    };
+  }
+  return {
+    method: 'QRIS',
+    merchantName: 'Lasdo Family Futsal',
+    nmid: 'ID102026110015099',
+    bookingCode: booking.booking_code,
+    amount: booking.total_price,
+    paymentStatus: booking.payment_status,
+    bookingStatus: booking.booking_status,
+  };
 }
 
 function cleanPhoneNumber(phone) {
@@ -23,10 +75,12 @@ function createBooking(payload) {
   const {
     customer_name,
     phone_number,
+    customer_email = '',
     date,
     start_hour,
     duration,
     service_type = 'futsal',
+    payment_method = 'QRIS',
     event_notes = '',
   } = payload;
 
@@ -40,8 +94,24 @@ function createBooking(payload) {
   // 2. Validasi Nomor Telepon
   if (!isValidIndonesianPhone(phone_number)) {
     const err = new Error(
-      'Nomor telepon tidak valid. Gunakan format nomor HP Indonesia aktif (contoh: 08123456789 atau +628123456789).'
+      'Nomor telepon tidak valid. Gunakan format nomor HP Indonesia aktif (contoh: 08123456789 atau +628****6789).'
     );
+    err.statusCode = 400;
+    throw err;
+  }
+
+  // 2b. Validasi Email (jika diisi)
+  const cleanedEmail = typeof customer_email === 'string' ? customer_email.trim() : '';
+  if (cleanedEmail && !isValidEmail(cleanedEmail)) {
+    const err = new Error('Format alamat email tidak valid (contoh: nama@email.com).');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  // 2c. Validasi Metode Pembayaran (QRIS / Transfer Bank)
+  const normalizedPaymentMethod = normalizePaymentMethod(payment_method);
+  if (!normalizedPaymentMethod || !PAYMENT_METHODS.includes(normalizedPaymentMethod)) {
+    const err = new Error('Metode pembayaran tidak valid. Pilih antara QRIS atau Transfer Bank.');
     err.statusCode = 400;
     throw err;
   }
@@ -119,20 +189,22 @@ function createBooking(payload) {
   // 8. Generate Booking Code & Simpan ke DB
   const bookingCode = generateBookingCode(db);
   const cleanedPhone = cleanPhoneNumber(phone_number);
+  const virtualAccountNumber =
+    normalizedPaymentMethod === 'Transfer Bank' ? BANK_TRANSFER_INFO.virtualAccount : '';
   const now = new Date().toISOString();
 
   const insertStmt = db.prepare(`
     INSERT INTO bookings (
-      booking_code, service_type, customer_name, phone_number,
+      booking_code, service_type, customer_name, phone_number, customer_email,
       date, start_hour, duration, end_hour,
       locked_price_per_hour, total_price,
-      booking_status, payment_status, payment_method, event_notes,
+      booking_status, payment_status, payment_method, virtual_account_number, event_notes,
       created_at, updated_at
     ) VALUES (
-      ?, ?, ?, ?,
+      ?, ?, ?, ?, ?,
       ?, ?, ?, ?,
       ?, ?,
-      'Menunggu Konfirmasi', 'Belum Bayar', 'QRIS', ?,
+      'Menunggu Konfirmasi', 'Belum Bayar', ?, ?, ?,
       ?, ?
     )
   `);
@@ -142,12 +214,15 @@ function createBooking(payload) {
     validService,
     customer_name.trim(),
     cleanedPhone,
+    cleanedEmail,
     date,
     startH,
     dur,
     endH,
     priceResult.lockedPricePerHour,
     priceResult.totalPrice,
+    normalizedPaymentMethod,
+    virtualAccountNumber,
     event_notes ? event_notes.trim() : '',
     now,
     now
@@ -160,6 +235,7 @@ function createBooking(payload) {
   return {
     booking: createdBooking,
     priceBreakdown: priceResult.breakdown,
+    paymentDetails: buildPaymentDetails(createdBooking),
     qrisDetails: {
       merchantName: 'Lasdo Family Futsal',
       nmid: 'ID102026110015099',
@@ -171,7 +247,7 @@ function createBooking(payload) {
 }
 
 /**
- * Pencarian Status Pesanan & Pembayaran QRIS untuk Customer
+ * Pencarian Status Pesanan & Pembayaran (QRIS / Transfer Bank) untuk Customer
  */
 function lookupBooking(query) {
   if (!query || typeof query !== 'string' || query.trim().length === 0) {
@@ -203,6 +279,7 @@ function lookupBooking(query) {
     ...booking,
     matches: matches.map((b) => ({
       ...b,
+      paymentDetails: buildPaymentDetails(b),
       qrisDetails: {
         merchantName: 'Lasdo Family Futsal',
         nmid: 'ID102026110015099',
@@ -212,6 +289,7 @@ function lookupBooking(query) {
         bookingStatus: b.booking_status,
       },
     })),
+    paymentDetails: buildPaymentDetails(booking),
     qrisDetails: {
       merchantName: 'Lasdo Family Futsal',
       nmid: 'ID102026110015099',
@@ -248,9 +326,9 @@ function getAllBookings(filters = {}) {
   }
 
   if (search) {
-    query += ' AND (booking_code LIKE ? OR customer_name LIKE ? OR phone_number LIKE ?)';
+    query += ' AND (booking_code LIKE ? OR customer_name LIKE ? OR phone_number LIKE ? OR customer_email LIKE ?)';
     const searchPattern = `%${search.trim()}%`;
-    params.push(searchPattern, searchPattern, searchPattern);
+    params.push(searchPattern, searchPattern, searchPattern, searchPattern);
   }
 
   query += ' ORDER BY date DESC, start_hour DESC, id DESC';
@@ -332,4 +410,5 @@ module.exports = {
   getAllBookings,
   updateBookingStatus,
   isValidIndonesianPhone,
+  isValidEmail,
 };
