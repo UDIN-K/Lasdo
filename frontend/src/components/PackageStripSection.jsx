@@ -46,7 +46,6 @@ export default function PackageStripSection() {
     <section className="bg-white py-5 sm:py-7">
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
         <div className="relative overflow-hidden rounded-2xl sm:rounded-[20px] bg-[#006115] px-4 py-5 sm:px-6 sm:py-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-          {/* Left Header Block (Golrox Strip Left Column) */}
           <div className="lg:max-w-xs shrink-0 space-y-2.5 text-white">
             <h2 className="font-heading text-lg sm:text-xl font-extrabold tracking-tight leading-snug">
               Tarif Sewa Resmi Arena!
@@ -60,7 +59,6 @@ export default function PackageStripSection() {
             </div>
           </div>
 
-          {/* Right 3 Colored-Frame Package Cards (Golrox Signature) */}
           <div className="flex-1 grid grid-cols-1 sm:grid-cols-3 gap-3.5">
             {packages.map((pkg) => {
               const Icon = pkg.icon;

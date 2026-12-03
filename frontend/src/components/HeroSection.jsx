@@ -74,11 +74,8 @@ export default function HeroSection({
       </h1>
 
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-        {/* GOLROX-STYLE SPLIT SHOWCASE BANNER (langsung di bawah header) */}
         <div className="rounded-2xl sm:rounded-[20px] overflow-hidden border border-slate-200/90 shadow-sm relative bg-[#f2f4f7]">
-          {/* TOP ~60%: Deep Golrox Green */}
           <div className="relative bg-gradient-to-br from-[#006115] via-[#006a18] to-[#005212] text-white px-4 sm:px-7 pt-5 sm:pt-6 pb-24 sm:pb-28 overflow-hidden">
-            {/* Faint Tilted Translucent Watermark Icons (Top-Right, Golrox signature) */}
             <div
               aria-hidden="true"
               className="pointer-events-none select-none absolute -top-2 right-2 sm:right-6 flex items-center gap-4 opacity-15"
@@ -169,7 +166,6 @@ export default function HeroSection({
               </div>
             </div>
 
-            {/* Header Metrics Row (Left-aligned 3 Golrox-style white circle badges) */}
             <div className="relative z-10 flex flex-wrap items-center justify-between gap-4 pt-3 pb-4 border-t border-b border-white/15">
               <div className="flex flex-wrap items-center gap-5 sm:gap-9">
                 {/* Stat 1: Slot Tersedia */}
@@ -384,7 +380,6 @@ export default function HeroSection({
                     })}
                   </div>
 
-                  {/* Desktop: 5-card Golrox Showcase Grid (Center Card Featured) */}
                   <div className="hidden md:grid md:grid-cols-5 gap-4 items-stretch">
                     {visibleSlots.map((slot, idx) => {
                       const price =

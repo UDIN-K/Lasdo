@@ -123,7 +123,6 @@ export default function FacilitiesSection() {
           </ol>
         </div>
 
-        {/* Golrox-style Bottom Tag Chips */}
         <div className="space-y-2.5">
           <h3 className="font-heading font-bold text-sm text-[#1a2029]">
             Kategori &amp; Fasilitas Populer

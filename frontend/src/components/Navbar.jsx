@@ -408,7 +408,6 @@ export default function Navbar() {
 
             {/* Right Utility Group */}
             <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-              {/* Notifikasi Dropdown (Golrox-style: tab, kartu ikon struk, mark all read) */}
               <div className="relative" ref={notifRef}>
                 <button
                   type="button"
@@ -670,7 +669,6 @@ export default function Navbar() {
               </Link>
             </nav>
 
-            {/* Right Clean Link Group on White (jarak rengang ala golrox) */}
             <div className="flex items-center gap-12 pb-2 text-xs font-bold text-[#1a2029]">
               <Link
                 to="/pesan?service=futsal"
