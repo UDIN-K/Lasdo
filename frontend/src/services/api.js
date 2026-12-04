@@ -28,6 +28,28 @@ export async function createBooking(payload) {
   return data;
 }
 
+export async function requestOtp(email) {
+  const res = await fetch(`${API_BASE}/auth/otp`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.message || 'Gagal mengirim kode verifikasi.');
+  return data.data;
+}
+
+export async function verifyOtp(email, code) {
+  const res = await fetch(`${API_BASE}/auth/verify`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, code }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.message || 'Kode verifikasi salah.');
+  return data.data;
+}
+
 export async function fetchRecentBookings(limit = 8) {
   const res = await fetch(`${API_BASE}/bookings/recent?limit=${limit}`);
   const data = await res.json();

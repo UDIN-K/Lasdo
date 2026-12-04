@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, Mail } from 'lucide-react';
+import { ArrowRight, Mail, KeyRound, ArrowLeft, RefreshCw } from 'lucide-react';
+import { requestOtp, verifyOtp } from '../services/api';
 
 function GoogleIcon({ className }) {
   return (
@@ -21,22 +22,89 @@ function DiscordIcon({ className }) {
   );
 }
 
+const RESEND_COOLDOWN = 60;
+
 export default function LoginPage() {
   const navigate = useNavigate();
+  const [step, setStep] = useState('email');
   const [identifier, setIdentifier] = useState('');
-  const [notice, setNotice] = useState('');
+  const [email, setEmail] = useState('');
+  const [code, setCode] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [info, setInfo] = useState('');
+  const [devCode, setDevCode] = useState('');
+  const [cooldown, setCooldown] = useState(0);
+  const codeInputRef = useRef(null);
 
-  const trimmed = identifier.trim();
-  const canContinue = trimmed.length >= 4;
+  const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier.trim());
+  const canContinue = emailValid && !loading;
+  const canVerify = /^\d{6}$/.test(code.trim()) && !loading;
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    if (!canContinue) return;
-    navigate(`/qris?q=${encodeURIComponent(trimmed)}`);
+  useEffect(() => {
+    if (cooldown <= 0) return undefined;
+    const timer = setInterval(() => setCooldown((c) => Math.max(0, c - 1)), 1000);
+    return () => clearInterval(timer);
+  }, [cooldown]);
+
+  useEffect(() => {
+    if (step === 'otp' && codeInputRef.current) {
+      codeInputRef.current.focus();
+    }
+  }, [step]);
+
+  const sendOtp = async (targetEmail, { silent = false } = {}) => {
+    setLoading(true);
+    setError('');
+    if (!silent) setInfo('');
+    try {
+      const data = await requestOtp(targetEmail);
+      setEmail(targetEmail);
+      setStep('otp');
+      setCooldown(RESEND_COOLDOWN);
+      setDevCode(data.devCode || '');
+      setInfo(data.message || 'Kode verifikasi sudah dikirim.');
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const showNotice = () => {
-    setNotice('Login Google/Discord belum aktif di MVP — masuk pakai email atau nomor HP dulu ya.');
+  const handleEmailSubmit = (e) => {
+    e.preventDefault();
+    if (!canContinue) return;
+    sendOtp(identifier.trim());
+  };
+
+  const handleVerifySubmit = async (e) => {
+    e.preventDefault();
+    if (!canVerify) return;
+    setLoading(true);
+    setError('');
+    try {
+      const data = await verifyOtp(email, code.trim());
+      localStorage.setItem('lasdo_customer_token', data.token);
+      localStorage.setItem('lasdo_customer', JSON.stringify(data.customer));
+      navigate('/');
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const SOCIAL_NOTICE_TEXT = 'Login Google/Discord belum aktif di MVP — masuk pakai email dulu ya.';
+
+  const notice = error ? (
+    <p className="text-[11px] text-rose-700 bg-rose-50 rounded-lg px-3 py-2 text-center">{error}</p>
+  ) : info && info !== SOCIAL_NOTICE_TEXT ? (
+    <p className="text-[11px] text-emerald-700 bg-emerald-50 rounded-lg px-3 py-2 text-center">{info}</p>
+  ) : null;
+
+  const showSocialNotice = () => {
+    setError('');
+    setInfo(SOCIAL_NOTICE_TEXT);
   };
 
   return (
@@ -53,84 +121,187 @@ export default function LoginPage() {
             lasdofutsal
           </h1>
           <p className="text-xs sm:text-sm text-emerald-100/90 mt-2.5 max-w-md">
-            Booking lebih cepat & cek status pesanan langsung. Pakai email atau nomor HP WhatsApp kamu.
+            Booking lebih cepat & cek status pesanan langsung. Verifikasi aman pakai kode OTP email.
           </p>
         </div>
 
         <div className="w-full max-w-md bg-white text-[#1a2029] rounded-3xl p-6 sm:p-7 shadow-2xl">
-          <div className="flex items-start justify-between gap-3 mb-4">
-            <div>
-              <h2 className="font-heading text-base font-extrabold text-[#1a2029]">Masuk ke lasdofutsal</h2>
-              <p className="text-xs text-slate-500 mt-0.5">Email atau nomor HP WhatsApp kamu!</p>
-            </div>
-            <span className="w-9 h-9 rounded-full bg-[#00a223] text-white font-heading font-extrabold text-sm flex items-center justify-center shrink-0">
-              L
-            </span>
-          </div>
+          {step === 'email' ? (
+            <>
+              <div className="flex items-start justify-between gap-3 mb-4">
+                <div>
+                  <h2 className="font-heading text-base font-extrabold text-[#1a2029]">Masuk ke lasdofutsal</h2>
+                  <p className="text-xs text-slate-500 mt-0.5">Alamat email aktif kamu!</p>
+                </div>
+                <span className="w-9 h-9 rounded-full bg-[#00a223] text-white font-heading font-extrabold text-sm flex items-center justify-center shrink-0">
+                  L
+                </span>
+              </div>
 
-          <form onSubmit={handleSubmit} className="space-y-3">
-            <div className="relative">
-              <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                value={identifier}
-                onChange={(e) => {
-                  setIdentifier(e.target.value);
-                  setNotice('');
-                }}
-                placeholder="08xxxxxxxxxx atau email@contoh.com"
-                aria-label="Email atau nomor HP WhatsApp"
-                className="w-full h-11 pl-10 pr-4 rounded-xl border border-slate-200 text-sm text-[#1a2029] placeholder:text-slate-400 focus:border-[#00a223] focus:outline-none transition-colors"
-              />
-            </div>
+              <form onSubmit={handleEmailSubmit} className="space-y-3">
+                <div className="relative">
+                  <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="email"
+                    value={identifier}
+                    onChange={(e) => {
+                      setIdentifier(e.target.value);
+                      setError('');
+                    }}
+                    placeholder="email@contoh.com"
+                    aria-label="Alamat email"
+                    className="w-full h-11 pl-10 pr-4 rounded-xl border border-slate-200 text-sm text-[#1a2029] placeholder:text-slate-400 focus:border-[#00a223] focus:outline-none transition-colors"
+                  />
+                </div>
 
-            <button
-              type="submit"
-              disabled={!canContinue}
-              className={`w-full h-11 rounded-xl font-extrabold text-sm flex items-center justify-center gap-2 transition-all ${
-                canContinue
-                  ? 'bg-[#00a223] hover:bg-[#006115] text-white shadow-sm cursor-pointer'
-                  : 'bg-slate-100 text-slate-400 cursor-not-allowed'
-              }`}
-            >
-              <span>Lanjutkan</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </form>
-
-          <div className="flex items-center gap-3 my-4">
-            <span className="flex-1 border-t border-dashed border-slate-200" />
-            <span className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Atau gunakan metode lain</span>
-            <span className="flex-1 border-t border-dashed border-slate-200" />
-          </div>
-
-          <div className="space-y-2.5">
-            <button
-              type="button"
-              onClick={showNotice}
-              className="w-full h-11 rounded-xl bg-[#f2f4f7] hover:bg-slate-200/70 flex items-center justify-center gap-2.5 text-sm font-bold text-[#1a2029] transition-colors cursor-pointer"
-            >
-              <GoogleIcon className="w-4.5 h-4.5" />
-              <span>Masuk dengan Google</span>
-            </button>
-            <button
-              type="button"
-              onClick={showNotice}
-              className="w-full h-11 rounded-xl bg-[#f2f4f7] hover:bg-slate-200/70 flex items-center justify-center gap-2.5 text-sm font-bold text-[#1a2029] transition-colors cursor-pointer"
-            >
-              <DiscordIcon className="w-4.5 h-4.5" />
-              <span>Masuk dengan Discord</span>
-            </button>
-            {notice && (
-              <p className="text-[11px] text-amber-700 bg-amber-50 rounded-lg px-3 py-2 text-center">
+                <button
+                  type="submit"
+                  disabled={!canContinue}
+                  className={`w-full h-11 rounded-xl font-extrabold text-sm flex items-center justify-center gap-2 transition-all ${
+                    canContinue
+                      ? 'bg-[#00a223] hover:bg-[#006115] text-white shadow-sm cursor-pointer'
+                      : 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                  }`}
+                >
+                  {loading ? (
+                    <>
+                      <RefreshCw className="w-4 h-4 animate-spin" />
+                      <span>Mengirim kode...</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>Lanjutkan</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </>
+                  )}
+                </button>
                 {notice}
-              </p>
-            )}
-          </div>
+              </form>
 
-          <p className="text-[11px] text-slate-400 text-center mt-4">
-            Dengan masuk kamu setuju <span className="text-[#006115] font-bold">Syarat & Ketentuan</span> Lasdo Family Futsal.
-          </p>
+              <div className="flex items-center gap-3 my-4">
+                <span className="flex-1 border-t border-dashed border-slate-200" />
+                <span className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Atau gunakan metode lain</span>
+                <span className="flex-1 border-t border-dashed border-slate-200" />
+              </div>
+
+              <div className="space-y-2.5">
+                <button
+                  type="button"
+                  onClick={showSocialNotice}
+                  className="w-full h-11 rounded-xl bg-[#f2f4f7] hover:bg-slate-200/70 flex items-center justify-center gap-2.5 text-sm font-bold text-[#1a2029] transition-colors cursor-pointer"
+                >
+                  <GoogleIcon className="w-4.5 h-4.5" />
+                  <span>Masuk dengan Google</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={showSocialNotice}
+                  className="w-full h-11 rounded-xl bg-[#f2f4f7] hover:bg-slate-200/70 flex items-center justify-center gap-2.5 text-sm font-bold text-[#1a2029] transition-colors cursor-pointer"
+                >
+                  <DiscordIcon className="w-4.5 h-4.5" />
+                  <span>Masuk dengan Discord</span>
+                </button>
+                {info && info === SOCIAL_NOTICE_TEXT && (
+                  <p className="text-[11px] text-amber-700 bg-amber-50 rounded-lg px-3 py-2 text-center">{info}</p>
+                )}
+              </div>
+
+              <p className="text-[11px] text-slate-400 text-center mt-4">
+                Dengan masuk kamu setuju <span className="text-[#006115] font-bold">Syarat & Ketentuan</span> Lasdo Family Futsal.
+              </p>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  setStep('email');
+                  setCode('');
+                  setError('');
+                  setInfo('');
+                }}
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-[#006115] mb-4 cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Ganti email</span>
+              </button>
+
+              <div className="flex items-start justify-between gap-3 mb-4">
+                <div>
+                  <h2 className="font-heading text-base font-extrabold text-[#1a2029]">Masukkan Kode Verifikasi</h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Kode 6 angka dikirim ke <span className="font-bold text-[#1a2029]">{email}</span>
+                  </p>
+                </div>
+                <span className="w-9 h-9 rounded-full bg-[#e7f7ec] text-[#006115] flex items-center justify-center shrink-0">
+                  <KeyRound className="w-4 h-4" />
+                </span>
+              </div>
+
+              <form onSubmit={handleVerifySubmit} className="space-y-3">
+                <input
+                  ref={codeInputRef}
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={6}
+                  value={code}
+                  onChange={(e) => {
+                    setCode(e.target.value.replace(/\D/g, '').slice(0, 6));
+                    setError('');
+                  }}
+                  placeholder="000000"
+                  aria-label="Kode verifikasi 6 angka"
+                  className="w-full h-14 rounded-xl border border-slate-200 text-center text-2xl font-extrabold tracking-[0.6em] text-[#1a2029] placeholder:text-slate-300 focus:border-[#00a223] focus:outline-none transition-colors tabular-nums"
+                />
+
+                <button
+                  type="submit"
+                  disabled={!canVerify}
+                  className={`w-full h-11 rounded-xl font-extrabold text-sm flex items-center justify-center gap-2 transition-all ${
+                    canVerify
+                      ? 'bg-[#00a223] hover:bg-[#006115] text-white shadow-sm cursor-pointer'
+                      : 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                  }`}
+                >
+                  {loading ? (
+                    <>
+                      <RefreshCw className="w-4 h-4 animate-spin" />
+                      <span>Memverifikasi...</span>
+                    </>
+                  ) : (
+                    <span>Verifikasi & Masuk</span>
+                  )}
+                </button>
+                {notice}
+              </form>
+
+              <div className="flex items-center justify-between mt-4 text-[11px]">
+                <button
+                  type="button"
+                  disabled={cooldown > 0 || loading}
+                  onClick={() => sendOtp(email, { silent: true })}
+                  className={`font-bold inline-flex items-center gap-1.5 ${
+                    cooldown > 0 || loading ? 'text-slate-400 cursor-not-allowed' : 'text-[#006115] hover:underline cursor-pointer'
+                  }`}
+                >
+                  <RefreshCw className="w-3 h-3" />
+                  <span>{cooldown > 0 ? `Kirim ulang (${cooldown}s)` : 'Kirim ulang kode'}</span>
+                </button>
+                <span className="text-slate-400">Kode berlaku 10 menit</span>
+              </div>
+
+              {devCode && (
+                <p className="text-[10px] text-slate-400 text-center mt-3">
+                  Mode pengembangan (email belum dikonfigurasi) — kode: <span className="font-bold text-slate-600 tabular-nums">{devCode}</span>
+                </p>
+              )}
+
+              <p className="text-[11px] text-slate-400 text-center mt-4">
+                Belum dapat kode? Cek folder spam atau <span className="text-[#006115] font-bold">hubungi pengelola</span>.
+              </p>
+            </>
+          )}
         </div>
       </div>
 

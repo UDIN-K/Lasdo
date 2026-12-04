@@ -4,10 +4,12 @@ const router = express.Router();
 const scheduleRoutes = require('./scheduleRoutes');
 const bookingRoutes = require('./bookingRoutes');
 const adminRoutes = require('./adminRoutes');
+const authRoutes = require('./authRoutes');
 const aiRoutes = require('./aiRoutes');
 
 router.use('/schedules', scheduleRoutes);
 router.use('/bookings', bookingRoutes);
+router.use('/auth', authRoutes);
 router.use('/admin', adminRoutes);
 router.use('/', aiRoutes); // handles /api/chatbot
 
