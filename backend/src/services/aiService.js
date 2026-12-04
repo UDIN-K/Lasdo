@@ -749,7 +749,7 @@ async function generateGeminiFaqReply(userQuestion, classification, ragPassages 
   }
 
   try {
-    const modelName = process.env.AI_MODEL_NAME || 'gemini-2.5-flash';
+    const modelName = process.env.AI_MODEL_NAME || 'gemini-3.5-flash-lite';
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent`;
 
     const ragContext =
