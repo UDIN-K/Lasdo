@@ -45,40 +45,78 @@ function extractSimpleEntities(message) {
     }
   }
 
+  if (/\b(?:gedung\s+serbaguna|serbaguna|aula(?:\s+serbaguna)?)\b/i.test(message)) {
+    entities.courtHint = 'Gedung Serbaguna';
+  } else {
+    const courtMatch = message.match(/\b(?:lapangan|lpangan|lapangn|lpngn|lpgn|lap\.?)\s+([a-c])\b/i);
+    if (courtMatch) {
+      entities.courtHint = `Lapangan ${courtMatch[1].toUpperCase()}`;
+    }
+  }
+
+  if (/\bsetengah\s+jam\b/i.test(message)) {
+    entities.durationHint = '30 menit';
+  } else if (/\bsejam\b/i.test(message)) {
+    entities.durationHint = '1 jam';
+  } else {
+    const durHourMatch = message.match(/\b(\d{1,2})\s*jam\b/i);
+    const durMinMatch = message.match(/\b(\d{1,3})\s*(?:menit|mnt)\b/i);
+    if (durHourMatch) {
+      entities.durationHint = `${parseInt(durHourMatch[1], 10)} jam`;
+    } else if (durMinMatch) {
+      entities.durationHint = `${parseInt(durMinMatch[1], 10)} menit`;
+    }
+  }
+
   const isoDateMatch = message.match(/\b(\d{4}-\d{2}-\d{2})\b/);
   if (isoDateMatch) {
     entities.dateHint = isoDateMatch[1];
+  } else if (/\b(?:minggu|mnggu|pekan)\s+depan\b/i.test(message)) {
+    entities.dateHint = getLocalDateStr(7);
+  } else if (/\b(?:akhir\s+pekan|weekend|wknd)\s+ini\b/i.test(message)) {
+    const day = new Date().getDay();
+    const diffToSat = day <= 6 && day > 0 ? 6 - day : 0;
+    entities.dateHint = getLocalDateStr(diffToSat);
   } else if (/\blusa\b/i.test(message)) {
     entities.dateHint = getLocalDateStr(2);
-  } else if (/\bbesok\b|\bbsk\b/i.test(message)) {
+  } else if (/\bbesok\b|\bbsk\b|\bbsok\b|\bbesk\b/i.test(message)) {
     entities.dateHint = getLocalDateStr(1);
   } else if (
-    /\bhari ini\b|\bpagi ini\b|\bsiang ini\b|\bsore ini\b|\bmalam ini\b|\bsekarang\b|\bnanti malam\b|\bnanti sore\b|\bnanti\b/i.test(
+    /\bhari ini\b|\bpagi ini\b|\bsiang ini\b|\bsore ini\b|\bmalam ini\b|\bmalem ini\b|\bsekarang\b|\bskrg\b|\bnanti malam\b|\bntar malem\b|\bnanti sore\b|\bnanti\b|\bntar\b/i.test(
       message
     )
   ) {
     entities.dateHint = getLocalDateStr(0);
   }
 
-  const colonTimeMatch = message.match(/\b([01]?\d|2[0-3])[:.]([0-5]\d)\b/);
-  if (colonTimeMatch) {
-    const h = parseInt(colonTimeMatch[1], 10);
-    const m = parseInt(colonTimeMatch[2], 10);
-    entities.timeHint = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+  const colonRangeMatch = message.match(
+    /\b([01]?\d|2[0-3])[:.]([0-5]\d)\s*(?:-|sampai|hingga|s\/?d)\s*([01]?\d|2[0-3])[:.]([0-5]\d)\b/i
+  );
+  if (colonRangeMatch) {
+    entities.timeHint = `${String(parseInt(colonRangeMatch[1], 10)).padStart(2, '0')}:${colonRangeMatch[2]}-${String(
+      parseInt(colonRangeMatch[3], 10)
+    ).padStart(2, '0')}:${colonRangeMatch[4]}`;
   } else {
-    const wordTimeMatch = message.match(/\b(?:jam|pukul)\s+(\d{1,2})(?:\s*(pagi|siang|sore|malam|wib))?\b/i);
-    if (wordTimeMatch) {
-      let h = parseInt(wordTimeMatch[1], 10);
-      const period = (wordTimeMatch[2] || '').toLowerCase();
-      if ((period === 'sore' || period === 'malam') && h >= 1 && h <= 11) {
-        h += 12;
-      } else if (period === 'siang' && h >= 1 && h <= 4) {
-        h += 12;
-      } else if (!period && h >= 1 && h <= 5) {
-        h += 12;
-      }
-      if (h >= 0 && h <= 23) {
-        entities.timeHint = `${String(h).padStart(2, '0')}:00`;
+    const colonTimeMatch = message.match(/\b([01]?\d|2[0-3])[:.]([0-5]\d)\b/);
+    if (colonTimeMatch) {
+      const h = parseInt(colonTimeMatch[1], 10);
+      const m = parseInt(colonTimeMatch[2], 10);
+      entities.timeHint = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    } else {
+      const wordTimeMatch = message.match(/\b(?:jam|jm|pukul|pkl)\s+(\d{1,2})(?:\s*(pagi|siang|sore|malam|mlm|malem|wib))?\b/i);
+      if (wordTimeMatch) {
+        let h = parseInt(wordTimeMatch[1], 10);
+        const period = (wordTimeMatch[2] || '').toLowerCase();
+        if (['sore', 'malam', 'mlm', 'malem'].includes(period) && h >= 1 && h <= 11) {
+          h += 12;
+        } else if (period === 'siang' && h >= 1 && h <= 4) {
+          h += 12;
+        } else if (!period && h >= 1 && h <= 5) {
+          h += 12;
+        }
+        if (h >= 0 && h <= 23) {
+          entities.timeHint = `${String(h).padStart(2, '0')}:00`;
+        }
       }
     }
   }
@@ -502,11 +540,13 @@ function buildActionReply(classification) {
 
   if (intent === 'booking') {
     const hints = [];
+    if (entities.courtHint) hints.push(entities.courtHint);
     if (entities.dateHint) hints.push(`tanggal **${entities.dateHint}**`);
-    if (entities.timeHint) hints.push(`jam **${entities.timeHint} WIB**`);
+    if (entities.timeHint) hints.push(`pukul **${entities.timeHint} WIB**`);
+    if (entities.durationHint) hints.push(`durasi **${entities.durationHint}**`);
     const hintText =
       hints.length > 0
-        ? `Kami mendeteksi rencana jadwal Anda untuk ${hints.join(' pukul ')}. `.replace(' pukul jam ', ' pukul ')
+        ? `Kami mendeteksi rencana jadwal Anda untuk ${hints.join(', ')}. `
         : '';
 
     return {

@@ -83,32 +83,34 @@ Contoh request:
 | `intent` | `string` | Label intent teratas (atau `"lainnya"` bila OOD total tanpa fitur vocabulary). |
 | `confidence` | `number` | Probabilitas terkalibrasi `[0.0, 1.0]` (4 desimal). |
 | `candidates` | `array<{intent: string, confidence: number}>` | Top-3 kandidat intent beserta probabilitasnya. |
-| `route` | `"faq" \| "action" \| "clarification" \| "fallback"` | Keputusan routing berdasarkan intent & ambang `(T_low = 0.35, T_high = 0.45)`. |
-| `entities` | `object` | Entitas opsional: `bookingCode` (`LFF-XXXX-XXX`), `phoneNumber`, `dateHint` (`YYYY-MM-DD`), `timeHint` (`HH:MM`). |
-| `lowConfidence` | `boolean` | `true` bila `confidence < T_high` (`0.45`) atau tidak ada fitur vocabulary yang cocok. |
+| `route` | `"faq" \| "action" \| "clarification" \| "fallback"` | Keputusan routing berdasarkan intent, ambang global/per-intent, serta bukti jangkar domain Lasdo. |
+| `entities` | `object` | Entitas opsional (perubahan aditif untuk Full-Stack): `bookingCode` (`LFF-XXXX-XXX`), `phoneNumber`, `dateHint` (`YYYY-MM-DD` zona `Asia/Jakarta` dari tanggal ISO/relatif seperti `besok`, `lusa`, `minggu depan`, `akhir pekan ini`), `timeHint` (`HH:MM` atau rentang `HH:MM-HH:MM`), `courtHint` (`Lapangan A/B/C` atau `Gedung Serbaguna`), `durationHint` (`2 jam`, `1 jam`, `90 menit`). |
+| `lowConfidence` | `boolean` | `true` bila di bawah `t_high` kelas/global atau diturunkan oleh guardrail domain-anchor / no-known-feature. |
 | `modelType` | `string` | Nama model aktif (`"LinearSVC + CalibratedClassifierCV"`). |
 
 #### Aturan Nilai `route`
-- **`fallback`**: `intent == "lainnya"`, `confidence < 0.35`, atau tidak ada fitur vocabulary yang cocok.
-- **`clarification`**: `0.35 <= confidence < 0.45` (server chatbot menampilkan pilihan topik dari `candidates` top-3).
-- **`faq`**: `confidence >= 0.45` dan `intent` termasuk `sapaan`, `tanya_harga`, `tanya_fasilitas`, `tanya_lokasi_jam`.
-- **`action`**: `confidence >= 0.45` dan `intent` termasuk `cek_ketersediaan`, `booking`, `ubah_jadwal`, `batalkan_booking`, `status_pembayaran`, `komplain`.
+- **`fallback`**: `intent == "lainnya"`, `confidence < t_low`, tidak ada fitur vocabulary `word`, atau tanpa bukti domain pada confidence rendah.
+- **`clarification`**: `t_low <= confidence < t_high` (atau tanpa jangkar domain pada pita menengah) — server chatbot menampilkan pilihan topik dari `candidates` top-3.
+- **`faq`**: `confidence >= t_high` dan `intent` termasuk `sapaan`, `tanya_harga`, `tanya_fasilitas`, `tanya_lokasi_jam`.
+- **`action`**: `confidence >= t_high` dan `intent` termasuk `cek_ketersediaan`, `booking`, `ubah_jadwal`, `batalkan_booking`, `status_pembayaran`, `komplain`.
 
-Contoh response (Action + Entities):
+Contoh response (Action + Entities diperkaya — aditif untuk Full-Stack):
 ```json
 {
-  "message": "Lapangan kosong jam 19.00 malam ini?",
-  "intent": "cek_ketersediaan",
-  "confidence": 0.6369,
+  "message": "mau booking lapangan A lusa jam 8 malam 2 jam",
+  "intent": "booking",
+  "confidence": 0.8912,
   "candidates": [
-    { "intent": "cek_ketersediaan", "confidence": 0.6369 },
-    { "intent": "booking", "confidence": 0.2779 },
-    { "intent": "tanya_lokasi_jam", "confidence": 0.0234 }
+    { "intent": "booking", "confidence": 0.8912 },
+    { "intent": "cek_ketersediaan", "confidence": 0.0541 },
+    { "intent": "ubah_jadwal", "confidence": 0.0184 }
   ],
   "route": "action",
   "entities": {
-    "dateHint": "2026-12-04",
-    "timeHint": "19:00"
+    "courtHint": "Lapangan A",
+    "dateHint": "2026-12-06",
+    "timeHint": "20:00",
+    "durationHint": "2 jam"
   },
   "lowConfidence": false,
   "modelType": "LinearSVC + CalibratedClassifierCV"

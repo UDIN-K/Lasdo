@@ -8,8 +8,14 @@ PySastrawi stemming, and regex entity extraction.
 from __future__ import annotations
 
 import re
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Tuple
+try:
+    from zoneinfo import ZoneInfo
+
+    JAKARTA_TZ = ZoneInfo("Asia/Jakarta")
+except Exception:
+    JAKARTA_TZ = timezone(timedelta(hours=7))
 
 from Sastrawi.Stemmer.StemmerFactory import StemmerFactory
 
@@ -498,13 +504,48 @@ def preprocess_text(text: str) -> str:
     return " ".join(t for t in stemmed_tokens if t)
 
 
+def _resolve_hour_with_period(hour: int, period: str) -> int:
+    p = (period or "").lower()
+    if p in ("sore", "malam", "mlm", "malem") and 1 <= hour <= 11:
+        return hour + 12
+    if p == "siang" and 1 <= hour <= 4:
+        return hour + 12
+    if not p and 1 <= hour <= 5:
+        # Asumsi konteks futsal 06:00-24:00: jam 1..5 kemungkinan 13..17
+        return hour + 12
+    return hour
+
+
+def _format_jakarta_date(dt: datetime) -> str:
+    return dt.astimezone(JAKARTA_TZ).strftime("%Y-%m-%d") if dt.tzinfo else dt.strftime("%Y-%m-%d")
+
+
+_COLON_RANGE_RE = re.compile(
+    r"\b([01]?\d|2[0-3])[:.]([0-5]\d)\s*(?:-|sampai|hingga|s\/?d)\s*([01]?\d|2[0-3])[:.]([0-5]\d)\b",
+    re.IGNORECASE,
+)
+_WORD_RANGE_RE = re.compile(
+    r"\b(?:dari\s+)?(?:jam|jm|pukul|pkl)\s*(\d{1,2})(?:[:.]([0-5]\d))?\s*(pagi|siang|sore|malam|mlm|malem)?\s*"
+    r"(?:-|sampai|hingga|s\/?d)\s*(?:jam|jm|pukul|pkl)?\s*(\d{1,2})(?:[:.]([0-5]\d))?\s*"
+    r"(pagi|siang|sore|malam|mlm|malem|wib)?\b",
+    re.IGNORECASE,
+)
+_COURT_LETTER_RE = re.compile(
+    r"\b(?:lapangan|lpangan|lapangn|lpngn|lpgn|lap\.?)\s+([a-c])\b",
+    re.IGNORECASE,
+)
+
+
 def extract_entities(message: str, now: datetime | None = None) -> Dict[str, str]:
-    """Ekstraksi entitas berbasis regex: bookingCode, phoneNumber, dateHint, timeHint."""
+    """
+    Ekstraksi entitas berbasis regex dalam zona Asia/Jakarta:
+    bookingCode, phoneNumber, dateHint, timeHint, courtHint, durationHint.
+    """
     entities: Dict[str, str] = {}
     if not message or not isinstance(message, str):
         return entities
 
-    ref = now or datetime.now()
+    ref = now.astimezone(JAKARTA_TZ) if (now and now.tzinfo) else (now or datetime.now(JAKARTA_TZ))
 
     booking_match = _BOOKING_CODE_RE.search(message)
     if booking_match:
@@ -516,13 +557,44 @@ def extract_entities(message: str, now: datetime | None = None) -> Dict[str, str
         if 9 <= len(cleaned_phone) <= 15:
             entities["phoneNumber"] = cleaned_phone
 
+    # Lapangan / Gedung Serbaguna (courtHint)
+    if re.search(r"\b(?:gedung\s+serbaguna|serbaguna|aula(?:\s+serbaguna)?)\b", message, re.IGNORECASE):
+        entities["courtHint"] = "Gedung Serbaguna"
+    else:
+        court_match = _COURT_LETTER_RE.search(message)
+        if court_match:
+            entities["courtHint"] = f"Lapangan {court_match.group(1).upper()}"
+
+    # Durasi sewa (durationHint)
+    if re.search(r"\bsetengah\s+jam\b", message, re.IGNORECASE):
+        entities["durationHint"] = "30 menit"
+    elif re.search(r"\bsejam\b", message, re.IGNORECASE):
+        entities["durationHint"] = "1 jam"
+    else:
+        dur_hour = re.search(r"\b(\d{1,2})\s*jam\b", message, re.IGNORECASE)
+        dur_min = re.search(r"\b(\d{1,3})\s*(?:menit|mnt)\b", message, re.IGNORECASE)
+        if dur_hour:
+            entities["durationHint"] = f"{int(dur_hour.group(1))} jam"
+        elif dur_min:
+            entities["durationHint"] = f"{int(dur_min.group(1))} menit"
+
+    # Tanggal relatif & ISO (dateHint di Asia/Jakarta)
     iso_match = _ISO_DATE_RE.search(message)
     if iso_match:
         entities["dateHint"] = iso_match.group(1)
+    elif re.search(r"\b(?:minggu|mnggu|pekan)\s+depan\b", message, re.IGNORECASE):
+        entities["dateHint"] = _format_jakarta_date(ref + timedelta(days=7))
+    elif re.search(r"\b(?:akhir\s+pekan|weekend|wknd)\s+ini\b", message, re.IGNORECASE):
+        days_to_sat = (5 - ref.weekday()) if ref.weekday() <= 5 else 0
+        entities["dateHint"] = _format_jakarta_date(ref + timedelta(days=days_to_sat))
     elif re.search(r"\blusa\b", message, re.IGNORECASE):
-        entities["dateHint"] = (ref + timedelta(days=2)).strftime("%Y-%m-%d")
-    elif re.search(r"\bbesok\b|\bbsk\b|\bbsok\b|\bbesk\b", message, re.IGNORECASE):
-        entities["dateHint"] = (ref + timedelta(days=1)).strftime("%Y-%m-%d")
+        entities["dateHint"] = _format_jakarta_date(ref + timedelta(days=2))
+    elif re.search(
+        r"\b(?:besok|bsk|bsok|besk)(?:\s+(?:pagi|pgi|siang|sng|sore|sre|malam|mlm|malem))?\b",
+        message,
+        re.IGNORECASE,
+    ):
+        entities["dateHint"] = _format_jakarta_date(ref + timedelta(days=1))
     elif re.search(
         r"\bhari ini\b|\bpagi ini\b|\bsiang ini\b|\bsore ini\b|\bmalam ini\b|\bmalem ini\b"
         r"|\bsekarang\b|\bskrg\b|\bnanti malam\b|\bnanti malem\b|\bntar malem\b|\bntar malam\b"
@@ -530,27 +602,36 @@ def extract_entities(message: str, now: datetime | None = None) -> Dict[str, str
         message,
         re.IGNORECASE,
     ):
-        entities["dateHint"] = ref.strftime("%Y-%m-%d")
+        entities["dateHint"] = _format_jakarta_date(ref)
 
-    colon_time = _TIME_COLON_RE.search(message)
-    if colon_time:
-        hour = int(colon_time.group(1))
-        minute = int(colon_time.group(2))
-        entities["timeHint"] = f"{hour:02d}:{minute:02d}"
+    # Rentang waktu atau jam tunggal (timeHint)
+    colon_range = _COLON_RANGE_RE.search(message)
+    word_range = _WORD_RANGE_RE.search(message)
+    if colon_range:
+        h1, m1 = int(colon_range.group(1)), int(colon_range.group(2))
+        h2, m2 = int(colon_range.group(3)), int(colon_range.group(4))
+        entities["timeHint"] = f"{h1:02d}:{m1:02d}-{h2:02d}:{m2:02d}"
+    elif word_range:
+        p2 = (word_range.group(6) or "").lower()
+        p1 = (word_range.group(3) or ("" if p2 == "wib" else p2)).lower()
+        h1 = _resolve_hour_with_period(int(word_range.group(1)), p1)
+        m1 = int(word_range.group(2) or 0)
+        h2 = _resolve_hour_with_period(int(word_range.group(4)), "" if p2 == "wib" else p2)
+        m2 = int(word_range.group(5) or 0)
+        if 0 <= h1 <= 23 and 0 <= h2 <= 23:
+            entities["timeHint"] = f"{h1:02d}:{m1:02d}-{h2:02d}:{m2:02d}"
     else:
-        word_time = _TIME_WORD_RE.search(message)
-        if word_time:
-            hour = int(word_time.group(1))
-            period = (word_time.group(2) or "").lower()
-            if period in ("sore", "malam", "mlm", "malem") and 1 <= hour <= 11:
-                hour += 12
-            elif period == "siang" and 1 <= hour <= 4:
-                hour += 12
-            elif not period and 1 <= hour <= 5:
-                # Asumsi konteks futsal 06:00-24:00: jam 1..5 kemungkinan 13..17
-                hour += 12
-            if 0 <= hour <= 23:
-                entities["timeHint"] = f"{hour:02d}:00"
+        colon_time = _TIME_COLON_RE.search(message)
+        if colon_time:
+            hour = int(colon_time.group(1))
+            minute = int(colon_time.group(2))
+            entities["timeHint"] = f"{hour:02d}:{minute:02d}"
+        else:
+            word_time = _TIME_WORD_RE.search(message)
+            if word_time:
+                hour = _resolve_hour_with_period(int(word_time.group(1)), word_time.group(2) or "")
+                if 0 <= hour <= 23:
+                    entities["timeHint"] = f"{hour:02d}:00"
 
     return entities
 
