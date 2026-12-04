@@ -511,15 +511,15 @@ function buildGroundedRagTemplateReply(intent, topPassages) {
   if (!Array.isArray(topPassages) || topPassages.length === 0) return null;
   const primary = topPassages[0];
   const secondary = topPassages.length > 1 && topPassages[1].score >= primary.score * 0.65 ? topPassages[1] : null;
-  const parts = [`[${primary.title}] ${primary.content}`];
+  const parts = [`${primary.content}`];
   if (secondary && secondary.id !== primary.id) {
-    parts.push(`[${secondary.title}] ${secondary.content}`);
+    parts.push(`${secondary.content}`);
   }
   if (primary.perlu_konfirmasi_umkm || secondary?.perlu_konfirmasi_umkm) {
     parts.push(`Catatan konfirmasi UMKM: silakan konfirmasi detail lanjutan kepada pengelola di ${BUSINESS_INFO.phone}.`);
   }
   return {
-    reply: `${parts.join('\n\n')}\n\n(Mode template RAG berbasis pasase FAQ: ${primary.id}${secondary ? `, ${secondary.id}` : ''}).`,
+    reply: parts.join('\n\n'),
     source: 'rag_template',
     suggestedAction: getSuggestedActionForIntent(intent),
   };
