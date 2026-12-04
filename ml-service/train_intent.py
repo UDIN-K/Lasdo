@@ -179,18 +179,21 @@ def build_word_vectorizer() -> TfidfVectorizer:
 
 
 def build_feature_union_vectorizer() -> FeatureUnion:
-    return FeatureUnion([
-        ("word", build_word_vectorizer()),
-        (
-            "char_wb",
-            TfidfVectorizer(
-                ngram_range=(3, 5),
-                analyzer="char_wb",
-                sublinear_tf=True,
-                min_df=2,
+    return FeatureUnion(
+        [
+            ("word", build_word_vectorizer()),
+            (
+                "char_wb",
+                TfidfVectorizer(
+                    ngram_range=(3, 5),
+                    analyzer="char_wb",
+                    sublinear_tf=True,
+                    min_df=2,
+                ),
             ),
-        ),
-    ])
+        ],
+        transformer_weights={"word": 1.0, "char_wb": 0.5},
+    )
 
 
 def get_feature_count(vectorizer_step: Any) -> int:

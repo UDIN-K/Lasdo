@@ -207,6 +207,14 @@
           "parentRaw": "pricelist lapangan dong"
         },
         {
+          "text": "brp ongkoss main futsal malem minggu",
+          "parentRaw": "brp ongkos main futsal malem minggu"
+        },
+        {
+          "text": "brp ongks main futsal malem minggu min",
+          "parentRaw": "brp ongkos main futsal malem minggu"
+        },
+        {
           "text": "sywa 3 jam kena brpa kak",
           "parentRaw": "sewa 3 jam kena berapa kak"
         },
@@ -217,142 +225,6 @@
         {
           "text": "mohon info tarif sywa lpangan",
           "parentRaw": "mohon info tarif sewa lapangan"
-        },
-        {
-          "text": "mohon info tarif nywa lapangn min",
-          "parentRaw": "mohon info tarif sewa lapangan"
-        },
-        {
-          "text": "biaya per jam untuk futsal pagi brapa min",
-          "parentRaw": "biaya per jam untuk futsal pagi berapa"
-        },
-        {
-          "text": "harganya per orang atau per lapangn?",
-          "parentRaw": "harganya per orang atau per lapangan?"
-        },
-        {
-          "text": "tarif sore jam 5 ke atas brapa min",
-          "parentRaw": "tarif sore jam 5 ke atas berapa"
-        },
-        {
-          "text": "metode pmbyran apa saja yang diterima?",
-          "parentRaw": "metode pembayaran apa saja yang diterima?"
-        },
-        {
-          "text": "metode pembayrn apa saja yang diterima?",
-          "parentRaw": "metode pembayaran apa saja yang diterima?"
-        },
-        {
-          "text": "bisa byr lewat trnsfer bank?",
-          "parentRaw": "bisa bayar lewat transfer bank?"
-        },
-        {
-          "text": "bisa bayarr lewat trf bank?",
-          "parentRaw": "bisa bayar lewat transfer bank?"
-        },
-        {
-          "text": "bayarr pakai gopay bisa?",
-          "parentRaw": "bayar pakai gopay bisa?"
-        },
-        {
-          "text": "terima pmbyran ovo atau dana?",
-          "parentRaw": "terima pembayaran ovo atau dana?"
-        },
-        {
-          "text": "terima pembayrn ovo atau dana?",
-          "parentRaw": "terima pembayaran ovo atau dana?"
-        },
-        {
-          "text": "bisa bayarr tunai di tempat?",
-          "parentRaw": "bisa bayar tunai di tempat?"
-        },
-        {
-          "text": "cara bayarnya gimana kak, trnsfer atau qris?",
-          "parentRaw": "cara bayarnya gimana kak, transfer atau qris?"
-        },
-        {
-          "text": "cara bayarnya gimana kak, trf atau qris?",
-          "parentRaw": "cara bayarnya gimana kak, transfer atau qris?"
-        },
-        {
-          "text": "harus dp dulu atau bayarr lunas?",
-          "parentRaw": "harus dp dulu atau bayar lunas?"
-        },
-        {
-          "text": "boleh bayarr cash pas datang?",
-          "parentRaw": "boleh bayar cash pas datang?"
-        },
-        {
-          "text": "pmbyran via shopeepay bisa nggak",
-          "parentRaw": "pembayaran via shopeepay bisa nggak"
-        },
-        {
-          "text": "pembayrn via shopeepay bisa nggak min",
-          "parentRaw": "pembayaran via shopeepay bisa nggak"
-        },
-        {
-          "text": "metode byr yang trsedia apa min",
-          "parentRaw": "metode bayar yang tersedia apa min"
-        },
-        {
-          "text": "metode bayarr yang avail apa min",
-          "parentRaw": "metode bayar yang tersedia apa min"
-        },
-        {
-          "text": "bisa bayarr setengah dulu?",
-          "parentRaw": "bisa bayar setengah dulu?"
-        },
-        {
-          "text": "byr sywa pakai virtual account bisa?",
-          "parentRaw": "bayar sewa pakai virtual account bisa?"
-        },
-        {
-          "text": "bayarr nywa pakai virtual account bisa?",
-          "parentRaw": "bayar sewa pakai virtual account bisa?"
-        },
-        {
-          "text": "trnsfer ke rekening mana ya kalau mau byr",
-          "parentRaw": "transfer ke rekening mana ya kalau mau bayar"
-        },
-        {
-          "text": "trf ke rekening mana ya kalau mau bayarr min",
-          "parentRaw": "transfer ke rekening mana ya kalau mau bayar"
-        },
-        {
-          "text": "brpa duit sih tarif sywa lpangan?",
-          "parentRaw": "berapa duit sih tarif sewa lapangan?"
-        },
-        {
-          "text": "brapa duit sih tarif nywa lapangn?",
-          "parentRaw": "berapa duit sih tarif sewa lapangan?"
-        },
-        {
-          "text": "ongkos sywa futsal per jam kena brpa ya",
-          "parentRaw": "ongkos sewa futsal per jam kena berapa ya"
-        },
-        {
-          "text": "budget main 2 jam di lasdo butuh brapa duit min",
-          "parentRaw": "budget main 2 jam di lasdo butuh berapa duit"
-        },
-        {
-          "text": "rate hrga sywa siang hari brpa kak",
-          "parentRaw": "rate harga sewa siang hari berapa kak"
-        },
-        {
-          "text": "biaya sywa paket member bulanan brpa duit",
-          "parentRaw": "biaya sewa paket member bulanan berapa duit"
-        },
-        {
-          "text": "biaya nywa paket member bulanan brapa duit min",
-          "parentRaw": "biaya sewa paket member bulanan berapa duit"
-        },
-        {
-          "text": "dp bokingg minimal harus keluar duit brapa min",
-          "parentRaw": "dp booking minimal harus keluar duit berapa"
-        },
-        {
-          "text": "kalo nyewa mlm jumat harganya kena brapa min",
-          "parentRaw": "kalo nyewa malam jumat harganya kena berapa"
         }
       ]
     },
@@ -487,10 +359,6 @@
         },
         {
           "text": "mshola di area futsal brsih dan nyaman gak",
-          "parentRaw": "mushola di area futsal bersih dan nyaman gak"
-        },
-        {
-          "text": "mshola di area futsal bersh dan nyaman gak min",
           "parentRaw": "mushola di area futsal bersih dan nyaman gak"
         }
       ]
@@ -752,34 +620,6 @@
         {
           "text": "kalau mau main pas sepi enaknya jam brapa min",
           "parentRaw": "kalau mau main pas sepi enaknya jam berapa"
-        },
-        {
-          "text": "slot lpangan A sore nanti masih ada ksong?",
-          "parentRaw": "slot lapangan A sore nanti masih ada kosong?"
-        },
-        {
-          "text": "slot lapangn A sore nanti masih ada ksng?",
-          "parentRaw": "slot lapangan A sore nanti masih ada kosong?"
-        },
-        {
-          "text": "minggu pagi jam 9 lapangn masih lowong gak min",
-          "parentRaw": "minggu pagi jam 9 lapangan masih lowong gak"
-        },
-        {
-          "text": "cek slot ksong buat sabtu malem dong min",
-          "parentRaw": "cek slot kosong buat sabtu malam dong min"
-        },
-        {
-          "text": "bsok siang jam 1 masih bisa dipakai main gak min",
-          "parentRaw": "besok siang jam 1 masih bisa dipakai main gak"
-        },
-        {
-          "text": "lpangan B malem ini jam 9 masih trsedia?",
-          "parentRaw": "lapangan B malam ini jam 9 masih tersedia?"
-        },
-        {
-          "text": "lapangn B mlm ini jam 9 masih avail?",
-          "parentRaw": "lapangan B malam ini jam 9 masih tersedia?"
         }
       ]
     },
@@ -911,94 +751,6 @@
         {
           "text": "boking lapangn 3 jam bsok siang min",
           "parentRaw": "boking lapangan 3 jam besok siang"
-        },
-        {
-          "text": "mau sywa lpangan untuk ulang tahun anak",
-          "parentRaw": "mau sewa lapangan untuk ulang tahun anak"
-        },
-        {
-          "text": "mau nywa lapangn untuk ulang tahun anak min",
-          "parentRaw": "mau sewa lapangan untuk ulang tahun anak"
-        },
-        {
-          "text": "bokingg satu lapangn untuk 10 orang min",
-          "parentRaw": "booking satu lapangan untuk 10 orang"
-        },
-        {
-          "text": "tolong catat pesanan saya untuk bsok mlm min",
-          "parentRaw": "tolong catat pesanan saya untuk besok malam"
-        },
-        {
-          "text": "mau sywa lpangan buat lomba 17an",
-          "parentRaw": "mau sewa lapangan buat lomba 17an"
-        },
-        {
-          "text": "mau nywa lapangn buat lomba 17an min",
-          "parentRaw": "mau sewa lapangan buat lomba 17an"
-        },
-        {
-          "text": "mau daftar sywa lpangan rutin bulanan",
-          "parentRaw": "mau daftar sewa lapangan rutin bulanan"
-        },
-        {
-          "text": "mau daftar nywa lapangn rutin bulanan min",
-          "parentRaw": "mau daftar sewa lapangan rutin bulanan"
-        },
-        {
-          "text": "bokingg lapangn sekarang juga min",
-          "parentRaw": "booking lapangan sekarang juga"
-        },
-        {
-          "text": "saya mau bokingg, langkahnya apa saja?",
-          "parentRaw": "saya mau booking, langkahnya apa saja?"
-        },
-        {
-          "text": "pesan lapangn untuk jam 14.00 hari ini min",
-          "parentRaw": "pesan lapangan untuk jam 14.00 hari ini"
-        },
-        {
-          "text": "mau sywa lpangan rabu malem 2 jam",
-          "parentRaw": "mau sewa lapangan rabu malam 2 jam"
-        },
-        {
-          "text": "mau nywa lapangn rabu mlm 2 jam min",
-          "parentRaw": "mau sewa lapangan rabu malam 2 jam"
-        },
-        {
-          "text": "reservasi lapangn buat acara komunitas min",
-          "parentRaw": "reservasi lapangan buat acara komunitas"
-        },
-        {
-          "text": "mau pesen lapangn futsal buat bsok jam 8 mlm min",
-          "parentRaw": "mau pesen lapangan futsal buat besok jam 8 malam"
-        },
-        {
-          "text": "bokingg lapangn A untuk sabtu pagi durasi 2 jam ya",
-          "parentRaw": "booking lapangan A untuk sabtu pagi durasi 2 jam ya"
-        },
-        {
-          "text": "tolong daftarin sywa lpangan buat jumat sore jam 5",
-          "parentRaw": "tolong daftarin sewa lapangan buat jumat sore jam 5"
-        },
-        {
-          "text": "tolong daftarin nywa lapangn buat jumat sore jam 5 min",
-          "parentRaw": "tolong daftarin sewa lapangan buat jumat sore jam 5"
-        },
-        {
-          "text": "saya jadi sywa lpangan B hari minggu jam 10 pagi",
-          "parentRaw": "saya jadi sewa lapangan B hari minggu jam 10 pagi"
-        },
-        {
-          "text": "saya jadi nywa lapangn B hari minggu jam 10 pagi min",
-          "parentRaw": "saya jadi sewa lapangan B hari minggu jam 10 pagi"
-        },
-        {
-          "text": "minta catat pesanan sywa lpangan malem minggu ya min",
-          "parentRaw": "minta catat pesanan sewa lapangan malam minggu ya min"
-        },
-        {
-          "text": "minta catat pesanan nywa lapangn mlm minggu ya min",
-          "parentRaw": "minta catat pesanan sewa lapangan malam minggu ya min"
         }
       ]
     },
@@ -1060,6 +812,14 @@
           "parentRaw": "undur jadwal ke hari minggu"
         },
         {
+          "text": "kode LFF-2612-004 mau pndah jam",
+          "parentRaw": "kode LFF-2612-004 mau pindah jam"
+        },
+        {
+          "text": "kode LFF-2612-004 mau pndh jam min",
+          "parentRaw": "kode LFF-2612-004 mau pindah jam"
+        },
+        {
           "text": "jadwl saya mau dimajukan 1 jam min",
           "parentRaw": "jadwal saya mau dimajukan 1 jam"
         },
@@ -1072,11 +832,19 @@
           "parentRaw": "ganti hari sewa bisa nggak kak"
         },
         {
-          "text": "geser jadwl main ke bsok mlm min",
+          "text": "gesr jdwl main ke bsok malem",
           "parentRaw": "geser jadwal main ke besok malam"
         },
         {
-          "text": "boleh pindah tanggal bokingg?",
+          "text": "gsr jadwl main ke bsok mlm min",
+          "parentRaw": "geser jadwal main ke besok malam"
+        },
+        {
+          "text": "boleh pndah tanggal bokng?",
+          "parentRaw": "boleh pindah tanggal booking?"
+        },
+        {
+          "text": "boleh pndh tanggal bokingg?",
           "parentRaw": "boleh pindah tanggal booking?"
         },
         {
@@ -1110,50 +878,6 @@
         {
           "text": "rescedul bisa lewat chat ini?",
           "parentRaw": "reschedule bisa lewat chat ini?"
-        },
-        {
-          "text": "pindahkan bokingg saya ke jam 20.00 min",
-          "parentRaw": "pindahkan booking saya ke jam 20.00"
-        },
-        {
-          "text": "mau ubah jam bokingg atas nama dimas min",
-          "parentRaw": "mau ubah jam booking atas nama dimas"
-        },
-        {
-          "text": "saya ingin mengubah jadwl pemesanan min",
-          "parentRaw": "saya ingin mengubah jadwal pemesanan"
-        },
-        {
-          "text": "bokingg minggu depan mau saya majukan min",
-          "parentRaw": "booking minggu depan mau saya majukan"
-        },
-        {
-          "text": "tolong geser jam mainnya jadi lebih mlm min",
-          "parentRaw": "tolong geser jam mainnya jadi lebih malam"
-        },
-        {
-          "text": "ubah tanggal sywa ke tanggal 28",
-          "parentRaw": "ubah tanggal sewa ke tanggal 28"
-        },
-        {
-          "text": "ubah tanggal nywa ke tanggal 28 min",
-          "parentRaw": "ubah tanggal sewa ke tanggal 28"
-        },
-        {
-          "text": "rescedul pesanan nomor 081234500011 min",
-          "parentRaw": "reschedule pesanan nomor 081234500011"
-        },
-        {
-          "text": "mau memperpanjang sywa jadi 3 jam",
-          "parentRaw": "mau memperpanjang sewa jadi 3 jam"
-        },
-        {
-          "text": "mau memperpanjang nywa jadi 3 jam min",
-          "parentRaw": "mau memperpanjang sewa jadi 3 jam"
-        },
-        {
-          "text": "mau revisi jam bokingg bsok maju ke jam 6 sore min",
-          "parentRaw": "mau revisi jam booking besok maju ke jam 6 sore"
         }
       ]
     },
@@ -1207,12 +931,28 @@
           "parentRaw": "mau batalin booking"
         },
         {
+          "text": "cara cancl pesanan gimana?",
+          "parentRaw": "cara cancel pesanan gimana?"
+        },
+        {
+          "text": "cara cancle pesanan gimana?",
+          "parentRaw": "cara cancel pesanan gimana?"
+        },
+        {
           "text": "tolong btlkan LFF-2611-005",
           "parentRaw": "tolong batalkan LFF-2611-005"
         },
         {
-          "text": "tolong bataln LFF-2611-005 min",
+          "text": "tolong btlin LFF-2611-005 min",
           "parentRaw": "tolong batalkan LFF-2611-005"
+        },
+        {
+          "text": "tim saya nggak jadi main, cancl ya",
+          "parentRaw": "tim saya nggak jadi main, cancel ya"
+        },
+        {
+          "text": "tim saya nggak jadi main, cancle ya",
+          "parentRaw": "tim saya nggak jadi main, cancel ya"
         },
         {
           "text": "kalau batall uangnya kembali?",
@@ -1227,7 +967,11 @@
           "parentRaw": "batal sewa gedung serbaguna"
         },
         {
-          "text": "cancel jadwl nanti mlm min",
+          "text": "cancl jdwl nanti malem",
+          "parentRaw": "cancel jadwal nanti malam"
+        },
+        {
+          "text": "cancle jadwl nanti mlm min",
           "parentRaw": "cancel jadwal nanti malam"
         },
         {
@@ -1243,8 +987,16 @@
           "parentRaw": "batalkan reservasi atas nama sinta"
         },
         {
-          "text": "bataln reservasi atas nama sinta min",
+          "text": "btlin reservasi atas nama sinta min",
           "parentRaw": "batalkan reservasi atas nama sinta"
+        },
+        {
+          "text": "mau cancl karena hujan deras",
+          "parentRaw": "mau cancel karena hujan deras"
+        },
+        {
+          "text": "mau cancle karena hujan deras min",
+          "parentRaw": "mau cancel karena hujan deras"
         },
         {
           "text": "bokingg bisa dibatalkan?",
@@ -1253,86 +1005,6 @@
         {
           "text": "batalin aja pesanan yang bsok min",
           "parentRaw": "batalin aja pesanan yang besok"
-        },
-        {
-          "text": "tolong cancel bokingg nomor 085600112233 min",
-          "parentRaw": "tolong cancel booking nomor 085600112233"
-        },
-        {
-          "text": "nggak jadi sywa, mohon dibatalkan",
-          "parentRaw": "nggak jadi sewa, mohon dibatalkan"
-        },
-        {
-          "text": "nggak jadi nywa, mohon dibatalkan min",
-          "parentRaw": "nggak jadi sewa, mohon dibatalkan"
-        },
-        {
-          "text": "mau membatalkan sywa aula",
-          "parentRaw": "mau membatalkan sewa aula"
-        },
-        {
-          "text": "mau membatalkan nywa aula min",
-          "parentRaw": "mau membatalkan sewa aula"
-        },
-        {
-          "text": "batall main soalnya ada yang sakit min",
-          "parentRaw": "batal main soalnya ada yang sakit"
-        },
-        {
-          "text": "saya btlkan saja ya kak",
-          "parentRaw": "saya batalkan saja ya kak"
-        },
-        {
-          "text": "saya bataln saja ya kak",
-          "parentRaw": "saya batalkan saja ya kak"
-        },
-        {
-          "text": "duit dp hangus kalau batall?",
-          "parentRaw": "uang dp hangus kalau batal?"
-        },
-        {
-          "text": "mau stop langganan sywa rutin",
-          "parentRaw": "mau stop langganan sewa rutin"
-        },
-        {
-          "text": "mau stop langganan nywa rutin min",
-          "parentRaw": "mau stop langganan sewa rutin"
-        },
-        {
-          "text": "acara btl, sywa gedungnya dibatalkan",
-          "parentRaw": "acara batal, sewa gedungnya dibatalkan"
-        },
-        {
-          "text": "acara batall, nywa gedungnya dibatalkan min",
-          "parentRaw": "acara batal, sewa gedungnya dibatalkan"
-        },
-        {
-          "text": "jangan diproses dulu pesanan saya, mau batall min",
-          "parentRaw": "jangan diproses dulu pesanan saya, mau batal"
-        },
-        {
-          "text": "bokingg LFF-2612-010 tolong dicancel min",
-          "parentRaw": "booking LFF-2612-010 tolong dicancel"
-        },
-        {
-          "text": "tim kami tidak jadi main, tolong btlkan bookingnya",
-          "parentRaw": "tim kami tidak jadi main, tolong batalkan bookingnya"
-        },
-        {
-          "text": "tim kami tidak jadi main, tolong bataln bookingnya",
-          "parentRaw": "tim kami tidak jadi main, tolong batalkan bookingnya"
-        },
-        {
-          "text": "mau hapus pesanan sywa lpangan untuk bsok malem",
-          "parentRaw": "mau hapus pesanan sewa lapangan untuk besok malam"
-        },
-        {
-          "text": "mau hapus pesanan nywa lapangn untuk bsok mlm min",
-          "parentRaw": "mau hapus pesanan sewa lapangan untuk besok malam"
-        },
-        {
-          "text": "cancel bokingg kode LFF-2612-001 ya kak",
-          "parentRaw": "cancel booking kode LFF-2612-001 ya kak"
         }
       ]
     },
@@ -1462,58 +1134,6 @@
         {
           "text": "pembayrn tadi siang sudah dikonfirmasi admin?",
           "parentRaw": "pembayaran tadi siang sudah dikonfirmasi admin?"
-        },
-        {
-          "text": "cek kode bokingg dong min",
-          "parentRaw": "cek kode booking dong"
-        },
-        {
-          "text": "apakah bokingg saya masih berlaku?",
-          "parentRaw": "apakah booking saya masih berlaku?"
-        },
-        {
-          "text": "sudah bayarr lewat gopay, tolong dicek min",
-          "parentRaw": "sudah bayar lewat gopay, tolong dicek"
-        },
-        {
-          "text": "cek status trnsfer saya",
-          "parentRaw": "cek status transfer saya"
-        },
-        {
-          "text": "cek status trf saya",
-          "parentRaw": "cek status transfer saya"
-        },
-        {
-          "text": "pmbyran gagal atau berhasil ya?",
-          "parentRaw": "pembayaran gagal atau berhasil ya?"
-        },
-        {
-          "text": "pembayrn gagal atau berhasil ya?",
-          "parentRaw": "pembayaran gagal atau berhasil ya?"
-        },
-        {
-          "text": "status bayarr 081255566677 min",
-          "parentRaw": "status bayar 081255566677"
-        },
-        {
-          "text": "pmbyran qris saya barusan sudah masuk sistem belum?",
-          "parentRaw": "pembayaran qris saya barusan sudah masuk sistem belum?"
-        },
-        {
-          "text": "pembayrn qris saya barusan sudah masuk sistem belum?",
-          "parentRaw": "pembayaran qris saya barusan sudah masuk sistem belum?"
-        },
-        {
-          "text": "sudah scan bayarr dp barusan, statusnya sudah terverifikasi?",
-          "parentRaw": "sudah scan bayar dp barusan, statusnya sudah terverifikasi?"
-        },
-        {
-          "text": "cek konfirmasi trnsfer pmbyran pesanan saya min",
-          "parentRaw": "cek konfirmasi transfer pembayaran pesanan saya min"
-        },
-        {
-          "text": "cek konfirmasi trf pembayrn pesanan saya min",
-          "parentRaw": "cek konfirmasi transfer pembayaran pesanan saya min"
         }
       ]
     },
@@ -1583,6 +1203,14 @@
           "parentRaw": "kecewa, jadwal saya bentrok dengan tim lain"
         },
         {
+          "text": "admin lma banget balas chat",
+          "parentRaw": "admin lama banget balas chat"
+        },
+        {
+          "text": "admin lma banget balas chat min",
+          "parentRaw": "admin lama banget balas chat"
+        },
+        {
           "text": "rmput sintetis di pojok sudah sobek",
           "parentRaw": "rumput sintetis di pojok sudah sobek"
         },
@@ -1637,58 +1265,6 @@
         {
           "text": "kcwa banget sama pelayanan hari ini min",
           "parentRaw": "kecewa banget sama pelayanan hari ini"
-        },
-        {
-          "text": "lapangn becek karena atap bocor min",
-          "parentRaw": "lapangan becek karena atap bocor"
-        },
-        {
-          "text": "petugas datang terlambat bka lpangan",
-          "parentRaw": "petugas datang terlambat buka lapangan"
-        },
-        {
-          "text": "petugas datang terlambat bka lapangn min",
-          "parentRaw": "petugas datang terlambat buka lapangan"
-        },
-        {
-          "text": "toiletnya ktr banget dan bau gak keurus tadi mlm min",
-          "parentRaw": "toiletnya kotor banget dan bau gak keurus tadi malam"
-        },
-        {
-          "text": "kcwa sama pelayanan kasir tadi sore jutek banget",
-          "parentRaw": "kecewa sama pelayanan kasir tadi sore jutek banget"
-        },
-        {
-          "text": "kcwa sama pelayanan kasir tadi sore jutek banget min",
-          "parentRaw": "kecewa sama pelayanan kasir tadi sore jutek banget"
-        },
-        {
-          "text": "lpangan lcin parah bikin pemain pada kepeleset",
-          "parentRaw": "lapangan licin parah bikin pemain pada kepeleset"
-        },
-        {
-          "text": "lapangn lcin parah bikin pemain pada kepeleset min",
-          "parentRaw": "lapangan licin parah bikin pemain pada kepeleset"
-        },
-        {
-          "text": "lmpu sudut lapangn mati jadinya gelap banget min",
-          "parentRaw": "lampu sudut lapangan mati jadinya gelap banget"
-        },
-        {
-          "text": "air kmr mndi gak keluar pas selesai main tadi",
-          "parentRaw": "air kamar mandi gak keluar pas selesai main tadi"
-        },
-        {
-          "text": "air kmr mndi gak keluar pas selesai main tadi min",
-          "parentRaw": "air kamar mandi gak keluar pas selesai main tadi"
-        },
-        {
-          "text": "jaring pembatas lapangn sobek bikin bola keluar terus min",
-          "parentRaw": "jaring pembatas lapangan sobek bikin bola keluar terus"
-        },
-        {
-          "text": "ruang tunggu pengap banget kipasnya rsk gak nyala min",
-          "parentRaw": "ruang tunggu pengap banget kipasnya rusak gak nyala"
         }
       ]
     },

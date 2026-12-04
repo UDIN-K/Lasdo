@@ -25,17 +25,17 @@ API mengembalikan `intent` + `confidence`, lalu chatbot FAQ me-routing pesan ke:
 | Intent | Sampel Dasar (`examples`) | Augmentasi Sintetis (`augmentedExamples`) | Total Tersedia | Cakupan |
 |---|---:|---:|---:|---|
 | `sapaan` | 39 (dedup) | 1 | 40 | Salam pembuka, permisi, tes chat |
-| `tanya_harga` | 46 | 52 | 98 | Tarif sewa **dan metode/cara pembayaran** (QRIS, transfer, e-wallet, tunai, DP) |
-| `tanya_fasilitas` | 46 | 21 | 67 | Fasilitas pendukung, pertanyaan kondisi kebersihan/kelayakan, **dan aturan sewa** |
+| `tanya_harga` | 46 | 20 | 66 | Tarif sewa **dan metode/cara pembayaran** (QRIS, transfer, e-wallet, tunai, DP) |
+| `tanya_fasilitas` | 46 | 20 | 66 | Fasilitas pendukung, pertanyaan kondisi kebersihan/kelayakan, **dan aturan sewa** |
 | `tanya_lokasi_jam` | 39 | 20 | 59 | Alamat, patokan, rute, jam buka/tutup, hari operasional |
-| `cek_ketersediaan` | 43 | 27 | 70 | Slot kosong/terisi **dan pertanyaan keramaian** (ramai/sepi → halaman jadwal) |
-| `booking` | 42 | 42 | 84 | Ingin memesan / cara pesan (ekstrak entitas + arahkan ke form web) |
-| `ubah_jadwal` | 38 | 27 | 65 | Reschedule, pindah jam/tanggal, ubah durasi |
-| `batalkan_booking` | 38 | 33 | 71 | Pembatalan, syarat batal, refund |
-| `status_pembayaran` | 40 | 33 | 73 | Cek status pesanan/pembayaran tertentu (kode booking / nomor WA) |
-| `komplain` | 42 | 31 | 73 | Pernyataan keluhan kebersihan, kerusakan, tagihan, staf |
+| `cek_ketersediaan` | 43 | 20 | 63 | Slot kosong/terisi **dan pertanyaan keramaian** (ramai/sepi → halaman jadwal) |
+| `booking` | 42 | 20 | 62 | Ingin memesan / cara pesan (ekstrak entitas + arahkan ke form web) |
+| `ubah_jadwal` | 38 | 20 | 58 | Reschedule, pindah jam/tanggal, ubah durasi |
+| `batalkan_booking` | 38 | 20 | 58 | Pembatalan, syarat batal, refund |
+| `status_pembayaran` | 40 | 20 | 60 | Cek status pesanan/pembayaran tertentu (kode booking / nomor WA) |
+| `komplain` | 42 | 20 | 62 | Pernyataan keluhan kebersihan, kerusakan, tagihan, staf |
 | `lainnya` | 42 | 4 | 46 | Di luar konteks + noise/OOD (string acak pendek, angka, tanda baca) |
-| **Total** | **458 mentah (455 dedup)** | **291** | **746** | 11 intent; augmentasi hanya masuk ke split `train` |
+| **Total** | **458 mentah (455 dedup)** | **185** | **640** | 11 intent; augmentasi (maks. 20/intent) hanya masuk ke split `train` |
 
 ## 3. Metode pembuatan
 
