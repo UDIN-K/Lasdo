@@ -1,3 +1,5 @@
+const fs = require('fs');
+const path = require('path');
 const { isWeekend, getHolidayInfo } = require('../utils/holidayHelper');
 const { OPERATIONAL_HOURS, BUSINESS_INFO } = require('../config/constants');
 const db = require('../db/database');
@@ -8,6 +10,39 @@ const { getPricing } = require('./pricingService');
 const INTENT_API_TIMEOUT_MS = 5000;
 const GEMINI_API_TIMEOUT_MS = 20000;
 const MAX_MESSAGE_LENGTH = 500;
+const FALLBACK_LOG_PATH = path.join(__dirname, '../../logs/chatbot_fallback.jsonl');
+
+function maskSensitiveMessage(text) {
+  if (!text || typeof text !== 'string') return '';
+  return text
+    .replace(/\bLFF-\d{4}-\d{3}\b/gi, '__BOOKING_CODE__')
+    .replace(/(?:\+?62|0)[\s-]?8[\d\s-]{6,12}\d/g, '__PHONE__')
+    .trim();
+}
+
+function appendFallbackLog(rawMessage, response) {
+  if (!response) return;
+  const shouldLog =
+    Boolean(response.lowConfidence) ||
+    response.route === 'clarification' ||
+    response.route === 'fallback';
+  if (!shouldLog) return;
+
+  try {
+    fs.mkdirSync(path.dirname(FALLBACK_LOG_PATH), { recursive: true });
+    const entry = {
+      timestamp: new Date().toISOString(),
+      message: maskSensitiveMessage(rawMessage),
+      intent: response.intent || 'lainnya',
+      confidence: typeof response.confidence === 'number' ? Number(response.confidence.toFixed(4)) : 0,
+      route: response.route || 'fallback',
+      source: response.source || 'unknown',
+    };
+    fs.appendFileSync(FALLBACK_LOG_PATH, `${JSON.stringify(entry)}\n`, 'utf-8');
+  } catch (err) {
+    console.warn('[Fallback Log Error]', err.message);
+  }
+}
 
 function getLocalDateStr(offsetDays = 0) {
   const now = new Date();
@@ -745,6 +780,13 @@ async function processChatbotMessage(message) {
     err.statusCode = 400;
     throw err;
   }
+
+  const result = await _processChatbotCore(userQuestion);
+  appendFallbackLog(userQuestion, result);
+  return result;
+}
+
+async function _processChatbotCore(userQuestion) {
   const intentResult = await getIntentClassification(userQuestion);
 
   if (isExplicitlyOutOfContext(userQuestion)) {
