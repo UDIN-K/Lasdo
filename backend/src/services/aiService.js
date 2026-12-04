@@ -6,6 +6,7 @@ const { lookupBooking } = require('./bookingService');
 const { getPricing } = require('./pricingService');
 
 const INTENT_API_TIMEOUT_MS = 5000;
+const GEMINI_API_TIMEOUT_MS = 20000;
 const MAX_MESSAGE_LENGTH = 500;
 
 function getLocalDateStr(offsetDays = 0) {
@@ -589,12 +590,15 @@ async function generateGeminiFaqReply(userQuestion, classification) {
   }
 
   try {
-    const modelName = process.env.AI_MODEL_NAME || 'gemini-1.5-flash';
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
+    const modelName = process.env.AI_MODEL_NAME || 'gemini-2.5-flash';
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent`;
 
     const res = await fetch(endpoint, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey,
+      },
       body: JSON.stringify({
         contents: [
           {
@@ -611,7 +615,7 @@ async function generateGeminiFaqReply(userQuestion, classification) {
           maxOutputTokens: 350,
         },
       }),
-      signal: AbortSignal.timeout(INTENT_API_TIMEOUT_MS),
+      signal: AbortSignal.timeout(GEMINI_API_TIMEOUT_MS),
     });
 
     if (!res.ok) {
