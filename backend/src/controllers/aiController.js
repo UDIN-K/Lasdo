@@ -33,8 +33,8 @@ async function handleCrowdPrediction(req, res, next) {
 
 async function handleClassifyIntent(req, res, next) {
   try {
-    const { text } = req.body;
-    const result = await getIntentClassification(text);
+    const input = req.body?.message ?? req.body?.text;
+    const result = await getIntentClassification(input);
     res.json({
       success: true,
       data: result,

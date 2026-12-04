@@ -182,15 +182,34 @@ export default function AdminPredictionTab({
         </div>
 
         {/* Intent Classifier Tester */}
-        <div className="bg-white p-5 rounded-xl border border-slate-200 space-y-4">
+        <div className="bg-zinc-900 text-zinc-100 p-5 rounded-xl border border-zinc-800 space-y-4">
           <div>
-            <h4 className="font-heading font-bold text-sm text-slate-900 flex items-center gap-2">
-              <MessageSquareText className="w-4 h-4 text-emerald-700" />
-              <span>Klasifikasi Maksud Pesan Pelanggan</span>
+            <h4 className="font-heading font-bold text-sm text-white flex items-center gap-2">
+              <MessageSquareText className="w-4 h-4 text-emerald-400" />
+              <span>Penguji Klasifikasi Maksud Pesan (Intent Classification)</span>
             </h4>
-            <p className="text-xs text-slate-500 mt-1">
-              Mendeteksi topik pertanyaan calon penyewa agar pengelola dapat merespons lebih cepat.
+            <p className="text-xs text-zinc-400 mt-1">
+              Mendeteksi maksud pesan, tingkat keyakinan, top-3 kandidat, keputusan routing, dan ekstraksi entitas dari FastAPI Intent Service.
             </p>
+          </div>
+
+          <div className="flex flex-wrap gap-1.5">
+            {[
+              'Lapangan kosong jam 19.00 malam ini?',
+              'Bisa bayar pakai QRIS?',
+              'Cek status pembayaran booking LFF-2611-001',
+              'Saya mau booking lapangan A besok jam 20.00',
+              'Cuaca hari ini bagaimana?',
+            ].map((sample) => (
+              <button
+                key={sample}
+                type="button"
+                onClick={() => setIntentInput(sample)}
+                className="text-[11px] px-2.5 py-1 rounded-md bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700 transition-colors cursor-pointer"
+              >
+                {sample}
+              </button>
+            ))}
           </div>
 
           <div className="flex items-center gap-2">
@@ -203,33 +222,106 @@ export default function AdminPredictionTab({
               placeholder="Ketik contoh pesan pelanggan..."
               value={intentInput}
               onChange={(e) => setIntentInput(e.target.value)}
-              className="flex-1 bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !isClassifying) onTestIntent();
+              }}
+              className="flex-1 bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
             />
             <button
               type="button"
               onClick={onTestIntent}
               disabled={isClassifying}
-              className="px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shrink-0 transition-colors cursor-pointer"
+              className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-bold shrink-0 transition-colors cursor-pointer"
             >
               {isClassifying ? 'Memproses...' : 'Analisis'}
             </button>
           </div>
 
           {intentResult && (
-            <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200 text-xs space-y-1.5">
-              <div className="flex items-center justify-between">
-                <span className="text-slate-500">Kategori Maksud:</span>
-                <span className="font-bold text-emerald-800">{intentResult.intent}</span>
+            <div className="p-3.5 rounded-lg bg-zinc-950 border border-zinc-800 text-xs space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="text-zinc-400">Intent:</span>
+                  <span className="font-mono font-bold text-emerald-400">
+                    {intentResult.intent}
+                  </span>
+                </div>
+                {intentResult.route && (
+                  <span
+                    className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase ${
+                      intentResult.route === 'action'
+                        ? 'bg-blue-500/20 text-blue-300 border border-blue-500/30'
+                        : intentResult.route === 'faq'
+                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                        : intentResult.route === 'clarification'
+                        ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30'
+                        : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                    }`}
+                  >
+                    route: {intentResult.route}
+                  </span>
+                )}
               </div>
-              <div className="flex items-center justify-between">
-                <span className="text-slate-500">Keyakinan:</span>
-                <span className="font-mono font-bold text-slate-800 tabular-nums">
-                  {(intentResult.confidence * 100).toFixed(1)}%
+
+              <div className="space-y-1">
+                <div className="flex items-center justify-between">
+                  <span className="text-zinc-400">Keyakinan (Confidence):</span>
+                  <span className="font-mono font-bold text-zinc-100 tabular-nums">
+                    {(intentResult.confidence * 100).toFixed(1)}%
+                  </span>
+                </div>
+                <div className="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-emerald-500 rounded-full transition-all"
+                    style={{ width: `${Math.min(100, Math.round(intentResult.confidence * 100))}%` }}
+                  />
+                </div>
+              </div>
+
+              {Array.isArray(intentResult.candidates) && intentResult.candidates.length > 0 && (
+                <div className="pt-2 border-t border-zinc-800 space-y-1">
+                  <span className="text-[11px] text-zinc-400 block">Top-3 Kandidat:</span>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
+                    {intentResult.candidates.map((c) => (
+                      <div
+                        key={c.intent}
+                        className="px-2 py-1 rounded bg-zinc-900 border border-zinc-800 flex items-center justify-between font-mono text-[11px]"
+                      >
+                        <span className="text-zinc-300 truncate">{c.intent}</span>
+                        <span className="text-emerald-400 ml-1">
+                          {(c.confidence * 100).toFixed(1)}%
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {intentResult.entities && Object.keys(intentResult.entities).length > 0 && (
+                <div className="pt-2 border-t border-zinc-800 flex flex-wrap items-center gap-1.5">
+                  <span className="text-[11px] text-zinc-400">Entitas:</span>
+                  {Object.entries(intentResult.entities).map(([key, val]) => (
+                    <span
+                      key={key}
+                      className="px-2 py-0.5 rounded bg-zinc-900 border border-zinc-700 font-mono text-[11px] text-zinc-200"
+                    >
+                      {key}: <strong className="text-emerald-400">{val}</strong>
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              <div className="pt-2 border-t border-zinc-800 flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-400">
+                <span>
+                  Sumber: <strong className="text-zinc-200">{intentResult.source || 'external_ml_api'}</strong>
+                  {intentResult.modelType ? ` (${intentResult.modelType})` : ''}
                 </span>
+                {intentResult.lowConfidence && (
+                  <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 font-mono text-[10px]">
+                    lowConfidence
+                  </span>
+                )}
               </div>
-              <p className="text-[11px] text-slate-600 pt-1.5 border-t border-slate-200">
-                Saran Aksi: {intentResult.suggestedAction}
-              </p>
             </div>
           )}
         </div>
