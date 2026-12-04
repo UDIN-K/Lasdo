@@ -316,6 +316,16 @@ const INTENT_DISPLAY_LABELS = {
   lainnya: 'Topik di Luar Layanan Lasdo',
 };
 
+function stripMarkdown(text) {
+  return String(text || '')
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/__([^_]+)__/g, '$1')
+    .replace(/(^|\s)\*([^\*\n]+)\*/g, '$1$2')
+    .replace(/^#{1,6}\s+/gm, '')
+    .replace(/`+/g, '')
+    .trim();
+}
+
 const SYSTEM_PROMPT = `Anda adalah asisten virtual cerdas resmi untuk "${BUSINESS_INFO.name}", dikelola oleh ${BUSINESS_INFO.owner} (${BUSINESS_INFO.team}).
 Fakta Resmi Usaha:
 - Layanan: Lapangan futsal indoor rumput sintetis dan Gedung Serbaguna untuk berbagai acara.
@@ -334,6 +344,7 @@ BATASAN KETAT:
 1. HANYA jawab pertanyaan seputar ${BUSINESS_INFO.name} (tarif, fasilitas, aturan, alamat, jam operasional, pembayaran, dan arahan ke form pemesanan).
 2. Jika pengguna bertanya topik di luar konteks usaha (cuaca, politik, resep, coding, matematika, harga saham, curhat, dll.), TOLAK dengan sopan dan arahkan kembali ke layanan ${BUSINESS_INFO.name}.
 3. Jawab ringkas, ramah, akurat, dan sertakan arahan mengecek jadwal atau memesan di form website.
+4. Gunakan teks polos saja: DILARANG memakai format markdown seperti **tebal**, # judul, backtick, atau simbol bullet; widget chat menampilkan teks apa adanya.
 
 Contoh Few-Shot:
 User: "Apakah boleh pakai sepatu bola pul besi di lapangan?"
@@ -794,7 +805,7 @@ async function generateGeminiFaqReply(userQuestion, classification, ragPassages 
       return { ok: false, reason: 'EMPTY_GEMINI_RESPONSE' };
     }
 
-    return { ok: true, text: replyText.trim() };
+    return { ok: true, text: stripMarkdown(replyText) };
   } catch (err) {
     return { ok: false, reason: err.message || 'GEMINI_ERROR' };
   }
