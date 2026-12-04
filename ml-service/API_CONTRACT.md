@@ -63,7 +63,7 @@ Mengklasifikasikan maksud pesan pelanggan, mengembalikan skor keyakinan (`confid
 
 | Field | Tipe | Wajib | Keterangan |
 |---|---|---|---|
-| `message` | `string` | Ya* | Teks pesan pelanggan (tidak boleh kosong / whitespace saja). |
+| `message` | `string` | Ya* | Teks pesan pelanggan (wajib non-kosong, maksimal 500 karakter setelah `trim()`). |
 | `text` | `string` | Opsional | Alias kompatibilitas bila `message` tidak dikirim (`message` diprioritaskan). |
 
 *\*Salah satu dari `message` atau `text` harus berupa string non-kosong.*
@@ -148,12 +148,26 @@ Contoh response (Fallback guardrail):
   "message": "Parameter \"message\" tidak boleh kosong."
 }
 ```
+- **Panjang pesan melebihi 500 karakter**:
+```json
+{
+  "success": false,
+  "message": "Panjang pesan maksimal 500 karakter."
+}
+```
 - **JSON tidak valid atau tipe field salah** (dari `RequestValidationError` handler):
 ```json
 {
   "success": false,
-  "message": "Format request tidak valid. Kirim JSON dengan field \"message\" berupa string.",
-  "details": [ ... ]
+  "message": "Format request tidak valid. Kirim JSON dengan field \"message\" berupa string."
+}
+```
+
+### Error Tak Terduga (`500 Internal Server Error`)
+```json
+{
+  "success": false,
+  "message": "Terjadi kesalahan internal pada layanan klasifikasi."
 }
 ```
 

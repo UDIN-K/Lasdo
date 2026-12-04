@@ -40,9 +40,9 @@ Dataset ter-deduplikasi (395 sampel) dibagi secara *stratified* menjadi **70% Tr
 
 | Model | CV Macro-F1 (Train) | Accuracy (Test) | Macro-Precision | Macro-Recall | **Macro-F1 (Test)** | Weighted-F1 (Test) | Latensi (ms/pesan) |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| **LinearSVC + CalibratedClassifierCV** *(Terpilih)* | 0.6456 ± 0.0364 | **81.67%** | 0.8355 | 0.8182 | **0.8072** | **0.8037** | 0.1003 |
-| Logistic Regression (Multinomial) | 0.6470 ± 0.0574 | 80.00% | 0.8214 | 0.8000 | 0.7819 | 0.7811 | 0.0146 |
-| Multinomial Naive Bayes | 0.5981 ± 0.0232 | 70.00% | 0.6544 | 0.7030 | 0.6693 | 0.6696 | 0.0134 |
+| **LinearSVC + CalibratedClassifierCV** *(Terpilih)* | 0.6456 ± 0.0364 | **81.67%** | 0.8355 | 0.8182 | **0.8072** | **0.8037** | 0.1959 |
+| Logistic Regression (Multinomial) | 0.6470 ± 0.0574 | 80.00% | 0.8214 | 0.8000 | 0.7819 | 0.7811 | 0.0332 |
+| Multinomial Naive Bayes | 0.5981 ± 0.0232 | 70.00% | 0.6544 | 0.7030 | 0.6693 | 0.6696 | 0.0305 |
 
 - **Alasan Pemilihan Model:** **`LinearSVC + CalibratedClassifierCV`** dipilih karena memperoleh **Macro-F1 test tertinggi (`0.8072`)** dan **Accuracy tertinggi (`81.67%`)** dibanding Logistic Regression (`0.7819`) maupun Multinomial Naive Bayes (`0.6693`). Pembungkusan `LinearSVC` dengan `CalibratedClassifierCV(cv=5, method="sigmoid")` memastikan keluaran berupa probabilitas terkalibrasi `[0, 1]` yang konsisten untuk ambang routing, sementara latensi inferensi `~0.10 ms/pesan` tetap sangat ringan untuk layanan HTTP real-time.
 - **Hasil Uji F1 & Pengujian End-to-End:** Pada Test Set (60 sampel), model mencapai **Macro-F1 = `0.8072`** dan **Weighted-F1 = `0.8037`** (kelas `batalkan_booking` dan `ubah_jadwal` F1 = `1.0000`; `sapaan` `0.9231`; `cek_ketersediaan` & `status_pembayaran` `0.9091`; kelas tersulit adalah `komplain` `0.5714` dan `booking` `0.6000`). Pada pengujian HTTP end-to-end (`POST /api/chatbot`), seluruh **11/11 kasus uji audit**, **10/10 pertanyaan di luar konteks**, dan **3/3 kasus input kosong** (HTTP `400`) lulus 100% ([`chatbot_test_results.md`](./chatbot_test_results.md)).

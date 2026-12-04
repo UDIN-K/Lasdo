@@ -6,6 +6,8 @@ Exposes GET /health and POST /classify-intent (intent + confidence + routing + e
 from __future__ import annotations
 
 import json
+import logging
+import os
 import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -24,6 +26,10 @@ if str(BASE_DIR) not in sys.path:
 
 from preprocess import determine_route, extract_entities, preprocess_text  # noqa: E402
 
+logger = logging.getLogger("lasdo_intent_api")
+
+MAX_MESSAGE_LENGTH = 500
+
 ARTIFACTS_DIR = BASE_DIR / "artifacts"
 PIPELINE_PATH = ARTIFACTS_DIR / "intent_pipeline.joblib"
 METADATA_PATH = ARTIFACTS_DIR / "intent_metadata.json"
@@ -40,6 +46,13 @@ T_LOW: float = float(metadata["thresholds"]["t_low"])
 T_HIGH: float = float(metadata["thresholds"]["t_high"])
 MODEL_TYPE: str = str(metadata["modelType"])
 
+raw_origins = os.getenv("ALLOWED_ORIGINS", "*").strip()
+allowed_origins = (
+    ["*"]
+    if raw_origins == "*"
+    else [o.strip() for o in raw_origins.split(",") if o.strip()]
+)
+
 app = FastAPI(
     title="Lasdo Intent Classification API",
     version="1.0.0",
@@ -48,7 +61,7 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=allowed_origins,
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["*"],
 )
@@ -76,13 +89,24 @@ class ClassifyIntentResponse(BaseModel):
 
 
 @app.exception_handler(RequestValidationError)
-async def validation_exception_handler(_request: Request, exc: RequestValidationError) -> JSONResponse:
+async def validation_exception_handler(_request: Request, _exc: RequestValidationError) -> JSONResponse:
     return JSONResponse(
         status_code=400,
         content={
             "success": False,
             "message": "Format request tidak valid. Kirim JSON dengan field \"message\" berupa string.",
-            "details": exc.errors(),
+        },
+    )
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(_request: Request, exc: Exception) -> JSONResponse:
+    logger.exception("Unhandled error during intent classification: %s", exc)
+    return JSONResponse(
+        status_code=500,
+        content={
+            "success": False,
+            "message": "Terjadi kesalahan internal pada layanan klasifikasi.",
         },
     )
 
@@ -118,6 +142,15 @@ def classify_intent(payload: ClassifyIntentRequest):
         )
 
     clean_message = raw_input.strip()
+    if len(clean_message) > MAX_MESSAGE_LENGTH:
+        return JSONResponse(
+            status_code=400,
+            content={
+                "success": False,
+                "message": f"Panjang pesan maksimal {MAX_MESSAGE_LENGTH} karakter.",
+            },
+        )
+
     preprocessed = preprocess_text(clean_message)
     entities = extract_entities(clean_message)
 
