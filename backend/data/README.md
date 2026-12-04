@@ -1,7 +1,8 @@
 # Dataset Klasifikasi Maksud Pesan (Intent) — Lasdo Family Futsal
 
 **Pemilik:** Gen AI — Yovana Ibnu Sina (Tim A26-CS150, Capstone Asah 2026)
-**File:** [`intents.json`](./intents.json) · **Versi:** 2.0.0 · **Bahasa:** Indonesia
+**File:** [`intents.json`](./intents.json) · **Versi:** 2.1.0 · **Bahasa:** Indonesia
+**File Uji Gaya Chat Independen:** [`chat_style_test.json`](./chat_style_test.json) (50 kalimat)
 
 > [!IMPORTANT]
 > **Ini data SINTETIS buatan tim.** Seluruh kalimat ditulis dan dikurasi manual oleh tim Gen AI A26-CS150.
@@ -19,22 +20,22 @@ API mengembalikan `intent` + `confidence`, lalu chatbot FAQ me-routing pesan ke:
 | `action` | `cek_ketersediaan`, `booking`, `ubah_jadwal`, `batalkan_booking`, `status_pembayaran`, `komplain` | Arahkan ke fitur/halaman terkait (jadwal, form pemesanan, cek status, kontak pengelola) |
 | `fallback` | `lainnya` | Tolak sopan (guardrail di luar konteks) |
 
-## 2. Ringkasan isi
+## 2. Ringkasan isi (v2.1.0)
 
-| Intent | Jumlah | Cakupan |
-|---|---:|---|
-| `sapaan` | 36 | Salam pembuka, permisi, tes chat |
-| `tanya_harga` | 38 | Tarif sewa **dan metode/cara pembayaran** (QRIS, transfer, e-wallet, tunai, DP) |
-| `tanya_fasilitas` | 36 | Fasilitas pendukung **dan aturan sewa** (sepatu, rokok, makanan, kapasitas) |
-| `tanya_lokasi_jam` | 35 | Alamat, patokan, rute, jam buka/tutup, hari operasional |
-| `cek_ketersediaan` | 38 | Slot kosong/terisi **dan pertanyaan keramaian** (ramai/sepi → diarahkan ke halaman jadwal) |
-| `booking` | 36 | Ingin memesan / cara pesan (chatbot hanya ekstrak entitas + arahkan ke form web) |
-| `ubah_jadwal` | 34 | Reschedule, pindah jam/tanggal, ubah durasi |
-| `batalkan_booking` | 34 | Pembatalan, syarat batal, refund |
-| `status_pembayaran` | 35 | Cek status pesanan/pembayaran tertentu (kode booking / nomor WA) |
-| `komplain` | 34 | Keluhan kebersihan, kerusakan, tagihan, staf |
-| `lainnya` | 40 | Di luar konteks (25) + noise/OOD (15: string acak pendek, angka, tanda baca, "wkwk") |
-| **Total** | **396** | 11 intent, 34–40 sampel/intent |
+| Intent | Sampel Dasar (`examples`) | Augmentasi Sintetis (`augmentedExamples`) | Total Tersedia | Cakupan |
+|---|---:|---:|---:|---|
+| `sapaan` | 39 (dedup) | 1 | 40 | Salam pembuka, permisi, tes chat |
+| `tanya_harga` | 46 | 52 | 98 | Tarif sewa **dan metode/cara pembayaran** (QRIS, transfer, e-wallet, tunai, DP) |
+| `tanya_fasilitas` | 46 | 21 | 67 | Fasilitas pendukung, pertanyaan kondisi kebersihan/kelayakan, **dan aturan sewa** |
+| `tanya_lokasi_jam` | 39 | 20 | 59 | Alamat, patokan, rute, jam buka/tutup, hari operasional |
+| `cek_ketersediaan` | 43 | 27 | 70 | Slot kosong/terisi **dan pertanyaan keramaian** (ramai/sepi → halaman jadwal) |
+| `booking` | 42 | 42 | 84 | Ingin memesan / cara pesan (ekstrak entitas + arahkan ke form web) |
+| `ubah_jadwal` | 38 | 27 | 65 | Reschedule, pindah jam/tanggal, ubah durasi |
+| `batalkan_booking` | 38 | 33 | 71 | Pembatalan, syarat batal, refund |
+| `status_pembayaran` | 40 | 33 | 73 | Cek status pesanan/pembayaran tertentu (kode booking / nomor WA) |
+| `komplain` | 42 | 31 | 73 | Pernyataan keluhan kebersihan, kerusakan, tagihan, staf |
+| `lainnya` | 42 | 4 | 46 | Di luar konteks + noise/OOD (string acak pendek, angka, tanda baca) |
+| **Total** | **458 mentah (455 dedup)** | **291** | **746** | 11 intent; augmentasi hanya masuk ke split `train` |
 
 ## 3. Metode pembuatan
 
@@ -48,10 +49,8 @@ API mengembalikan `intent` + `confidence`, lalu chatbot FAQ me-routing pesan ke:
      (`besok`, `lusa`, `tanggal 20`) disisipkan agar model belajar dari pola ter-masking.
 3. **Kurasi**: menghapus duplikat persis, menyeimbangkan jumlah per intent (34–40), dan memperbanyak
    kelas yang lemah di versi sebelumnya (`komplain` hanya 16 sampel pada v1).
-4. **Pemisahan uji**: 11 kasus uji penerimaan (acceptance test) dari audit **tidak dimasukkan** ke dataset;
-   `ml-service/train_intent.py` memverifikasinya otomatis (gagal bila ada kecocokan persis, sebelum maupun
-   sesudah preprocessing). Split train/val/test dilakukan setelah deduplikasi berbasis teks hasil
-   preprocessing, sehingga tidak ada kalimat yang sama (setelah normalisasi) muncul di dua split.
+4. **Augmentasi Sintetis (`augmentedExamples`, v2.1.0)**: Dari kalimat dasar, skrip generator menghasilkan variasi salah ketik (*typo*), penghilangan vokal (*vowel drop*), dan partikel chat secara programatis agar fitur subword `char_wb (3–5)` mempelajari ketahanan gaya ketik. Setiap item menyimpan `parentRaw` dan **hanya dimasukkan ke split `train` jika induknya berada di `train`**, sehingga 0 kebocoran ke `val`/`test`.
+5. **Pemisahan uji**: 11 kasus uji audit + 15 kasus regresi gaya chat + 50 kasus uji gaya chat independen (`chat_style_test.json`) **tidak dimasukkan** ke dataset latih; `ml-service/train_intent.py` memverifikasinya otomatis (gagal bila ada kecocokan persis, sebelum maupun sesudah preprocessing). Split train/val/test dilakukan pada sampel dasar setelah deduplikasi berbasis teks hasil preprocessing.
 
 ## 4. Aturan anotasi
 
