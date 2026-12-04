@@ -3,7 +3,6 @@ import { Link, useLocation } from 'react-router-dom';
 import {
   Search,
   Bell,
-  ShoppingCart,
   ChevronDown,
   ChevronRight,
   LayoutGrid,
@@ -96,7 +95,6 @@ const NAV_STRINGS = {
     navKategori: 'Kategori',
     navBooking: 'Booking Lapangan',
     navPesanan: 'Pesanan',
-    navTarifHemat: 'Tarif Hemat',
     navFasilitasTataTertib: 'Fasilitas & Tata Tertib',
     navPusatBantuan: 'Pusat Bantuan',
     notifTitle: 'Notifikasi',
@@ -126,7 +124,6 @@ const NAV_STRINGS = {
     navKategori: 'Categories',
     navBooking: 'Book Field',
     navPesanan: 'Orders',
-    navTarifHemat: 'Promo Rates',
     navFasilitasTataTertib: 'Facilities & Rules',
     navPusatBantuan: 'Help Center',
     notifTitle: 'Notifications',
@@ -535,14 +532,6 @@ export default function Navbar() {
                 )}
               </div>
 
-              <Link
-                to="/qris"
-                aria-label="Cek Status Pesanan & QRIS"
-                className="p-2 text-[#1a2029] hover:bg-[#f2f4f7] rounded-full transition-colors"
-              >
-                <ShoppingCart className="w-5 h-5 fill-[#1a2029]" />
-              </Link>
-
               <div className="relative" ref={menuRef}>
                 <button
                   type="button"
@@ -671,13 +660,6 @@ export default function Navbar() {
             </nav>
 
             <div className="flex items-center gap-12 pb-2 text-xs font-bold text-[#1a2029]">
-              <Link
-                to="/pesan?service=futsal"
-                className="flex items-center gap-1.5 hover:text-[#006115] transition-colors whitespace-nowrap"
-              >
-                <Gift className="w-4 h-4 text-[#00a223]" />
-                <span>{t('navTarifHemat')}</span>
-              </Link>
               <Link
                 to="/fasilitas"
                 className="flex items-center gap-1.5 hover:text-[#006115] transition-colors whitespace-nowrap"
