@@ -6,14 +6,26 @@ const OTP_MAX_ATTEMPTS = 5;
 const OTP_RESEND_LIMIT = 3;
 const OTP_RESEND_WINDOW_MINUTES = 15;
 
-const OTP_PEPPER =
-  process.env.OTP_PEPPER || 'lasdo_otp_pepper_2026_capstone_a26_cs150';
+// Pepper wajib dari environment (tidak ada nilai default di kode).
+// Set di Appwrite Console -> Functions -> lasdo-backend -> Settings -> Variables.
+const OTP_PEPPER = process.env.OTP_PEPPER;
+
+function requirePepper() {
+  if (!OTP_PEPPER) {
+    const err = new Error(
+      'OTP_PEPPER belum dikonfigurasi pada environment function.'
+    );
+    err.statusCode = 500;
+    throw err;
+  }
+}
 
 function isValidEmail(email) {
   return typeof email === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 }
 
 function hashOtp(email, code) {
+  requirePepper();
   return crypto
     .createHash('sha256')
     .update(`${email.trim().toLowerCase()}:${code}:${OTP_PEPPER}`)
@@ -45,6 +57,7 @@ async function issueOtp(rawEmail) {
     err.statusCode = 400;
     throw err;
   }
+  requirePepper();
 
   // Rate limit: maksimal OTP_RESEND_LIMIT permintaan dalam window 15 menit
   const windowStart = new Date(
@@ -94,6 +107,7 @@ async function verifyOtp(rawEmail, rawCode) {
     err.statusCode = 400;
     throw err;
   }
+  requirePepper();
 
   // OTP terbaru yang belum dikonsumsi
   const candidates = await listAll(TABLES.otpCodes, [
