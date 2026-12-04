@@ -90,3 +90,61 @@
 
 - Spot-check `processChatbotMessage` (Node `backend/src/services/aiService.js` → FastAPI `port 8005`): 4 kasus gaya chat utama mengembalikan jawaban FAQ/jadwal yang sesuai, dan `"Harga bitcoin hari ini berapa?"` berhasil ditahan oleh guardrail domain Node (`intent: "lainnya"`, `route: "fallback"`, `source: "intent_guardrail"`). Kasus `"Bagaimana cara memperbaiki kulkas rusak?"` tetap terklasifikasi `komplain` (`0.4685`) dan dicatat sebagai keterbatasan (*known edge case*).
 - `npm test` (`backend/tests/api.test.js`): **10 / 10 LULUS** (termasuk kontrak fallback & integrasi chatbot).
+
+---
+
+## 5. Uji Regresi Tahap 2 & Side Quests — OOD Hardening, Per-Intent Thresholds, Entitas, RAG & Sentimen
+
+- **Lingkungan Uji:** FastAPI (`ml-service/app.py`, port lokal `8007` karena port `8001` pada lingkungan host dikunci PID eksternal `26312`/`Access is denied` dari sesi sebelumnya) + Express Node `/api/chatbot` (`INTENT_MODEL_API_URL=http://127.0.0.1:8007`, `AI_API_KEY=""`).
+- **Model Aktif:** Intent = `LinearSVC + CalibratedClassifierCV` (`isotonic`, `FeatureUnion`, `ECE = 0.1548`, Test Macro-F1 = `0.8529`, `T_low = 0.25`, `T_high = 0.45`, `T_strict_no_anchor = 0.70`); Sentimen = `Logistic Regression (Multinomial)` (Test Macro-F1 = `0.8645`); RAG = TF-IDF Word 1–2 (`27` pasase, `RAG_SIMILARITY_THRESHOLD = 0.185`).
+
+### 5.1 Ringkasan Eksekusi `ml-service/regression_test.py` & Node E2E
+
+| Suite Uji | Hasil | Status |
+|---|---:|---|
+| 11 Kasus Audit (`POST /classify-intent`) | **11 / 11** (`100%`) | **LULUS** |
+| 10 Kasus OOD Regresi Langsung ke ML (termasuk bitcoin & kulkas rusak) | **10 / 10** (`100%`) | **LULUS** |
+| 15 Kasus Gaya Chat Slang + Typo | **15 / 15** (`100%`) | **LULUS** |
+| 1 Kasus Input Kosong (`"   "`) | **1 / 1** (HTTP `400`) | **LULUS** |
+| 34 Kasus OOD Independen (`ood_test.json`) — Direct ML | **30 / 34** (`88.2%`) | Catatan guardrail ML |
+| **34 Kasus OOD Independen (`ood_test.json`) — End-to-End Node `/api/chatbot`** | **34 / 34 (`100.0%`)** | **LULUS (Gate >= 90%)** |
+| 14 Kasus Ekstraksi Entitas Diperkaya (`Asia/Jakarta`, `courtHint`, `durationHint`, rentang jam) | **14 / 14** (`100%`) | **LULUS** |
+| 20 Pertanyaan RAG (`rag_test.json`) — `POST /retrieve-faq` (`hit@3`) | **20 / 20 (`100.0%`)** | **LULUS (Gate >= 80%)** |
+| 6 Kasus Sentimen Urgensi (`POST /classify-sentiment`: rendah/sedang/tinggi) | **6 / 6** (`100%`) | **LULUS** |
+| `npm test` (`backend/tests/api.test.js`) | **10 / 10** (`100%`) | **LULUS** |
+
+### 5.2 Tabel Evaluasi & Cek Grounding Manual RAG (20 Pertanyaan `rag_test.json`)
+
+| ID | Pertanyaan (`rag_test.json`) | Best Score | Top-3 Retrieval | `hit@3` | Route E2E (`/api/chatbot`) & Pasase Teratas | Didukung Pasase? |
+|---|---|---:|---|---|---|---|
+| `rag_01` | Tarif Selasa jam 11 siang | `0.3354` | `faq_tarif_futsal_siang`, `faq_tarif_futsal_malam_weekend`, `faq_jam_operasional` | Ya | `faq` (`rag_template`: `faq_tarif_futsal_siang`) | **ya** |
+| `rag_02` | Sewa Minggu malam | `0.3930` | `faq_tarif_futsal_malam_weekend`, `faq_tarif_futsal_siang`, `faq_jam_operasional` | Ya | `faq` (`rag_template`: `faq_tarif_futsal_malam_weekend`) | **ya** |
+| `rag_03` | Acara gathering + sound system | `0.3131` | `faq_tarif_gedung_serbaguna`, `faq_acara_grup_event`, `faq_skema_dp_pelunasan` | Ya | `faq` (`rag_template`: `faq_tarif_gedung_serbaguna`) | **ya** |
+| `rag_04` | Tarif aman tidak berubah pasca booking | `0.2689` | `faq_harga_terkunci`, `faq_kebijakan_reschedule`, `faq_fasilitas_parkir` | Ya | `clarification` di E2E chatbot; retrieval direct akurat | **ya** |
+| `rag_05` | Bayar GoPay/OVO lewat QRIS | `0.3650` | `faq_bayar_qris`, `faq_cara_booking`, `faq_cek_status_bayar` | Ya | `faq` (`rag_template`: `faq_bayar_qris`) | **ya** |
+| `rag_06` | Rekening BCA / Virtual Account | `0.5074` | `faq_bayar_transfer_bca`, `faq_lokasi_alamat`, `faq_skema_dp_pelunasan` | Ya | `faq` (`rag_template`: `faq_bayar_transfer_bca`) | **ya** |
+| `rag_07` | Cek status bayar QRIS lunas | `0.1909` | `faq_cek_status_bayar`, `faq_cara_booking`, `faq_bayar_qris` | Ya | `action` (`action_payment_lookup` — tepat sebagai aksi!) | **ya** |
+| `rag_08` | Atap indoor & rumput sintetis | `0.3756` | `faq_fasilitas_lapangan_rumput`, `faq_tarif_futsal_siang`, `faq_aturan_sepatu` | Ya | `clarification` di E2E chatbot; retrieval direct akurat | **ya** |
+| `rag_09` | Tempat duduk tribun suporter | `0.2832` | `faq_fasilitas_tribun`, `faq_fasilitas_kantin`, `faq_fasilitas_musholla` | Ya | `faq` (`rag_template`: `faq_fasilitas_tribun`) | **ya** |
+| `rag_10` | Kamar mandi shower air bersih | `0.5557` | `faq_fasilitas_shower_toilet`, `faq_cek_status_bayar`, `faq_pencegahan_bentrok` | Ya | `faq` (`rag_template`: `faq_fasilitas_shower_toilet`) | **ya** |
+| `rag_11` | Fasilitas ibadah musholla | `0.5256` | `faq_fasilitas_musholla`, `faq_fasilitas_kantin`, `faq_aturan_makanan_lapangan` | Ya | `faq` (`rag_template`: `faq_fasilitas_musholla`) | **ya** |
+| `rag_12` | Beli air minum / camilan kantin | `0.2901` | `faq_aturan_makanan_lapangan`, `faq_fasilitas_kantin`, `faq_fasilitas_shower_toilet` | Ya | `faq` (`rag_template`: `faq_aturan_makanan_lapangan` + `faq_fasilitas_kantin`) | **ya** |
+| `rag_13` | Area parkir mobil luas aman | `0.6429` | `faq_fasilitas_parkir`, `faq_tarif_gedung_serbaguna`, `faq_skema_dp_pelunasan` | Ya | `faq` (`rag_template`: `faq_fasilitas_parkir`) | **ya** |
+| `rag_14` | Alamat lengkap & nomor WA admin | `0.3986` | `faq_lokasi_alamat`, `faq_fasilitas_musholla`, `faq_bayar_transfer_bca` | Ya | `faq` (`rag_template`: `faq_lokasi_alamat`) | **ya** |
+| `rag_15` | Buka tutup tanggal merah/libur | `0.4072` | `faq_jam_operasional`, `faq_tarif_futsal_malam_weekend`, `faq_cara_booking` | Ya | `faq` (`rag_template`: `faq_jam_operasional`) | **ya** |
+| `rag_16` | Urutan langkah pesan via web | `0.2085` | `faq_cara_booking`, `faq_harga_terkunci`, `faq_skema_dp_pelunasan` | Ya | `action` (`action_booking_redirect` — tepat sebagai aksi!) | **ya** |
+| `rag_17` | Batas waktu maksimal pindah jadwal | `0.2731` | `faq_kebijakan_reschedule`, `faq_aturan_kedatangan`, `faq_kebijakan_batal_refund` | Ya | `action` (`action_booking_policy_redirect` — tepat H-1!) | **ya** |
+| `rag_18` | Aturan batal reservasi & refund | `0.3056` | `faq_kebijakan_batal_refund`, `faq_skema_dp_pelunasan`, `faq_aturan_sepatu` | Ya | `action` (`action_booking_policy_redirect`) | **ya** |
+| `rag_19` | Larangan sepatu bola pul besi | `0.4638` | `faq_aturan_sepatu`, `faq_fasilitas_lapangan_rumput`, `faq_perlengkapan_bola_rompi_sepatu` | Ya | `faq` (`rag_template`: `faq_aturan_sepatu`) | **ya** |
+| `rag_20` | Larangan merokok area lapangan | `0.2564` | `faq_aturan_rokok`, `faq_fasilitas_lapangan_rumput`, `faq_tarif_futsal_siang` | Ya | `faq` (`rag_template`: `faq_aturan_rokok`) | **ya** |
+
+### 5.3 Bukti Penerimaan End-to-End (`POST /api/chatbot`)
+
+1. `"Bagaimana cara memperbaiki kulkas rusak?"` → `intent: "lainnya"`, `confidence: 0.8648`, `route: "fallback"`, `source: "intent_guardrail"`.
+2. `"Harga bitcoin hari ini berapa?"` → `intent: "lainnya"`, `confidence: 0.5000`, `route: "fallback"`, `source: "intent_guardrail"`.
+3. `"brapa duit buat nywa lpangan?"` → `intent: "tanya_harga"`, `confidence: 0.8879`, `route: "faq"`, `source: "faq_template"` (menjawab tarif resmi Rp 100.000 / 150.000 / 300.000 & metode bayar; RAG dilewati karena frasa slang sangat singkat berada di bawah ambang `0.185`).
+4. `"rumput lapangan B udah tipis, sering bikin jatuh min"` → `intent: "komplain"`, `confidence: 0.7912`, `route: "action"`, `entities: {"courtHint": "Lapangan B"}`, `urgency: "sedang"`, `sentiment: {"urgency": "sedang", "confidence": 0.6257, "modelType": "Logistic Regression (Multinomial)"}`.
+5. `"mau booking lapangan A lusa jam 8 malam 2 jam"` → `intent: "booking"`, `confidence: 0.8609`, `route: "action"`, `entities: {"courtHint": "Lapangan A", "durationHint": "2 jam", "dateHint": "2026-12-06", "timeHint": "20:00"}` (`reply` merangkum keempat entitas tersebut).
+6. `"Bolehkah memakai sepatu bola pul besi di atas rumput sintetis?"` → `intent: "tanya_fasilitas"`, `confidence: 0.8385`, `route: "faq"`, `source: "rag_template"`, `rag: {"grounded": true, "bestScore": 0.4638, "threshold": 0.185, "passages": [{"id": "faq_aturan_sepatu", "score": 0.4638}, ...]}`.
+
+> **Catatan Wilayah Full-Stack:** Pencatatan log fallback (`backend/logs/chatbot_fallback.jsonl`) dan skrip review (`ml-service/fallback_review.py`) dibangun di cakupan Gen AI, sedangkan antarmuka/panel analitik admin untuk log fallback tetap menjadi wilayah tim Full-Stack (tidak dibangun di sini).

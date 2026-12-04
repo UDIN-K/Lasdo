@@ -729,7 +729,7 @@ def route_with_guardrails(
         eff_intent, eff_conf, t_low, t_high, per_intent_thresholds=per_intent_thresholds
     )
 
-    if route in ("faq", "action") and eff_intent != "sapaan" and not domain_ok:
+    if route in ("faq", "action", "clarification") and eff_intent != "sapaan" and not domain_ok:
         if eff_conf < t_strict_no_anchor:
             if eff_conf < max(t_high + 0.15, t_strict_no_anchor - 0.10):
                 return "lainnya", round(eff_conf, 4), "fallback", True, False
