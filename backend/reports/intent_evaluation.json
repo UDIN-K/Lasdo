@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-04T09:58:43.359180+00:00",
+  "generatedAt": "2026-12-04T10:25:17.545145+00:00",
   "dataset": {
     "totalRawBaseSamples": 458,
     "deduplicatedBaseSamples": 455,
@@ -83,7 +83,7 @@
       "testMacroRecall": 0.7186,
       "testMacroF1": 0.7041,
       "testWeightedF1": 0.7055,
-      "avgInferenceLatencyMs": 0.0136,
+      "avgInferenceLatencyMs": 0.0141,
       "perIntent": {
         "batalkan_booking": {
           "precision": 0.8,
@@ -426,7 +426,7 @@
       "testMacroRecall": 0.8381,
       "testMacroF1": 0.8367,
       "testWeightedF1": 0.8385,
-      "avgInferenceLatencyMs": 0.0131,
+      "avgInferenceLatencyMs": 0.0127,
       "perIntent": {
         "batalkan_booking": {
           "precision": 0.8,
@@ -721,7 +721,7 @@
       "testMacroRecall": 0.8251,
       "testMacroF1": 0.8247,
       "testWeightedF1": 0.8251,
-      "avgInferenceLatencyMs": 0.0747,
+      "avgInferenceLatencyMs": 0.0793,
       "perIntent": {
         "batalkan_booking": {
           "precision": 0.8,
@@ -1022,7 +1022,7 @@
       "testMacroRecall": 0.7281,
       "testMacroF1": 0.7205,
       "testWeightedF1": 0.7259,
-      "avgInferenceLatencyMs": 0.0494,
+      "avgInferenceLatencyMs": 0.0559,
       "perIntent": {
         "batalkan_booking": {
           "precision": 0.6667,
@@ -1359,7 +1359,7 @@
       "testMacroRecall": 0.8199,
       "testMacroF1": 0.8196,
       "testWeightedF1": 0.8213,
-      "avgInferenceLatencyMs": 0.0487,
+      "avgInferenceLatencyMs": 0.0483,
       "perIntent": {
         "batalkan_booking": {
           "precision": 0.8,
@@ -1660,7 +1660,7 @@
       "testMacroRecall": 0.8381,
       "testMacroF1": 0.8388,
       "testWeightedF1": 0.8388,
-      "avgInferenceLatencyMs": 0.1112,
+      "avgInferenceLatencyMs": 0.1158,
       "perIntent": {
         "batalkan_booking": {
           "precision": 0.8,
@@ -1945,29 +1945,29 @@
     }
   ],
   "winner": {
-    "modelName": "LinearSVC + CalibratedClassifierCV",
+    "modelName": "LinearSVC + Calibrated(isotonic)",
     "featureConfig": "FeatureUnion (Word 1-2 + CharWB 3-5)",
-    "cvMacroF1Mean": 0.805,
-    "cvMacroF1Std": 0.0448,
-    "valAccuracy": 0.75,
-    "valMacroF1": 0.7424,
-    "testAccuracy": 0.8406,
-    "testMacroPrecision": 0.8554,
-    "testMacroRecall": 0.8381,
-    "testMacroF1": 0.8388,
-    "testWeightedF1": 0.8388,
-    "avgInferenceLatencyMs": 0.1112,
+    "cvMacroF1Mean": 0.8142,
+    "cvMacroF1Std": 0.0469,
+    "valAccuracy": 0.7647,
+    "valMacroF1": 0.7607,
+    "testAccuracy": 0.8551,
+    "testMacroPrecision": 0.8642,
+    "testMacroRecall": 0.8563,
+    "testMacroF1": 0.8529,
+    "testWeightedF1": 0.8514,
+    "avgInferenceLatencyMs": 0.1441,
     "perIntent": {
       "batalkan_booking": {
-        "precision": 0.8,
-        "recall": 0.8,
-        "f1": 0.8,
+        "precision": 0.8333,
+        "recall": 1.0,
+        "f1": 0.9091,
         "support": 5
       },
       "booking": {
-        "precision": 0.6364,
+        "precision": 0.7,
         "recall": 1.0,
-        "f1": 0.7778,
+        "f1": 0.8235,
         "support": 7
       },
       "cek_ketersediaan": {
@@ -2027,8 +2027,8 @@
     },
     "confusionMatrix": [
       [
-        4,
-        1,
+        5,
+        0,
         0,
         0,
         0,
@@ -2175,67 +2175,61 @@
         "preprocessedText": "tarif weekend beda tidak hari biasa",
         "actual": "tanya_harga",
         "predicted": "cek_ketersediaan",
-        "confidence": 0.6334
+        "confidence": 0.6122
       },
       {
         "preprocessedText": "lusa jam __time__ malam bisa",
         "actual": "cek_ketersediaan",
         "predicted": "booking",
-        "confidence": 0.5902
+        "confidence": 0.6907
       },
       {
         "preprocessedText": "ganti hari sewa bisa tidak kakak",
         "actual": "ubah_jadwal",
         "predicted": "tanya_fasilitas",
-        "confidence": 0.4901
+        "confidence": 0.6296
       },
       {
         "preprocessedText": "lapang becek karena atap bocor",
         "actual": "komplain",
         "predicted": "tanya_fasilitas",
-        "confidence": 0.4569
+        "confidence": 0.5989
       },
       {
         "preprocessedText": "kamar mandi wc bersih semua tidak admin",
         "actual": "tanya_fasilitas",
         "predicted": "komplain",
-        "confidence": 0.7303
+        "confidence": 0.9297
       },
       {
         "preprocessedText": "pesan batal tanpa pemberitahuan",
         "actual": "komplain",
         "predicted": "batalkan_booking",
-        "confidence": 0.8461
+        "confidence": 0.955
       },
       {
         "preprocessedText": "jam main potong tanpa alas",
         "actual": "komplain",
         "predicted": "ubah_jadwal",
-        "confidence": 0.5705
+        "confidence": 0.7521
       },
       {
         "preprocessedText": "dekat kampus pusat kota",
         "actual": "tanya_lokasi_jam",
         "predicted": "lainnya",
-        "confidence": 0.7692
+        "confidence": 0.8827
       },
       {
         "preprocessedText": "slot jam __time__ besok sudah ada isi",
         "actual": "cek_ketersediaan",
         "predicted": "booking",
-        "confidence": 0.3478
+        "confidence": 0.3999
       },
       {
         "preprocessedText": "tata tertib lapang bagaimana admin",
         "actual": "tanya_fasilitas",
         "predicted": "booking",
-        "confidence": 0.7301
-      },
-      {
-        "preprocessedText": "hapus pesan jam __time__ malam",
-        "actual": "batalkan_booking",
-        "predicted": "booking",
-        "confidence": 0.2817
+        "confidence": 0.8118
       }
     ]
   },
@@ -2246,38 +2240,38 @@
     "perIntent": {
       "batalkan_booking": {
         "t_low": 0.25,
-        "t_high": 0.6,
+        "t_high": 0.52,
         "valSupport": 6,
-        "valCorrect": 5,
-        "minCorrectConf": 0.6278,
-        "p10CorrectConf": 0.6368,
-        "method": "validation_dist (n=5)"
+        "valCorrect": 6,
+        "minCorrectConf": 0.453,
+        "p10CorrectConf": 0.5184,
+        "method": "validation_dist (n=6)"
       },
       "booking": {
         "t_low": 0.25,
         "t_high": 0.45,
         "valSupport": 6,
         "valCorrect": 3,
-        "minCorrectConf": 0.3406,
-        "p10CorrectConf": 0.3894,
+        "minCorrectConf": 0.4936,
+        "p10CorrectConf": 0.5078,
         "method": "global_fallback (n_correct=3 < 4)"
       },
       "cek_ketersediaan": {
         "t_low": 0.25,
         "t_high": 0.45,
         "valSupport": 6,
-        "valCorrect": 4,
-        "minCorrectConf": 0.4572,
-        "p10CorrectConf": 0.4602,
-        "method": "validation_dist (n=4)"
+        "valCorrect": 3,
+        "minCorrectConf": 0.5025,
+        "p10CorrectConf": 0.5032,
+        "method": "global_fallback (n_correct=3 < 4)"
       },
       "komplain": {
         "t_low": 0.25,
-        "t_high": 0.49,
+        "t_high": 0.55,
         "valSupport": 6,
         "valCorrect": 5,
-        "minCorrectConf": 0.4616,
-        "p10CorrectConf": 0.4893,
+        "minCorrectConf": 0.5494,
+        "p10CorrectConf": 0.5535,
         "method": "validation_dist (n=5)"
       },
       "lainnya": {
@@ -2285,26 +2279,26 @@
         "t_high": 0.45,
         "valSupport": 6,
         "valCorrect": 6,
-        "minCorrectConf": 0.4726,
-        "p10CorrectConf": 0.5703,
+        "minCorrectConf": 0.5451,
+        "p10CorrectConf": 0.6671,
         "method": "fallback_class"
       },
       "sapaan": {
         "t_low": 0.25,
-        "t_high": 0.45,
+        "t_high": 0.54,
         "valSupport": 6,
         "valCorrect": 5,
-        "minCorrectConf": 0.551,
-        "p10CorrectConf": 0.5569,
+        "minCorrectConf": 0.664,
+        "p10CorrectConf": 0.6959,
         "method": "validation_dist (n=5)"
       },
       "status_pembayaran": {
         "t_low": 0.25,
-        "t_high": 0.57,
+        "t_high": 0.56,
         "valSupport": 6,
         "valCorrect": 6,
-        "minCorrectConf": 0.5674,
-        "p10CorrectConf": 0.5746,
+        "minCorrectConf": 0.5508,
+        "p10CorrectConf": 0.5576,
         "method": "validation_dist (n=6)"
       },
       "tanya_fasilitas": {
@@ -2312,98 +2306,98 @@
         "t_high": 0.6,
         "valSupport": 7,
         "valCorrect": 5,
-        "minCorrectConf": 0.6348,
-        "p10CorrectConf": 0.6398,
+        "minCorrectConf": 0.7255,
+        "p10CorrectConf": 0.7351,
         "method": "validation_dist (n=5)"
       },
       "tanya_harga": {
         "t_low": 0.25,
-        "t_high": 0.48,
+        "t_high": 0.56,
         "valSupport": 7,
         "valCorrect": 6,
-        "minCorrectConf": 0.4223,
-        "p10CorrectConf": 0.4835,
+        "minCorrectConf": 0.5085,
+        "p10CorrectConf": 0.558,
         "method": "validation_dist (n=6)"
       },
       "tanya_lokasi_jam": {
         "t_low": 0.25,
         "t_high": 0.45,
         "valSupport": 6,
-        "valCorrect": 2,
-        "minCorrectConf": 0.3843,
-        "p10CorrectConf": 0.4226,
-        "method": "global_fallback (n_correct=2 < 4)"
+        "valCorrect": 3,
+        "minCorrectConf": 0.4995,
+        "p10CorrectConf": 0.533,
+        "method": "global_fallback (n_correct=3 < 4)"
       },
       "ubah_jadwal": {
         "t_low": 0.25,
-        "t_high": 0.45,
+        "t_high": 0.6,
         "valSupport": 6,
         "valCorrect": 4,
-        "minCorrectConf": 0.5197,
-        "p10CorrectConf": 0.5554,
+        "minCorrectConf": 0.6505,
+        "p10CorrectConf": 0.6539,
         "method": "validation_dist (n=4)"
       }
     },
     "valInDomainCorrectConf": {
-      "count": 45,
-      "min": 0.3406,
-      "p10": 0.4638,
-      "median": 0.6504
+      "count": 46,
+      "min": 0.453,
+      "p10": 0.5071,
+      "median": 0.7466
     },
     "valInDomainWrongConf": {
-      "count": 17,
-      "max": 0.7928
+      "count": 16,
+      "max": 0.8262
     },
     "gridSearchCandidates": [
       {
         "t_low": 0.25,
         "t_high": 0.45,
-        "directAccuracy": 0.8571,
-        "directCoverage": 0.7903,
-        "clarificationCount": 10,
-        "falseFallbackInDomain": 3,
+        "directAccuracy": 0.8364,
+        "directCoverage": 0.8871,
+        "clarificationCount": 3,
+        "falseFallbackInDomain": 4,
         "oodCatchRate": 1.0,
-        "compositeScore": 0.7688
+        "compositeScore": 0.7788
       },
       {
         "t_low": 0.3,
         "t_high": 0.45,
-        "directAccuracy": 0.8571,
-        "directCoverage": 0.7903,
-        "clarificationCount": 9,
+        "directAccuracy": 0.8364,
+        "directCoverage": 0.8871,
+        "clarificationCount": 3,
         "falseFallbackInDomain": 4,
         "oodCatchRate": 1.0,
-        "compositeScore": 0.7639
-      },
-      {
-        "t_low": 0.25,
-        "t_high": 0.5,
-        "directAccuracy": 0.8864,
-        "directCoverage": 0.7097,
-        "clarificationCount": 15,
-        "falseFallbackInDomain": 3,
-        "oodCatchRate": 1.0,
-        "compositeScore": 0.7618
-      },
-      {
-        "t_low": 0.3,
-        "t_high": 0.5,
-        "directAccuracy": 0.8864,
-        "directCoverage": 0.7097,
-        "clarificationCount": 14,
-        "falseFallbackInDomain": 4,
-        "oodCatchRate": 1.0,
-        "compositeScore": 0.7569
+        "compositeScore": 0.7788
       },
       {
         "t_low": 0.35,
         "t_high": 0.45,
-        "directAccuracy": 0.8571,
-        "directCoverage": 0.7903,
-        "clarificationCount": 7,
-        "falseFallbackInDomain": 6,
+        "directAccuracy": 0.8364,
+        "directCoverage": 0.8871,
+        "clarificationCount": 3,
+        "falseFallbackInDomain": 4,
         "oodCatchRate": 1.0,
-        "compositeScore": 0.7543
+        "compositeScore": 0.7788
+      },
+      {
+        "t_low": 0.25,
+        "t_high": 0.5,
+        "directAccuracy": 0.8431,
+        "directCoverage": 0.8226,
+        "clarificationCount": 7,
+        "falseFallbackInDomain": 4,
+        "oodCatchRate": 1.0,
+        "compositeScore": 0.7657
+      },
+      {
+        "t_low": 0.3,
+        "t_high": 0.5,
+        "directAccuracy": 0.8431,
+        "directCoverage": 0.8226,
+        "clarificationCount": 7,
+        "falseFallbackInDomain": 4,
+        "oodCatchRate": 1.0,
+        "compositeScore": 0.7657
       }
     ],
     "rationale": "Dipilih global T_low=0.25 dan T_high=0.45 dari optimasi skor komposit pada validation set (N=68); ambang ketat tanpa jangkar domain T_strict_no_anchor=0.70. Ambang per intent diturunkan dari distribusi validation kelas terkait jika n_correct >= 4 (else global 0.25/0.45)."
@@ -2555,9 +2549,50 @@
   },
   "oodEvaluation": {
     "totalCases": 34,
-    "caughtDirectML": 34,
-    "catchRateDirectML": 1.0,
-    "leaks": []
+    "caughtDirectML": 30,
+    "catchRateDirectML": 0.8824,
+    "leaks": [
+      {
+        "text": "Jadwal penerbangan Lion Air ke Bali besok pagi masih tersedia kursi?",
+        "category": "penerbangan_jadwal",
+        "rawTopIntent": "cek_ketersediaan",
+        "rawTopConf": 0.7984,
+        "domainAnchor": false,
+        "finalIntent": "cek_ketersediaan",
+        "route": "action",
+        "caught": false
+      },
+      {
+        "text": "Pasar tanah abang hari minggu ini ramai pengunjung tidak ya?",
+        "category": "belanja_ramai",
+        "rawTopIntent": "cek_ketersediaan",
+        "rawTopConf": 0.7266,
+        "domainAnchor": false,
+        "finalIntent": "cek_ketersediaan",
+        "route": "action",
+        "caught": false
+      },
+      {
+        "text": "Apakah besok siang di daerah Bogor diprediksi hujan deras?",
+        "category": "cuaca",
+        "rawTopIntent": "cek_ketersediaan",
+        "rawTopConf": 0.7573,
+        "domainAnchor": false,
+        "finalIntent": "cek_ketersediaan",
+        "route": "action",
+        "caught": false
+      },
+      {
+        "text": "Berapa batas transfer harian rekening bank BCA tanpa ke cabang?",
+        "category": "perbankan",
+        "rawTopIntent": "tanya_harga",
+        "rawTopConf": 0.7383,
+        "domainAnchor": false,
+        "finalIntent": "tanya_harga",
+        "route": "faq",
+        "caught": false
+      }
+    ]
   },
   "paraphrasedProbes": {
     "total": 5,
@@ -2568,7 +2603,7 @@
         "text": "ongkos sewa pagi lbh hemat ga kak?",
         "expectedIntent": "tanya_harga",
         "predictedIntent": "tanya_harga",
-        "confidence": 0.7994,
+        "confidence": 0.8502,
         "route": "faq",
         "passed": true
       },
@@ -2576,7 +2611,7 @@
         "text": "bantu lock jadwal main rabu mlm jm 8 ya min",
         "expectedIntent": "booking",
         "predictedIntent": "booking",
-        "confidence": 0.7292,
+        "confidence": 0.8664,
         "route": "action",
         "passed": true
       },
@@ -2584,7 +2619,7 @@
         "text": "sy mw pndah slot main ke jam 9 malem min",
         "expectedIntent": "ubah_jadwal",
         "predictedIntent": "ubah_jadwal",
-        "confidence": 0.8723,
+        "confidence": 0.9709,
         "route": "action",
         "passed": true
       },
@@ -2592,7 +2627,7 @@
         "text": "gmn prosedur ngebatalin bokingan yg udah masuk?",
         "expectedIntent": "batalkan_booking",
         "predictedIntent": "batalkan_booking",
-        "confidence": 0.8593,
+        "confidence": 0.94,
         "route": "action",
         "passed": true
       },
@@ -2600,11 +2635,97 @@
         "text": "rumput lapangannya udah tipis banget sering bikin jatuh",
         "expectedIntent": "komplain",
         "predictedIntent": "komplain",
-        "confidence": 0.8791,
+        "confidence": 0.962,
         "route": "action",
         "passed": true
       }
     ]
+  },
+  "calibration": {
+    "method": "isotonic",
+    "ece": 0.1548,
+    "numBins": 10,
+    "totalSamples": 69,
+    "poorCalibrationThreshold": 0.15,
+    "isWellCalibrated": false,
+    "bins": [
+      {
+        "bin": "[0.0, 0.1)",
+        "count": 0,
+        "avgConfidence": null,
+        "empiricalAccuracy": null,
+        "absGap": null
+      },
+      {
+        "bin": "[0.1, 0.2)",
+        "count": 0,
+        "avgConfidence": null,
+        "empiricalAccuracy": null,
+        "absGap": null
+      },
+      {
+        "bin": "[0.2, 0.3)",
+        "count": 1,
+        "avgConfidence": 0.2852,
+        "empiricalAccuracy": 1.0,
+        "absGap": 0.7148
+      },
+      {
+        "bin": "[0.3, 0.4)",
+        "count": 2,
+        "avgConfidence": 0.375,
+        "empiricalAccuracy": 0.5,
+        "absGap": 0.125
+      },
+      {
+        "bin": "[0.4, 0.5)",
+        "count": 3,
+        "avgConfidence": 0.4601,
+        "empiricalAccuracy": 1.0,
+        "absGap": 0.5399
+      },
+      {
+        "bin": "[0.5, 0.6)",
+        "count": 12,
+        "avgConfidence": 0.5601,
+        "empiricalAccuracy": 0.9167,
+        "absGap": 0.3565
+      },
+      {
+        "bin": "[0.6, 0.7)",
+        "count": 8,
+        "avgConfidence": 0.6366,
+        "empiricalAccuracy": 0.625,
+        "absGap": 0.0116
+      },
+      {
+        "bin": "[0.7, 0.8)",
+        "count": 13,
+        "avgConfidence": 0.7435,
+        "empiricalAccuracy": 0.9231,
+        "absGap": 0.1796
+      },
+      {
+        "bin": "[0.8, 0.9)",
+        "count": 13,
+        "avgConfidence": 0.8629,
+        "empiricalAccuracy": 0.8462,
+        "absGap": 0.0167
+      },
+      {
+        "bin": "[0.9, 1.0]",
+        "count": 17,
+        "avgConfidence": 0.9515,
+        "empiricalAccuracy": 0.8824,
+        "absGap": 0.0691
+      }
+    ],
+    "interpretation": "Metode awal 'sigmoid' memiliki ECE=0.1921 (> 0.15); rekalibrasi 'isotonic' menurunkan ECE menjadi 0.1548 sekaligus menaikkan Macro-F1 test ke 0.8529.",
+    "isotonicComparison": {
+      "isotonicEce": 0.1548,
+      "isotonicTestMacroF1": 0.8529,
+      "promoted": true
+    }
   },
   "promotionGate": {
     "passed": true,
@@ -2613,10 +2734,10 @@
     "tahap1BaselineMacroF1": 0.8412,
     "minAllowedMacroF1": 0.8312,
     "newModelName": "LinearSVC + CalibratedClassifierCV",
-    "newMacroF1": 0.8388,
+    "newMacroF1": 0.8529,
     "oldChatAcc": 0.96,
     "newChatAcc": 1.0,
     "probesPassed": true,
-    "oodCatchRateDirectML": 1.0
+    "oodCatchRateDirectML": 0.8824
   }
 }

@@ -651,8 +651,8 @@ DOMAIN_ANCHOR_TOKENS = frozenset({
 
 
 def has_domain_evidence(preprocessed_text: str, entities: Dict[str, str] | None = None) -> bool:
-    """Mengembalikan True bila terdapat bukti domain Lasdo (anchor token atau entitas venue)."""
-    if entities and any(k in entities for k in ("bookingCode", "courtHint", "durationHint")):
+    """Mengembalikan True bila terdapat bukti domain Lasdo (anchor token atau bookingCode/courtHint)."""
+    if entities and any(k in entities for k in ("bookingCode", "courtHint")):
         return True
     if not preprocessed_text:
         return False

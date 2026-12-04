@@ -1,7 +1,7 @@
 {
   "modelType": "LinearSVC + CalibratedClassifierCV",
   "featureConfig": "FeatureUnion(word 1-2 + char_wb 3-5)",
-  "trainedAt": "2026-12-04T09:58:43.359180+00:00",
+  "trainedAt": "2026-12-04T10:25:17.545145+00:00",
   "numSamples": 706,
   "numBaseSamples": 455,
   "numAugmentedSamples": 186,
@@ -27,7 +27,7 @@
   "perIntentThresholds": {
     "batalkan_booking": {
       "t_low": 0.25,
-      "t_high": 0.6
+      "t_high": 0.52
     },
     "booking": {
       "t_low": 0.25,
@@ -39,7 +39,7 @@
     },
     "komplain": {
       "t_low": 0.25,
-      "t_high": 0.49
+      "t_high": 0.55
     },
     "lainnya": {
       "t_low": 0.25,
@@ -47,11 +47,11 @@
     },
     "sapaan": {
       "t_low": 0.25,
-      "t_high": 0.45
+      "t_high": 0.54
     },
     "status_pembayaran": {
       "t_low": 0.25,
-      "t_high": 0.57
+      "t_high": 0.56
     },
     "tanya_fasilitas": {
       "t_low": 0.25,
@@ -59,7 +59,7 @@
     },
     "tanya_harga": {
       "t_low": 0.25,
-      "t_high": 0.48
+      "t_high": 0.56
     },
     "tanya_lokasi_jam": {
       "t_low": 0.25,
@@ -67,15 +67,15 @@
     },
     "ubah_jadwal": {
       "t_low": 0.25,
-      "t_high": 0.45
+      "t_high": 0.6
     }
   },
   "testMetrics": {
-    "accuracy": 0.8406,
-    "macroPrecision": 0.8554,
-    "macroRecall": 0.8381,
-    "macroF1": 0.8388,
-    "weightedF1": 0.8388
+    "accuracy": 0.8551,
+    "macroPrecision": 0.8642,
+    "macroRecall": 0.8563,
+    "macroF1": 0.8529,
+    "weightedF1": 0.8514
   },
   "chatStyleMetrics": {
     "totalCases": 50,
