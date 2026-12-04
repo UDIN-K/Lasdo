@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronRight, Sun, Moon, Building2 } from 'lucide-react';
+import { ChevronRight, Sun, Moon, Building2, Clock } from 'lucide-react';
 
 export default function PackageStripSection() {
   const packages = [
@@ -46,6 +46,13 @@ export default function PackageStripSection() {
     <section className="bg-white py-4 sm:py-6">
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
         <div className="relative overflow-hidden rounded-2xl sm:rounded-[20px] bg-[#006115] px-4 py-5 sm:px-6 sm:py-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+            {/* Motif dekoratif samar di atas kanvas hijau */}
+            <div aria-hidden="true" className="pointer-events-none select-none absolute -top-10 -left-8 w-40 h-40 rounded-full border-[24px] border-white/5" />
+            <div aria-hidden="true" className="pointer-events-none select-none absolute -bottom-16 right-[14%] w-48 h-48 rounded-full border-[24px] border-white/5" />
+            <Sun aria-hidden="true" className="pointer-events-none select-none absolute top-3 right-2 w-20 h-20 text-white/10 rotate-12" />
+            <Moon aria-hidden="true" className="pointer-events-none select-none absolute bottom-2 right-[7%] w-16 h-16 text-white/10 -rotate-6" />
+            <Clock aria-hidden="true" className="pointer-events-none select-none absolute top-2 left-[34%] w-14 h-14 text-white/10 rotate-3" />
+            <Building2 aria-hidden="true" className="pointer-events-none select-none absolute -bottom-5 right-[24%] w-16 h-16 text-white/10 rotate-6" />
           <div className="lg:max-w-xs shrink-0 space-y-2 text-white">
             <h2 className="font-heading text-lg sm:text-xl font-extrabold tracking-tight leading-snug">
               Tarif Sewa Resmi Arena!
@@ -74,17 +81,17 @@ export default function PackageStripSection() {
                     {pkg.tag}
                   </span>
 
-                  <div className="flex-1 w-full rounded-[13px] bg-white px-3 py-2.5 flex items-center gap-2.5">
+                  <div className="flex-1 w-full rounded-[13px] bg-white px-3.5 py-3.5 flex items-center gap-3">
                     <span
-                      className={`w-9 h-9 rounded-lg ${pkg.iconColor} flex items-center justify-center shrink-0`}
+                      className={`w-10 h-10 rounded-xl ${pkg.iconColor} flex items-center justify-center shrink-0`}
                     >
-                      <Icon className="w-4 h-4" />
+                      <Icon className="w-5 h-5" />
                     </span>
                     <div className="min-w-0 flex-1">
-                      <div className="font-heading font-extrabold text-[13px] text-[#1a2029] truncate">
+                      <div className="font-heading font-extrabold text-sm text-[#1a2029] truncate">
                         {pkg.title}
                       </div>
-                      <div className="text-[11px] font-semibold text-slate-500 truncate tabular-nums">
+                      <div className="text-xs font-semibold text-slate-500 truncate tabular-nums">
                         {pkg.subtitle}
                       </div>
                     </div>
@@ -93,7 +100,7 @@ export default function PackageStripSection() {
                     </span>
                   </div>
 
-                  <div className="px-2.5 py-1 text-[10px] font-bold text-white/95 truncate">
+                  <div className="px-3 py-1.5 text-[10px] font-bold text-white/95 truncate">
                     Cocok untuk: {pkg.suitable}
                   </div>
                 </Link>
