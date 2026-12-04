@@ -869,7 +869,7 @@ function isExplicitlyOutOfContext(question) {
   return STRICT_OOD_KEYWORDS.some((kw) => q.includes(kw));
 }
 
-async function processChatbotMessage(message) {
+async function processChatbotMessageInner(message) {
   if (!message || typeof message !== 'string' || message.trim().length === 0) {
     const err = new Error('Pesan pertanyaan tidak boleh kosong.');
     err.statusCode = 400;
@@ -1483,6 +1483,15 @@ async function getIntentClassification(text) {
       fallbackReason: isTimeout ? 'INTENT_API_TIMEOUT' : 'INTENT_API_UNAVAILABLE',
     };
   }
+}
+
+
+async function processChatbotMessage(message) {
+  const result = await processChatbotMessageInner(message);
+  if (result && typeof result.reply === 'string') {
+    result.reply = stripMarkdown(result.reply);
+  }
+  return result;
 }
 
 module.exports = {
