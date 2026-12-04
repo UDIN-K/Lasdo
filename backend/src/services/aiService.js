@@ -1,6 +1,6 @@
 const { isWeekend, getHolidayInfo } = require('../utils/holidayHelper');
 const { OPERATIONAL_HOURS } = require('../config/constants');
-const db = require('../db/database');
+const { sdk, TABLES, listAll } = require('../db/tablesdb');
 
 const SYSTEM_PROMPT = `Anda adalah asisten virtual cerdas resmi untuk "Lasdo Family Futsal", dikelola oleh Christino Hirasdo Wiryawan (Proyek Capstone Asah 2026 - Tim A26-CS150).
 Tugas Anda:
@@ -198,7 +198,7 @@ function normalizeScorePercent(rawScore) {
  * Model Prediksi Keramaian (Crowd Prediction) — Local Fallback Engine
  * Jam operasional: 06:00 s/d 23:00 (tutup 24:00)
  */
-function predictCrowd(dateStr, optionalHour = null) {
+async function predictCrowd(dateStr, optionalHour = null) {
   if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
     const err = new Error('Parameter tanggal wajib berformat YYYY-MM-DD.');
     err.statusCode = 400;
@@ -219,14 +219,11 @@ function predictCrowd(dateStr, optionalHour = null) {
   const holiday = getHolidayInfo(dateStr);
   const weekend = isWeekend(dateStr);
 
-  // Ambil booking aktual yang sudah ada pada tanggal tersebut
-  const existingBookings = db
-    .prepare(
-      `SELECT start_hour, duration, end_hour 
-       FROM bookings 
-       WHERE date = ? AND booking_status != 'Dibatalkan'`
-    )
-    .all(dateStr);
+  // Ambil booking aktual yang sudah ada pada tanggal tersebut (Appwrite TablesDB)
+  const existingBookings = await listAll(TABLES.bookings, [
+    sdk.Query.equal('date', dateStr),
+    sdk.Query.notEqual('booking_status', 'Dibatalkan'),
+  ]);
 
   const hourlyPredictions = [];
 
@@ -409,7 +406,7 @@ function classifyIntent(text) {
  * Prediksi Keramaian via External ML REST API (CROWD_MODEL_API_URL) dengan fallback lokal aman.
  */
 async function getCrowdPrediction(dateStr, optionalHour = null) {
-  const fallback = predictCrowd(dateStr, optionalHour);
+  const fallback = await predictCrowd(dateStr, optionalHour);
   const rawUrl = (process.env.CROWD_MODEL_API_URL || '').trim().replace(/\/+$/, '');
 
   if (!rawUrl) {

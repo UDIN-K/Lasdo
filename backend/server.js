@@ -26,6 +26,7 @@ app.use(
 );
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+app.set('trust proxy', 1); // Appwrite Function proxy (X-Forwarded-*)
 
 // Request Logger (Development)
 app.use((req, res, next) => {
@@ -37,6 +38,11 @@ app.use((req, res, next) => {
 
 // API Routes
 app.use('/api', apiRoutes);
+
+// Health check (dipakai Appwrite Function domain + Uptime checks)
+app.get('/', (req, res) => {
+  res.json({ status: 'ok', service: 'lasdo-backend' });
+});
 
 // 404 Handler for undefined API routes
 app.use('/api', (req, res) => {
@@ -93,10 +99,13 @@ async function startServer() {
   });
 }
 
-if (isTest) {
-  mountStaticFrontend();
-  app.use(errorHandler);
-} else {
+// Setup langsung saat di-require (dipakai Appwrite Function adapter AND test)
+mountStaticFrontend();
+app.use(errorHandler);
+
+// Auto-start hanya jika dijalankan langsung (local dev / produksi),
+// bukan ketika di-import sebagai handler function (APPWRITE_FUNCTION_ID diset).
+if (require.main === module && !process.env.APPWRITE_FUNCTION_ID) {
   startServer().catch((err) => {
     console.error('Gagal menjalankan server:', err);
     process.exit(1);

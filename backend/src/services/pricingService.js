@@ -1,33 +1,57 @@
-const db = require('../db/database');
+const { tablesDB, sdk, DATABASE_ID, TABLES } = require('../db/tablesdb');
 const { DEFAULT_PRICING } = require('../config/constants');
 
-function getPricing() {
-  const row = db.prepare('SELECT * FROM pricing WHERE id = 1').get();
-  if (!row) {
-    return DEFAULT_PRICING;
+const PRICING_ROW_ID = 'current';
+
+let cachedPricing = null;
+
+async function getPricing() {
+  if (cachedPricing) return cachedPricing;
+
+  let row;
+  try {
+    row = await tablesDB.getRow(DATABASE_ID, TABLES.pricing, PRICING_ROW_ID);
+  } catch (err) {
+    if (err && err.code === 404) row = null;
+    else throw err;
   }
-  return {
+
+  if (!row) {
+    const created = await tablesDB.createRow(DATABASE_ID, TABLES.pricing, PRICING_ROW_ID, {
+      futsal_day: DEFAULT_PRICING.futsal_day,
+      futsal_night_weekend: DEFAULT_PRICING.futsal_night_weekend,
+      serbaguna: DEFAULT_PRICING.serbaguna,
+      updated_at: new Date().toISOString(),
+    });
+    row = created;
+  }
+
+  cachedPricing = {
     futsal_day: row.futsal_day,
     futsal_night_weekend: row.futsal_night_weekend,
     serbaguna: row.serbaguna,
     updated_at: row.updated_at,
   };
+  return cachedPricing;
 }
 
-function updatePricing({ futsal_day, futsal_night_weekend, serbaguna }) {
-  const now = new Date().toISOString();
-  db.prepare(`
-    UPDATE pricing 
-    SET futsal_day = ?, futsal_night_weekend = ?, serbaguna = ?, updated_at = ?
-    WHERE id = 1
-  `).run(
-    parseInt(futsal_day, 10),
-    parseInt(futsal_night_weekend, 10),
-    parseInt(serbaguna, 10),
-    now
-  );
+async function updatePricing({ futsal_day, futsal_night_weekend, serbaguna }) {
+  await getPricing(); // pastikan row pricing sudah ada
 
-  return getPricing();
+  const updated = await tablesDB.updateRow(DATABASE_ID, TABLES.pricing, PRICING_ROW_ID, {
+    futsal_day: parseInt(futsal_day, 10),
+    futsal_night_weekend: parseInt(futsal_night_weekend, 10),
+    serbaguna: parseInt(serbaguna, 10),
+    updated_at: new Date().toISOString(),
+  });
+
+  cachedPricing = {
+    futsal_day: updated.futsal_day,
+    futsal_night_weekend: updated.futsal_night_weekend,
+    serbaguna: updated.serbaguna,
+    updated_at: updated.updated_at,
+  };
+  return cachedPricing;
 }
 
 module.exports = {

@@ -9,7 +9,7 @@ async function handleRequestOtp(req, res, next) {
   try {
     const { email } = req.body;
 
-    const { code } = issueOtp(email);
+    const { code } = await issueOtp(email);
     const emailResult = await sendOtpEmail(email, code);
     const emailActuallySent = emailResult.status === 'sent_resend' || emailResult.status === 'sent_smtp';
 
@@ -32,10 +32,10 @@ async function handleRequestOtp(req, res, next) {
   }
 }
 
-function handleVerifyOtp(req, res, next) {
+async function handleVerifyOtp(req, res, next) {
   try {
     const { email, code } = req.body;
-    const customer = verifyOtp(email, code);
+    const customer = await verifyOtp(email, code);
 
     const token = jwt.sign(
       { sub: customer.id, email: customer.email, role: 'customer' },

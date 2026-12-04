@@ -44,9 +44,9 @@ async function handleClassifyIntent(req, res, next) {
   }
 }
 
-function handleGetAnalytics(req, res, next) {
+async function handleGetAnalytics(req, res, next) {
   try {
-    const summary = getAnalyticsSummary();
+    const summary = await getAnalyticsSummary();
     res.json({
       success: true,
       data: summary,

@@ -1,5 +1,5 @@
 const crypto = require('crypto');
-const db = require('../db/database');
+const { tablesDB, sdk, DATABASE_ID, TABLES, listAll } = require('../db/tablesdb');
 
 const OTP_TTL_MINUTES = 10;
 const OTP_MAX_ATTEMPTS = 5;
@@ -23,14 +23,22 @@ function hashOtp(email, code) {
 function nameFromEmail(email) {
   const prefix = String(email).split('@')[0] || 'Pelanggan';
   const cleaned = prefix.replace(/[._-]+/g, ' ').trim();
-  return cleaned
-    .split(' ')
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(' ') || 'Pelanggan';
+  return (
+    cleaned
+      .split(' ')
+      .filter(Boolean)
+      .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+      .join(' ') || 'Pelanggan'
+  );
 }
 
-function issueOtp(rawEmail) {
+function normalize(row) {
+  const out = { ...row, id: row.$id };
+  delete out.$id;
+  return out;
+}
+
+async function issueOtp(rawEmail) {
   const email = String(rawEmail || '').trim().toLowerCase();
   if (!isValidEmail(email)) {
     const err = new Error('Format email tidak valid.');
@@ -39,14 +47,15 @@ function issueOtp(rawEmail) {
   }
 
   // Rate limit: maksimal OTP_RESEND_LIMIT permintaan dalam window 15 menit
-  const recentCount = db
-    .prepare(
-      `SELECT COUNT(*) AS count FROM otp_codes
-       WHERE email = ? AND datetime(created_at) >= datetime('now', 'localtime', ?)`
-    )
-    .get(email, `-${OTP_RESEND_WINDOW_MINUTES} minutes`).count;
-
-  if (recentCount >= OTP_RESEND_LIMIT) {
+  const windowStart = new Date(
+    Date.now() - OTP_RESEND_WINDOW_MINUTES * 60 * 1000
+  ).toISOString();
+  const recent = await tablesDB.listRows(DATABASE_ID, TABLES.otpCodes, [
+    sdk.Query.equal('email', email),
+    sdk.Query.greaterThan('created_at', windowStart),
+    sdk.Query.limit(1),
+  ]);
+  if ((recent.total || 0) >= OTP_RESEND_LIMIT) {
     const err = new Error(
       `Terlalu banyak permintaan kode. Coba lagi dalam ${OTP_RESEND_WINDOW_MINUTES} menit.`
     );
@@ -57,16 +66,21 @@ function issueOtp(rawEmail) {
   // Kode 6 angka, crypto aman
   const code = String(crypto.randomInt(100000, 1000000));
   const expiresAt = new Date(Date.now() + OTP_TTL_MINUTES * 60 * 1000).toISOString();
+  const now = new Date().toISOString();
 
-  db.prepare(
-    `INSERT INTO otp_codes (email, code_hash, expires_at)
-     VALUES (?, ?, ?)`
-  ).run(email, hashOtp(email, code), expiresAt);
+  await tablesDB.createRow(DATABASE_ID, TABLES.otpCodes, sdk.ID.unique(), {
+    email,
+    code_hash: hashOtp(email, code),
+    expires_at: expiresAt,
+    attempts: 0,
+    consumed: 0,
+    created_at: now,
+  });
 
   return { email, code, expiresAt };
 }
 
-function verifyOtp(rawEmail, rawCode) {
+async function verifyOtp(rawEmail, rawCode) {
   const email = String(rawEmail || '').trim().toLowerCase();
   const code = String(rawCode || '').trim();
 
@@ -81,13 +95,13 @@ function verifyOtp(rawEmail, rawCode) {
     throw err;
   }
 
-  const otp = db
-    .prepare(
-      `SELECT * FROM otp_codes
-       WHERE email = ? AND consumed = 0
-       ORDER BY id DESC LIMIT 1`
-    )
-    .get(email);
+  // OTP terbaru yang belum dikonsumsi
+  const candidates = await listAll(TABLES.otpCodes, [
+    sdk.Query.equal('email', email),
+    sdk.Query.equal('consumed', 0),
+  ]);
+  candidates.sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+  const otp = candidates[0];
 
   if (!otp) {
     const err = new Error('Kode OTP tidak ditemukan. Silakan minta kode baru.');
@@ -111,30 +125,38 @@ function verifyOtp(rawEmail, rawCode) {
   const actual = Buffer.from(hashOtp(email, code), 'hex');
 
   if (expected.length !== actual.length || !crypto.timingSafeEqual(expected, actual)) {
-    db.prepare('UPDATE otp_codes SET attempts = attempts + 1 WHERE id = ?').run(otp.id);
+    await tablesDB.updateRow(DATABASE_ID, TABLES.otpCodes, otp.id, {
+      attempts: otp.attempts + 1,
+    });
     const err = new Error('Kode OTP salah.');
     err.statusCode = 400;
     throw err;
   }
 
-  db.prepare('UPDATE otp_codes SET consumed = 1 WHERE id = ?').run(otp.id);
+  await tablesDB.updateRow(DATABASE_ID, TABLES.otpCodes, otp.id, { consumed: 1 });
 
   // Buat/perbarui akun pelanggan (upsert)
   const now = new Date().toISOString();
-  const existing = db.prepare('SELECT * FROM customers WHERE email = ?').get(email);
-  if (existing) {
-    db.prepare('UPDATE customers SET last_login_at = ? WHERE email = ?').run(now, email);
-    return existing;
+  const existingRows = await tablesDB.listRows(DATABASE_ID, TABLES.customers, [
+    sdk.Query.equal('email', email),
+    sdk.Query.limit(1),
+  ]);
+  if (existingRows.rows && existingRows.rows.length > 0) {
+    const existing = existingRows.rows[0];
+    await tablesDB.updateRow(DATABASE_ID, TABLES.customers, existing.$id, {
+      last_login_at: now,
+    });
+    return normalize(existing);
   }
 
-  const info = db
-    .prepare(
-      `INSERT INTO customers (email, name, created_at, last_login_at)
-       VALUES (?, ?, ?, ?)`
-    )
-    .run(email, nameFromEmail(email), now, now);
-
-  return db.prepare('SELECT * FROM customers WHERE id = ?').get(info.lastInsertRowid);
+  const created = await tablesDB.createRow(DATABASE_ID, TABLES.customers, sdk.ID.unique(), {
+    email,
+    name: nameFromEmail(email),
+    phone: '',
+    created_at: now,
+    last_login_at: now,
+  });
+  return normalize(created);
 }
 
 module.exports = {

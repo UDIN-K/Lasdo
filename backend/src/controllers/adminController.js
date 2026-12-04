@@ -50,9 +50,9 @@ function handleAdminLogin(req, res, next) {
   }
 }
 
-function handleGetPricing(req, res, next) {
+async function handleGetPricing(req, res, next) {
   try {
-    const pricing = getPricing();
+    const pricing = await getPricing();
     res.json({
       success: true,
       data: pricing,
@@ -62,7 +62,7 @@ function handleGetPricing(req, res, next) {
   }
 }
 
-function handleUpdatePricing(req, res, next) {
+async function handleUpdatePricing(req, res, next) {
   try {
     const { futsal_day, futsal_night_weekend, serbaguna } = req.body;
 
@@ -73,7 +73,7 @@ function handleUpdatePricing(req, res, next) {
       });
     }
 
-    const updated = updatePricing({
+    const updated = await updatePricing({
       futsal_day,
       futsal_night_weekend,
       serbaguna,

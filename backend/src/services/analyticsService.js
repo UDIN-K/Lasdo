@@ -1,14 +1,15 @@
-const db = require('../db/database');
+const { listAll, TABLES } = require('../db/tablesdb');
 
 /**
  * Ringkasan Analisis Data untuk Pengelola UMKM Lasdo Family Futsal
  * Dilengkapi flag `isDemoData: true` agar UI menampilkan transparansi simulasi.
  */
-function getAnalyticsSummary() {
-  // Metrik aktual dari database SQLite
-  const totalBookings = db.prepare('SELECT COUNT(*) as c FROM bookings').get().c;
-  const futsalBookings = db.prepare("SELECT COUNT(*) as c FROM bookings WHERE service_type = 'futsal'").get().c;
-  const serbagunaBookings = db.prepare("SELECT COUNT(*) as c FROM bookings WHERE service_type = 'serbaguna'").get().c;
+async function getAnalyticsSummary() {
+  // Metrik aktual dari Appwrite TablesDB
+  const allBookings = await listAll(TABLES.bookings, []);
+  const totalBookings = allBookings.length;
+  const futsalBookings = allBookings.filter((b) => b.service_type === 'futsal').length;
+  const serbagunaBookings = allBookings.filter((b) => b.service_type === 'serbaguna').length;
 
   // Analisis hari sibuk (distribusi mingguan simulasi berbasis data science proyek)
   const weeklyDistribution = [

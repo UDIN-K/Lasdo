@@ -6,7 +6,7 @@ process.env.NODE_ENV = 'test';
 process.env.PORT = '5001';
 
 const app = require('../server');
-const db = require('../src/db/database');
+const { deleteTestBookings, purgeTestBookings } = require('./dbCleanup');
 const { getPricing, updatePricing } = require('../src/services/pricingService');
 const { createBooking, lookupBooking } = require('../src/services/bookingService');
 const { buildBookingConfirmationEmail } = require('../src/services/emailService');
@@ -25,7 +25,7 @@ async function runTests() {
 
   // Test 1: Pricing default check
   console.log('Test 1: Memeriksa master tarif awal...');
-  const pricing = getPricing();
+  const pricing = await getPricing();
   assert.strictEqual(typeof pricing.futsal_day, 'number');
   assert.strictEqual(typeof pricing.futsal_night_weekend, 'number');
   assert.strictEqual(typeof pricing.serbaguna, 'number');
@@ -34,7 +34,7 @@ async function runTests() {
   // Test 2: Jadwal slot jam operasional
   console.log('\nTest 2: Memeriksa ketersediaan jadwal harian (06:00 - 24:00)...');
   const todayStr = new Date().toISOString().split('T')[0];
-  const schedule = getDailySchedule(todayStr);
+  const schedule = await getDailySchedule(todayStr);
   assert.strictEqual(schedule.slots.length, 18, 'Jumlah slot harus 18 (jam 6 s/d 23)');
   assert.strictEqual(schedule.slots[0].hour, 6);
   assert.strictEqual(schedule.slots[17].hour, 23);
@@ -44,10 +44,10 @@ async function runTests() {
   console.log('\nTest 3: Uji pembuatan pesanan & penguncian harga...');
   const testDate = '2026-12-01'; // Selasa (hari kerja)
   // Bersihkan record uji coba sebelumnya jika ada
-  db.prepare("DELETE FROM bookings WHERE date = ? AND customer_name LIKE '%Fidel%'").run(testDate);
-  db.prepare("DELETE FROM bookings WHERE date = ? AND customer_name LIKE '%Bentrok%'").run(testDate);
+  await deleteTestBookings(testDate, ['Fidel', 'Bentrok']);
+  await deleteTestBookings(testDate, ['Fidel', 'Bentrok']);
 
-  const newBookingRes = createBooking({
+  const newBookingRes = await createBooking({
     customer_name: 'Fidel Khalid',
     phone_number: '081234567890',
     date: testDate,
@@ -71,7 +71,7 @@ async function runTests() {
   let clashCaught = false;
   try {
     // Mencoba booking di jam yang tumpang tindih: 15:00 - 17:00 (beririsan di jam 15)
-    createBooking({
+    await createBooking({
       customer_name: 'Calon Bentrok',
       phone_number: '085712345678',
       date: testDate,
@@ -92,13 +92,13 @@ async function runTests() {
   // Test 5: Uji Penguncian Harga (Price Locking Resilience)
   console.log('\nTest 5: Uji penguncian harga terhadap perubahan master tarif...');
   // Ubah tarif di masa depan
-  updatePricing({
+  await updatePricing({
     futsal_day: 130000,
     futsal_night_weekend: 180000,
     serbaguna: 350000,
   });
   // Ambil kembali booking yang dibuat sebelumnya
-  const lookupAfterPriceChange = lookupBooking(created.booking_code);
+  const lookupAfterPriceChange = await lookupBooking(created.booking_code);
   assert.strictEqual(
     lookupAfterPriceChange.total_price,
     originalTotalPrice,
@@ -106,7 +106,7 @@ async function runTests() {
   );
   console.log(`✓ Penguncian harga terbukti aman: Total tetap Rp ${lookupAfterPriceChange.total_price.toLocaleString('id-ID')}`);
   // Kembalikan tarif ke standar
-  updatePricing({
+  await updatePricing({
     futsal_day: 100000,
     futsal_night_weekend: 150000,
     serbaguna: 300000,
@@ -128,13 +128,13 @@ async function runTests() {
 
   // Test 7: Uji Prediksi Keramaian & Validasi Jam
   console.log('\nTest 7: Uji Prediksi Keramaian & Validasi Jam...');
-  const crowd = predictCrowd(testDate);
+  const crowd = await predictCrowd(testDate);
   assert.strictEqual(crowd.predictions.length, 18);
   console.log(`✓ Prediksi keramaian 18 jam valid. Model utama: ${crowd.modelComparison.randomForest.modelName}`);
 
   let hourValidationCaught = false;
   try {
-    predictCrowd(testDate, 24); // Jam 24 di luar operasional (06 - 23)
+    await predictCrowd(testDate, 24); // Jam 24 di luar operasional (06 - 23)
   } catch (err) {
     if (err.statusCode === 400) {
       hourValidationCaught = true;
@@ -145,7 +145,7 @@ async function runTests() {
 
   // Test 8: Uji Analitik & Flag Data Dummy
   console.log('\nTest 8: Uji Analisis Data & Transparansi Simulasi...');
-  const analytics = getAnalyticsSummary();
+  const analytics = await getAnalyticsSummary();
   assert.strictEqual(analytics.isDemoData, true, 'Flag isDemoData harus true');
   assert.ok(analytics.weeklyDistribution.length === 7);
   console.log(`✓ Analitik data valid (isDemoData: ${analytics.isDemoData}, ${analytics.businessInsights.length} temuan bisnis)`);
@@ -212,8 +212,8 @@ async function runTests() {
 
   // Test 10: Uji Email, Metode Pembayaran Transfer Bank & Template Email
   console.log('\nTest 10: Uji email pemesan, pilihan Transfer Bank & format email...');
-  db.prepare("DELETE FROM bookings WHERE date = '2026-12-06' AND customer_name = 'Sinta Dewi'").run();
-  const bankBookingRes = createBooking({
+  await purgeTestBookings('2026-12-06');
+  const bankBookingRes = await createBooking({
     customer_name: 'Sinta Dewi',
     phone_number: '081299887766',
     customer_email: 'sinta.dewi@example.com',
@@ -242,7 +242,7 @@ async function runTests() {
 
   let invalidEmailCaught = false;
   try {
-    createBooking({
+    await createBooking({
       customer_name: 'Email Salah',
       phone_number: '081299887755',
       customer_email: 'bukan-email',
@@ -259,7 +259,7 @@ async function runTests() {
 
   let invalidMethodCaught = false;
   try {
-    createBooking({
+    await createBooking({
       customer_name: 'Metode Salah',
       phone_number: '081299887744',
       customer_email: 'ok@example.com',
