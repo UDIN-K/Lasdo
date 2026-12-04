@@ -1,4 +1,6 @@
-const API_BASE = '/api';
+const API_BASE =
+  import.meta.env.VITE_API_URL?.replace(/\/+$/, '') ||
+  'https://api-lasdo.appwrite.network/api';
 
 function getAuthHeader() {
   const token = localStorage.getItem('lasdo_admin_token');
