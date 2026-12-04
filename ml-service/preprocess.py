@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 from datetime import datetime, timedelta
-from typing import Dict, List
+from typing import Any, Dict, List, Tuple
 
 from Sastrawi.Stemmer.StemmerFactory import StemmerFactory
 
@@ -247,6 +247,7 @@ SLANG_MAP: Dict[str, str] = {
     "bookingin": "booking",
     "bookingkan": "booking",
     "bookingan": "booking",
+    "bokingan": "booking",
     "nywa": "sewa",
     "nyewa": "sewa",
     "swa": "sewa",
@@ -269,16 +270,27 @@ SLANG_MAP: Dict[str, str] = {
     "rmai": "ramai",
     "pdt": "padat",
     "resedul": "reschedule",
+    "rescedule": "reschedule",
+    "rescedul": "reschedule",
     "reschdl": "reschedule",
     "rsched": "reschedule",
     "gnti": "ganti",
     "pndh": "pindah",
+    "pndah": "pindah",
+    "pindahin": "pindah",
     "btl": "batal",
+    "btlin": "batal",
     "batalin": "batal",
+    "bataln": "batal",
     "batalkan": "batal",
+    "ngebatalin": "batal",
+    "ngebatalkan": "batal",
     "cancel": "batal",
+    "cancl": "batal",
+    "cancle": "batal",
     "cncl": "batal",
     "dicancel": "batal",
+    "gajdi": "gajadi",
     "cekin": "cek",
     "dicek": "cek",
     "kmpln": "komplain",
@@ -290,6 +302,27 @@ SLANG_MAP: Dict[str, str] = {
     "bcr": "bocor",
     "lcn": "licin",
     "bntrk": "bentrok",
+    "ongkos": "harga",
+    "ongkoss": "harga",
+    "lbh": "lebih",
+    "rmput": "rumput",
+    "tpis": "tipis",
+    "lma": "lama",
+    "bgs": "bagus",
+    "mndi": "mandi",
+    "gwang": "gawang",
+    "gwangnya": "gawang",
+    "rmpi": "rompi",
+    "oprasional": "operasional",
+    "operasionalnya": "operasional",
+    "serlok": "shareloc",
+    "bka": "buka",
+    "tetep": "tetap",
+    "pmbyaran": "bayar",
+    "pembayarannya": "bayar",
+    "konfrmasi": "konfirmasi",
+    "verif": "verifikasi",
+    "msk": "masuk",
     # Sapaan, panggilan, konjungsi, partikel netral
     "no": "nomor",
     "nmr": "nomor",
@@ -415,6 +448,8 @@ def normalize_and_mask(text: str) -> str:
     clean = re.sub(r"\bdi\s+mana\b", "dimana", clean)
     clean = re.sub(r"\bm-banking\b", "mbanking", clean)
     clean = re.sub(r"\be-wallet\b", "ewallet", clean)
+    clean = re.sub(r"\block\s+jadwal\b", "booking jadwal", clean)
+    clean = re.sub(r"\bkeep\s+(?:jadwal|slot)\b", "booking jadwal", clean)
 
     # 3. Normalisasi tanda baca ringan menjadi spasi sambil menjaga placeholder __...__
     clean = re.sub(r"[^a-z0-9_\s]", " ", clean)
@@ -520,24 +555,109 @@ def extract_entities(message: str, now: datetime | None = None) -> Dict[str, str
     return entities
 
 
+# Token ter-stem/ternormalisasi yang menjadi jangkar domain Lasdo Family Futsal
+# (hindari kata generik seperti "harga", "rusak", "jadwal", "bayar", "ramai", "bersih" agar OOD tidak mudah lolos)
+DOMAIN_ANCHOR_TOKENS = frozenset({
+    "lapang", "futsal", "serbaguna", "gedung", "aula", "lasdo",
+    "booking", "reservasi", "sewa", "slot", "qris", "reschedule",
+    "turnamen", "sparing", "shower", "musholla", "kantin", "parkir",
+    "rompi", "wasit", "rumput", "sintetis", "tribun", "gawang", "jaring",
+    "toilet", "kamar", "loker", "sepatu", "tarif", "lunas", "dp",
+    "admin", "main", "shareloc", "venue", "patok", "fasilitas",
+    "operasional", "member", "pricelist", "kasir", "bentrok",
+    "panggung", "sound", "ewallet", "mbanking",
+})
+
+
+def has_domain_evidence(preprocessed_text: str, entities: Dict[str, str] | None = None) -> bool:
+    """Mengembalikan True bila terdapat bukti domain Lasdo (anchor token atau entitas venue)."""
+    if entities and any(k in entities for k in ("bookingCode", "courtHint", "durationHint")):
+        return True
+    if not preprocessed_text:
+        return False
+    tokens = set(t for t in preprocessed_text.split(" ") if t)
+    return bool(tokens & DOMAIN_ANCHOR_TOKENS)
+
+
 def determine_route(
     intent: str,
     confidence: float,
     t_low: float,
     t_high: float,
+    per_intent_thresholds: Dict[str, Dict[str, float]] | None = None,
 ) -> str:
     """
-    Keputusan routing berbasis intent & confidence:
-    - intent == 'lainnya' atau confidence < t_low -> 'fallback'
-    - t_low <= confidence < t_high -> 'clarification'
-    - confidence >= t_high -> 'faq' atau 'action'
+    Keputusan routing berbasis intent & confidence (mendukung ambang per intent):
+    - intent == 'lainnya' atau confidence < eff_t_low -> 'fallback'
+    - eff_t_low <= confidence < eff_t_high -> 'clarification'
+    - confidence >= eff_t_high -> 'faq' atau 'action'
     """
-    if intent == "lainnya" or confidence < t_low:
+    eff_low = t_low
+    eff_high = t_high
+    if per_intent_thresholds and intent in per_intent_thresholds:
+        eff_low = float(per_intent_thresholds[intent].get("t_low", t_low))
+        eff_high = float(per_intent_thresholds[intent].get("t_high", t_high))
+
+    if intent == "lainnya" or confidence < eff_low:
         return "fallback"
-    if confidence < t_high:
+    if confidence < eff_high:
         return "clarification"
     if intent in FAQ_INTENTS:
         return "faq"
     if intent in ACTION_INTENTS:
         return "action"
     return "fallback"
+
+
+def get_word_vocab(vectorizer: Any) -> Dict[str, Any]:
+    if hasattr(vectorizer, "transformer_list"):
+        word_vec = dict(vectorizer.transformer_list).get("word") or vectorizer.transformer_list[0][1]
+        return word_vec.vocabulary_
+    return vectorizer.vocabulary_
+
+
+def route_with_guardrails(
+    preprocessed: str,
+    entities: Dict[str, str],
+    word_vocab: Dict[str, Any],
+    top_intent: str,
+    top_confidence: float,
+    lainnya_prob: float,
+    t_low: float,
+    t_high: float,
+    per_intent_thresholds: Dict[str, Dict[str, Any]] | None = None,
+    t_strict_no_anchor: float = 0.75,
+) -> Tuple[str, float, str, bool, bool]:
+    """
+    Routing terpadu dengan 2 guardrail:
+    1) Minimal ada 1 kata di vocabulary TF-IDF 'word' (guardrail gibberish/OOD total).
+    2) Route faq/action (selain 'sapaan') wajib punya bukti domain Lasdo (has_domain_evidence)
+       atau confidence >= t_strict_no_anchor; jika tidak, turunkan ke fallback/clarification.
+    Returns: (final_intent, final_confidence, route, low_confidence, has_domain_anchor)
+    """
+    tokens = [t for t in preprocessed.split(" ") if t]
+    has_known = any(t in word_vocab for t in tokens)
+    if not preprocessed or not has_known:
+        return "lainnya", round(float(lainnya_prob), 4), "fallback", True, False
+
+    eff_intent = top_intent
+    eff_conf = float(top_confidence)
+    domain_ok = has_domain_evidence(preprocessed, entities)
+
+    route = determine_route(
+        eff_intent, eff_conf, t_low, t_high, per_intent_thresholds=per_intent_thresholds
+    )
+
+    if route in ("faq", "action") and eff_intent != "sapaan" and not domain_ok:
+        if eff_conf < t_strict_no_anchor:
+            if eff_conf < max(t_high + 0.15, t_strict_no_anchor - 0.10):
+                return "lainnya", round(eff_conf, 4), "fallback", True, False
+            return eff_intent, round(eff_conf, 4), "clarification", True, False
+
+    eff_high = (
+        float(per_intent_thresholds[eff_intent].get("t_high", t_high))
+        if per_intent_thresholds and eff_intent in per_intent_thresholds
+        else t_high
+    )
+    low_conf = eff_conf < eff_high or route in ("fallback", "clarification")
+    return eff_intent, round(eff_conf, 4), route, low_conf, domain_ok

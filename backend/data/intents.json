@@ -1,7 +1,7 @@
 {
   "metadata": {
     "name": "Lasdo Family Futsal - Intent Classification Dataset",
-    "version": "2.1.0",
+    "version": "2.2.0",
     "language": "id",
     "source": "synthetic_team_curated",
     "isSyntheticData": true,
@@ -37,7 +37,8 @@
         "repeated/swapped typing errors (bayar->bayarr, rusak->ruskk, kotor->kotorr, kosong->ksong, pesan->psn)",
         "colloquial particle framing (ga/gak/nih/sih/ya)"
       ]
-    }
+    },
+    "hardNegativeAndBoundaryNote": "hardNegativeOOD (45 sampel non-Lasdo pada 'lainnya') dan chatBoundaryTrain (20 sampel batas gaya chat) merupakan data sintetis tambahan yang hanya disuntikkan ke split train (dipisahkan dari val/test baku dan bebas tumpang tindih dengan seluruh set uji independen: ood_test.json, chat_style_test.json, dan probe)."
   },
   "intents": [
     {
@@ -207,10 +208,6 @@
           "parentRaw": "pricelist lapangan dong"
         },
         {
-          "text": "brp ongkoss main futsal malem minggu",
-          "parentRaw": "brp ongkos main futsal malem minggu"
-        },
-        {
           "text": "brp ongks main futsal malem minggu min",
           "parentRaw": "brp ongkos main futsal malem minggu"
         },
@@ -225,7 +222,17 @@
         {
           "text": "mohon info tarif sywa lpangan",
           "parentRaw": "mohon info tarif sewa lapangan"
+        },
+        {
+          "text": "mohon info tarif nywa lapangn min",
+          "parentRaw": "mohon info tarif sewa lapangan"
         }
+      ],
+      "chatBoundaryTrain": [
+        "ongkos main futsal pagi lebih murah atau sama dengan malam?",
+        "biaya sewa sesi pagi hari apakah lebih terjangkau kak?",
+        "tarif main di jam pagi dapat potongan harga lebih hemat gak?",
+        "main futsal pagi hari ongkos sewanya lebih miring kan min?"
       ]
     },
     {
@@ -282,16 +289,8 @@
       ],
       "augmentedExamples": [
         {
-          "text": "ada kmr mndi dan shower?",
-          "parentRaw": "ada kamar mandi dan shower?"
-        },
-        {
           "text": "rompi dapat gratis atau sywa?",
           "parentRaw": "rompi dapat gratis atau sewa?"
-        },
-        {
-          "text": "lapangannya rmput sintetis atau vinyl?",
-          "parentRaw": "lapangannya rumput sintetis atau vinyl?"
         },
         {
           "text": "aturan sywa lpangan apa saja?",
@@ -330,16 +329,8 @@
           "parentRaw": "toilet di sana bersih gak kak?"
         },
         {
-          "text": "kmr mndi dan wc brsih semua gak min",
-          "parentRaw": "kamar mandi dan wc bersih semua gak min"
-        },
-        {
           "text": "kmr mndi dan wc bersh semua gak min",
           "parentRaw": "kamar mandi dan wc bersih semua gak min"
-        },
-        {
-          "text": "rmput lpangan masih bagus dan empuk gak?",
-          "parentRaw": "rumput lapangan masih bagus dan empuk gak?"
         },
         {
           "text": "rmput lapangn masih bagus dan empuk gak?",
@@ -359,6 +350,10 @@
         },
         {
           "text": "mshola di area futsal brsih dan nyaman gak",
+          "parentRaw": "mushola di area futsal bersih dan nyaman gak"
+        },
+        {
+          "text": "mshola di area futsal bersh dan nyaman gak min",
           "parentRaw": "mushola di area futsal bersih dan nyaman gak"
         }
       ]
@@ -414,56 +409,16 @@
           "parentRaw": "minta share lokasi dong"
         },
         {
-          "text": "jam bka lasdo jam brpa?",
-          "parentRaw": "jam buka lasdo jam berapa?"
-        },
-        {
-          "text": "bka dari jam brpa sampai jam brpa",
-          "parentRaw": "buka dari jam berapa sampai jam berapa"
-        },
-        {
           "text": "bka dari jam brapa sampai jam brapa min",
           "parentRaw": "buka dari jam berapa sampai jam berapa"
-        },
-        {
-          "text": "hari minggu bka nggak?",
-          "parentRaw": "hari minggu buka nggak?"
-        },
-        {
-          "text": "tanggal merah tetap bka?",
-          "parentRaw": "tanggal merah tetap buka?"
-        },
-        {
-          "text": "bka setiap hari?",
-          "parentRaw": "buka setiap hari?"
-        },
-        {
-          "text": "jam 6 pagi sudah bka?",
-          "parentRaw": "jam 6 pagi sudah buka?"
         },
         {
           "text": "paling mlm main sampai jam brapa min",
           "parentRaw": "paling malam main sampai jam berapa"
         },
         {
-          "text": "jam 12 malem masih bka?",
-          "parentRaw": "jam 12 malam masih buka?"
-        },
-        {
-          "text": "bka 24 jam nggak?",
-          "parentRaw": "buka 24 jam nggak?"
-        },
-        {
-          "text": "lebaran bka nggak min?",
-          "parentRaw": "lebaran buka nggak min?"
-        },
-        {
           "text": "jam brapa lapangn mulai bisa dipakai?",
           "parentRaw": "jam berapa lapangan mulai bisa dipakai?"
-        },
-        {
-          "text": "apakah bka saat hari libur nasional?",
-          "parentRaw": "apakah buka saat hari libur nasional?"
         },
         {
           "text": "almt lengkap lasdo family futsal min",
@@ -474,16 +429,8 @@
           "parentRaw": "jam tutup hari sabtu?"
         },
         {
-          "text": "jam operasional bka tutupnya dari jam brpa sampai jam brpa",
-          "parentRaw": "jam operasional buka tutupnya dari jam berapa sampai jam berapa"
-        },
-        {
           "text": "jam operasional bka tutupnya dari jam brapa sampai jam brapa min",
           "parentRaw": "jam operasional buka tutupnya dari jam berapa sampai jam berapa"
-        },
-        {
-          "text": "hari libur nasional atau minggu tetap bka gak",
-          "parentRaw": "hari libur nasional atau minggu tetap buka gak"
         },
         {
           "text": "hari libur nasional atau minggu tetap bka gak min",
@@ -752,6 +699,12 @@
           "text": "boking lapangn 3 jam bsok siang min",
           "parentRaw": "boking lapangan 3 jam besok siang"
         }
+      ],
+      "chatBoundaryTrain": [
+        "tolong lock jadwal main futsal hari rabu malam jam 8 ya admin",
+        "min bantu keep slot lapangan untuk jumat sore jam 5 dong",
+        "kunciin jadwal lapangan A buat sabtu malam jam 9 ya kak",
+        "lock jadwal sewa 2 jam buat kamis malam jam 7 min"
       ]
     },
     {
@@ -804,16 +757,8 @@
           "parentRaw": "mau ubah jadwal booking saya"
         },
         {
-          "text": "bisa rescedul jam main?",
-          "parentRaw": "bisa reschedule jam main?"
-        },
-        {
           "text": "undur jadwl ke hari minggu min",
           "parentRaw": "undur jadwal ke hari minggu"
-        },
-        {
-          "text": "kode LFF-2612-004 mau pndah jam",
-          "parentRaw": "kode LFF-2612-004 mau pindah jam"
         },
         {
           "text": "kode LFF-2612-004 mau pndh jam min",
@@ -822,10 +767,6 @@
         {
           "text": "jadwl saya mau dimajukan 1 jam min",
           "parentRaw": "jadwal saya mau dimajukan 1 jam"
-        },
-        {
-          "text": "syarat rescedul gimana?",
-          "parentRaw": "syarat reschedule gimana?"
         },
         {
           "text": "ganti hari sywa bisa nggak kak",
@@ -840,10 +781,6 @@
           "parentRaw": "geser jadwal main ke besok malam"
         },
         {
-          "text": "boleh pndah tanggal bokng?",
-          "parentRaw": "boleh pindah tanggal booking?"
-        },
-        {
           "text": "boleh pndh tanggal bokingg?",
           "parentRaw": "boleh pindah tanggal booking?"
         },
@@ -854,10 +791,6 @@
         {
           "text": "revisi waktu nywa dong min",
           "parentRaw": "revisi waktu sewa dong"
-        },
-        {
-          "text": "batas waktu rescedul kapan?",
-          "parentRaw": "batas waktu reschedule kapan?"
         },
         {
           "text": "tolong ganti jadwl LFF-2611-007 ke sabtu min",
@@ -876,9 +809,35 @@
           "parentRaw": "mau tambah jam main di booking yang sudah ada"
         },
         {
-          "text": "rescedul bisa lewat chat ini?",
-          "parentRaw": "reschedule bisa lewat chat ini?"
+          "text": "pindahkan bokingg saya ke jam 20.00 min",
+          "parentRaw": "pindahkan booking saya ke jam 20.00"
+        },
+        {
+          "text": "mau ubah jam bokingg atas nama dimas min",
+          "parentRaw": "mau ubah jam booking atas nama dimas"
+        },
+        {
+          "text": "saya ingin mengubah jadwl pemesanan min",
+          "parentRaw": "saya ingin mengubah jadwal pemesanan"
+        },
+        {
+          "text": "bokingg minggu depan mau saya majukan min",
+          "parentRaw": "booking minggu depan mau saya majukan"
+        },
+        {
+          "text": "tolong gesr jam mainnya jadi lebih malem",
+          "parentRaw": "tolong geser jam mainnya jadi lebih malam"
+        },
+        {
+          "text": "tolong gsr jam mainnya jadi lebih mlm min",
+          "parentRaw": "tolong geser jam mainnya jadi lebih malam"
         }
+      ],
+      "chatBoundaryTrain": [
+        "saya minta pindah slot main ke jam 9 malam aja ya min",
+        "boleh geser jadwal pesanan kami ke jam 11 siang besok kak?",
+        "mau pindah jam bookingan ke sesi malam jam 8 aja dong",
+        "tolong pindahin slot reservasi saya ke hari senin sore min"
       ]
     },
     {
@@ -931,28 +890,12 @@
           "parentRaw": "mau batalin booking"
         },
         {
-          "text": "cara cancl pesanan gimana?",
-          "parentRaw": "cara cancel pesanan gimana?"
-        },
-        {
-          "text": "cara cancle pesanan gimana?",
-          "parentRaw": "cara cancel pesanan gimana?"
-        },
-        {
           "text": "tolong btlkan LFF-2611-005",
           "parentRaw": "tolong batalkan LFF-2611-005"
         },
         {
           "text": "tolong btlin LFF-2611-005 min",
           "parentRaw": "tolong batalkan LFF-2611-005"
-        },
-        {
-          "text": "tim saya nggak jadi main, cancl ya",
-          "parentRaw": "tim saya nggak jadi main, cancel ya"
-        },
-        {
-          "text": "tim saya nggak jadi main, cancle ya",
-          "parentRaw": "tim saya nggak jadi main, cancel ya"
         },
         {
           "text": "kalau batall uangnya kembali?",
@@ -965,10 +908,6 @@
         {
           "text": "batall nywa gedung serbaguna min",
           "parentRaw": "batal sewa gedung serbaguna"
-        },
-        {
-          "text": "cancl jdwl nanti malem",
-          "parentRaw": "cancel jadwal nanti malam"
         },
         {
           "text": "cancle jadwl nanti mlm min",
@@ -991,10 +930,6 @@
           "parentRaw": "batalkan reservasi atas nama sinta"
         },
         {
-          "text": "mau cancl karena hujan deras",
-          "parentRaw": "mau cancel karena hujan deras"
-        },
-        {
           "text": "mau cancle karena hujan deras min",
           "parentRaw": "mau cancel karena hujan deras"
         },
@@ -1005,7 +940,37 @@
         {
           "text": "batalin aja pesanan yang bsok min",
           "parentRaw": "batalin aja pesanan yang besok"
+        },
+        {
+          "text": "tolong cancle bokingg nomor 085600112233 min",
+          "parentRaw": "tolong cancel booking nomor 085600112233"
+        },
+        {
+          "text": "nggak jadi sywa, mohon dibatalkan",
+          "parentRaw": "nggak jadi sewa, mohon dibatalkan"
+        },
+        {
+          "text": "nggak jadi nywa, mohon dibatalkan min",
+          "parentRaw": "nggak jadi sewa, mohon dibatalkan"
+        },
+        {
+          "text": "mau membatalkan sywa aula",
+          "parentRaw": "mau membatalkan sewa aula"
+        },
+        {
+          "text": "mau membatalkan nywa aula min",
+          "parentRaw": "mau membatalkan sewa aula"
+        },
+        {
+          "text": "batall main soalnya ada yang sakit min",
+          "parentRaw": "batal main soalnya ada yang sakit"
         }
+      ],
+      "chatBoundaryTrain": [
+        "bagaimana cara membatalkan booking yang sudah masuk sistem ya min?",
+        "prosedur ngebatalin pesanan lapangan yang udah terlanjur masuk gimana?",
+        "kalau mau ngebatalkan bookingan yang sudah terdata caranya gimana kak?",
+        "tim kami batal main karena hujan, cara batalin pesanannya gimana?"
       ]
     },
     {
@@ -1203,16 +1168,8 @@
           "parentRaw": "kecewa, jadwal saya bentrok dengan tim lain"
         },
         {
-          "text": "admin lma banget balas chat",
-          "parentRaw": "admin lama banget balas chat"
-        },
-        {
           "text": "admin lma banget balas chat min",
           "parentRaw": "admin lama banget balas chat"
-        },
-        {
-          "text": "rmput sintetis di pojok sudah sobek",
-          "parentRaw": "rumput sintetis di pojok sudah sobek"
         },
         {
           "text": "rmput sintetis di pojok sudah sobek min",
@@ -1243,10 +1200,6 @@
           "parentRaw": "sudah bayar tapi lapangan dipakai orang lain"
         },
         {
-          "text": "airnya mati waktu mau mndi",
-          "parentRaw": "airnya mati waktu mau mandi"
-        },
-        {
           "text": "airnya mati waktu mau mndi min",
           "parentRaw": "airnya mati waktu mau mandi"
         },
@@ -1265,7 +1218,25 @@
         {
           "text": "kcwa banget sama pelayanan hari ini min",
           "parentRaw": "kecewa banget sama pelayanan hari ini"
+        },
+        {
+          "text": "lapangn becek karena atap bocor min",
+          "parentRaw": "lapangan becek karena atap bocor"
+        },
+        {
+          "text": "petugas datang terlambat bka lapangn min",
+          "parentRaw": "petugas datang terlambat buka lapangan"
+        },
+        {
+          "text": "toiletnya ktr banget dan bau gak keurus tadi mlm min",
+          "parentRaw": "toiletnya kotor banget dan bau gak keurus tadi malam"
         }
+      ],
+      "chatBoundaryTrain": [
+        "rumput sintetis lapangan A udah tipis dan botak bikin pemain sering jatuh",
+        "karpet rumput lapangannya tipis banget jadinya licin dan rawan cedera min",
+        "kondisi rumput di lapangan sebelah sudah menipis bikin gampang kepeleset",
+        "lapangan butuh perbaikan karena rumputnya sudah tipis dan sering bikin jatuh"
       ]
     },
     {
@@ -1334,7 +1305,118 @@
         {
           "text": "jadwl kereta ke bandung min",
           "parentRaw": "jadwal kereta ke bandung"
+        },
+        {
+          "text": "hargaa daging sapi dan cabai di pasar lagi mahal banget min",
+          "parentRaw": "Harga daging sapi dan cabai di pasar lagi mahal banget"
+        },
+        {
+          "text": "Bengkel mobil yang bka hari minggu untuk perbaikan radiator rsk min",
+          "parentRaw": "Bengkel mobil yang buka hari minggu untuk perbaikan radiator rusak"
+        },
+        {
+          "text": "jadwl keberangkatan pesawat Garuda ke Surabaya bsok pagi min",
+          "parentRaw": "Jadwal keberangkatan pesawat Garuda ke Surabaya besok pagi"
+        },
+        {
+          "text": "jadwl praktek dokter spesialis anak di rumah sakit hari sabtu min",
+          "parentRaw": "Jadwal praktek dokter spesialis anak di rumah sakit hari sabtu"
+        },
+        {
+          "text": "Cara bayarr pajak kendaraan STNK tahunan lewat aplikasi online min",
+          "parentRaw": "Cara bayar pajak kendaraan STNK tahunan lewat aplikasi online"
+        },
+        {
+          "text": "bayarr tagihan BPJS kesehatan bulanan lewat Indomaret bisa gak?",
+          "parentRaw": "Bayar tagihan BPJS kesehatan bulanan lewat Indomaret bisa gak?"
+        },
+        {
+          "text": "Cara bayarr cicilan Shopee Paylater sebelum jatuh tempo gimana?",
+          "parentRaw": "Cara bayar cicilan Shopee Paylater sebelum jatuh tempo gimana?"
+        },
+        {
+          "text": "Wisata pantai di Garut yang bersh dan tidak terlalu ramai apa ya?",
+          "parentRaw": "Wisata pantai di Garut yang bersih dan tidak terlalu ramai apa ya?"
+        },
+        {
+          "text": "Hotel murah dekat stasiun yang kamarnya bersh dan ada wifi min",
+          "parentRaw": "Hotel murah dekat stasiun yang kamarnya bersih dan ada wifi"
+        },
+        {
+          "text": "rmput taman halaman rumah biar tumbuh hijau dan bersh diapain?",
+          "parentRaw": "Rumput taman halaman rumah biar tumbuh hijau dan bersih diapain?"
+        },
+        {
+          "text": "Cara membatalkan pesanan makanan di aplikasi GrabFood yang salah almt min",
+          "parentRaw": "Cara membatalkan pesanan makanan di aplikasi GrabFood yang salah alamat"
+        },
+        {
+          "text": "Toko buku Gramedia bka ttp dari jam brpa sampai jam brpa?",
+          "parentRaw": "Toko buku Gramedia buka tutup dari jam berapa sampai jam berapa?"
+        },
+        {
+          "text": "Cara mengajukan komplain barang rsk ke penjual Tokopedia min",
+          "parentRaw": "Cara mengajukan komplain barang rusak ke penjual Tokopedia"
+        },
+        {
+          "text": "lapangn kerja bidang teknik sipil dan arsitektur di BUMN min",
+          "parentRaw": "Lapangan kerja bidang teknik sipil dan arsitektur di BUMN"
+        },
+        {
+          "text": "Cara ubah jadwl keberangkatan tiket bus Traveloka tanpa denda min",
+          "parentRaw": "Cara ubah jadwal keberangkatan tiket bus Traveloka tanpa denda"
+        },
+        {
+          "text": "Tarif ongks kirim kargo JTR per kilo ke luar pulau brapa?",
+          "parentRaw": "Tarif ongkos kirim kargo JTR per kilo ke luar pulau berapa?"
         }
+      ],
+      "hardNegativeOOD": [
+        "Berapa harga bitcoin sekarang dalam rupiah?",
+        "Harga koin kripto solana hari ini turun atau naik?",
+        "Harga hp Xiaomi Redmi Note terbaru berapa ya?",
+        "Berapa harga laptop Asus bekas yang masih bagus?",
+        "Harga emas batangan per gram hari ini berapa?",
+        "Harga daging sapi dan cabai di pasar lagi mahal banget",
+        "Bagaimana cara membetulkan televisi LCD yang layarnya rusak?",
+        "Printer kantor saya rusak macet kertasnya terus gimana benerinnya?",
+        "Dispenser air panas di rumah rusak tidak mau nyala lampunya",
+        "Charger hp saya rusak putus kabelnya, bagusnya beli merek apa?",
+        "AC kamar tidur tidak dingin dan bocor air, tukang servis di mana?",
+        "Servis motor Honda Vario ganti kampas rem biayanya berapa?",
+        "Bengkel mobil yang buka hari minggu untuk perbaikan radiator rusak",
+        "Jadwal pertandingan liga champions di SCTV malam ini jam berapa?",
+        "Kapan jadwal siaran langsung bola timnas U23 di televisi?",
+        "Jadwal kereta api Argo Parahyangan dari Bandung ke Gambir jam berapa?",
+        "Jadwal keberangkatan pesawat Garuda ke Surabaya besok pagi",
+        "Jadwal praktek dokter spesialis anak di rumah sakit hari sabtu",
+        "Cara bayar pajak kendaraan STNK tahunan lewat aplikasi online",
+        "Bayar tagihan BPJS kesehatan bulanan lewat Indomaret bisa gak?",
+        "Cara bayar cicilan Shopee Paylater sebelum jatuh tempo gimana?",
+        "Wisata pantai di Garut yang bersih dan tidak terlalu ramai apa ya?",
+        "Mall di Jakarta Selatan yang ramai tiap akhir pekan apa saja?",
+        "Pasar malam minggu di alun alun biasanya ramai mulai jam berapa?",
+        "Hotel kapsul untuk liburan yang kamarnya bersih dan sarapannya enak",
+        "Cara membersihkan noda minyak membandel di kompor gas dapur",
+        "Rumput taman halaman rumah biar tumbuh hijau dan bersih diapain?",
+        "Bagaimana cara membatalkan langganan Spotify premium bulanan?",
+        "Cara membatalkan pesanan makanan di aplikasi GrabFood yang salah alamat",
+        "Apakah apotek terdekat di jalan raya masih buka sampai malam?",
+        "Bank BRI terdekat di kecamatan ini hari sabtu buka tidak?",
+        "Toko buku Gramedia buka tutup dari jam berapa sampai jam berapa?",
+        "Cara mengajukan komplain barang rusak ke penjual Tokopedia",
+        "Resep membuat bakso urat kuah kaldu sapi yang gurih",
+        "Cara masak rendang daging sapi padang empuk dan meresap",
+        "Prakiraan cuaca wilayah Bandung sore ini bakal turun hujan gak?",
+        "Obat sakit gigi berlubang yang ampuh di apotek apa ya?",
+        "Gejala demam berdarah pada anak dan penanganannya di rumah",
+        "Lapangan kerja bidang teknik sipil dan arsitektur di BUMN",
+        "Lowongan kerja part time mahasiswa yang fleksibel jadwalnya",
+        "Cara ubah jadwal keberangkatan tiket bus Traveloka tanpa denda",
+        "Tarif ongkos kirim kargo JTR per kilo ke luar pulau berapa?",
+        "Investasi reksadana pasar uang yang aman untuk pemula",
+        "Cara memperbaiki mesin pompa air sumur yang suaranya berisik",
+        "Jadwal ujian masuk perguruan tinggi negeri tahun ini kapan dibuka?"
       ]
     }
   ]

@@ -24,7 +24,12 @@ BASE_DIR = Path(__file__).resolve().parent
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
-from preprocess import determine_route, extract_entities, preprocess_text  # noqa: E402
+from preprocess import (  # noqa: E402
+    extract_entities,
+    get_word_vocab,
+    preprocess_text,
+    route_with_guardrails,
+)
 
 logger = logging.getLogger("lasdo_intent_api")
 
@@ -44,6 +49,8 @@ metadata: Dict[str, Any] = json.loads(METADATA_PATH.read_text(encoding="utf-8"))
 
 T_LOW: float = float(metadata["thresholds"]["t_low"])
 T_HIGH: float = float(metadata["thresholds"]["t_high"])
+T_STRICT_NO_ANCHOR: float = float(metadata["thresholds"].get("t_strict_no_anchor", 0.75))
+PER_INTENT_THRESHOLDS: Dict[str, Dict[str, Any]] = metadata.get("perIntentThresholds", {})
 MODEL_TYPE: str = str(metadata["modelType"])
 
 raw_origins = os.getenv("ALLOWED_ORIGINS", "*").strip()
@@ -125,7 +132,9 @@ def health() -> Dict[str, Any]:
         "thresholds": {
             "t_low": T_LOW,
             "t_high": T_HIGH,
+            "t_strict_no_anchor": T_STRICT_NO_ANCHOR,
         },
+        "perIntentThresholds": PER_INTENT_THRESHOLDS,
     }
 
 
@@ -153,17 +162,7 @@ def classify_intent(payload: ClassifyIntentRequest):
 
     preprocessed = preprocess_text(clean_message)
     entities = extract_entities(clean_message)
-
-    # Jika setelah preprocessing tidak ada token sama sekali (mis. hanya tanda baca "??")
-    # atau tidak ada satu pun fitur di vocabulary TF-IDF, probabilitas model tidak boleh dipaksa menebak.
-    vectorizer = pipeline.named_steps["tfidf"]
-    if hasattr(vectorizer, "transformer_list"):
-        word_vec = dict(vectorizer.transformer_list).get("word") or vectorizer.transformer_list[0][1]
-        vocab = word_vec.vocabulary_
-    else:
-        vocab = vectorizer.vocabulary_
-    tokens = [t for t in preprocessed.split(" ") if t]
-    has_known_feature = any(t in vocab for t in tokens)
+    word_vocab = get_word_vocab(pipeline.named_steps["tfidf"])
 
     probs = pipeline.predict_proba([preprocessed])[0]
     classes = pipeline.classes_
@@ -179,24 +178,26 @@ def classify_intent(payload: ClassifyIntentRequest):
 
     top_intent = candidates[0]["intent"]
     top_confidence = candidates[0]["confidence"]
+    classes_list = list(classes)
+    lainnya_prob = float(probs[classes_list.index("lainnya")]) if "lainnya" in classes_list else 0.0
 
-    if not preprocessed or not has_known_feature:
-        # Tidak ada fitur vocabulary yang cocok (noise/OOD total): paksa guardrail fallback
-        top_intent = "lainnya"
-        top_confidence = round(
-            float(probs[list(classes).index("lainnya")]) if "lainnya" in classes else 0.0,
-            4,
-        )
-        route = "fallback"
-        low_confidence = True
-    else:
-        route = determine_route(top_intent, top_confidence, T_LOW, T_HIGH)
-        low_confidence = top_confidence < T_HIGH
+    final_intent, final_confidence, route, low_confidence, _domain_ok = route_with_guardrails(
+        preprocessed=preprocessed,
+        entities=entities,
+        word_vocab=word_vocab,
+        top_intent=top_intent,
+        top_confidence=top_confidence,
+        lainnya_prob=lainnya_prob,
+        t_low=T_LOW,
+        t_high=T_HIGH,
+        per_intent_thresholds=PER_INTENT_THRESHOLDS,
+        t_strict_no_anchor=T_STRICT_NO_ANCHOR,
+    )
 
     return ClassifyIntentResponse(
         message=clean_message,
-        intent=top_intent,
-        confidence=top_confidence,
+        intent=final_intent,
+        confidence=final_confidence,
         candidates=[CandidateItem(**c) for c in candidates],
         route=route,
         entities=entities,

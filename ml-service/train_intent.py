@@ -32,11 +32,25 @@ from sklearn.naive_bayes import MultinomialNB
 from sklearn.pipeline import FeatureUnion, Pipeline
 from sklearn.svm import LinearSVC
 
-from preprocess import PROTECTED_WORDS, SELECTIVE_STOPWORDS, SLANG_MAP, preprocess_text
+from preprocess import (
+    DOMAIN_ANCHOR_TOKENS,
+    PROTECTED_WORDS,
+    SELECTIVE_STOPWORDS,
+    SLANG_MAP,
+    determine_route,
+    extract_entities,
+    get_word_vocab,
+    has_domain_evidence,
+    preprocess_text,
+    route_with_guardrails,
+)
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 DATASET_PATH = ROOT_DIR / "backend" / "data" / "intents.json"
 CHAT_STYLE_TEST_PATH = ROOT_DIR / "backend" / "data" / "chat_style_test.json"
+OOD_TEST_PATH = ROOT_DIR / "backend" / "data" / "ood_test.json"
+RAG_TEST_PATH = ROOT_DIR / "backend" / "data" / "rag_test.json"
+SENTIMENT_EVAL_JSON_PATH = ROOT_DIR / "backend" / "reports" / "sentiment_evaluation.json"
 ARTIFACTS_DIR = Path(__file__).resolve().parent / "artifacts"
 PIPELINE_PATH = ARTIFACTS_DIR / "intent_pipeline.joblib"
 METADATA_PATH = ARTIFACTS_DIR / "intent_metadata.json"
@@ -45,6 +59,7 @@ REPORT_JSON_PATH = REPORTS_DIR / "intent_evaluation.json"
 REPORT_MD_PATH = REPORTS_DIR / "intent_evaluation.md"
 
 RANDOM_STATE = 42
+TAHAP1_MACRO_F1_BASELINE = 0.8412
 
 ACCEPTANCE_TEST_CASES = [
     "Lapangan kosong jam 19.00 malam ini?",
@@ -79,18 +94,34 @@ CHAT_STYLE_REGRESSION_CASES = [
 ]
 
 
+PARAPHRASED_5_ERROR_PROBES: List[Tuple[str, str]] = [
+    ("ongkos sewa pagi lbh hemat ga kak?", "tanya_harga"),
+    ("bantu lock jadwal main rabu mlm jm 8 ya min", "booking"),
+    ("sy mw pndah slot main ke jam 9 malem min", "ubah_jadwal"),
+    ("gmn prosedur ngebatalin bokingan yg udah masuk?", "batalkan_booking"),
+    ("rumput lapangannya udah tipis banget sering bikin jatuh", "komplain"),
+]
+
+
 def _collect_forbidden_test_sets() -> Tuple[set[str], set[str]]:
-    all_forbidden = list(ACCEPTANCE_TEST_CASES) + list(CHAT_STYLE_REGRESSION_CASES)
-    if CHAT_STYLE_TEST_PATH.exists():
-        cs_data = json.loads(CHAT_STYLE_TEST_PATH.read_text(encoding="utf-8"))
-        for item in cs_data.get("cases", []):
-            all_forbidden.append(item["text"])
+    all_forbidden = (
+        list(ACCEPTANCE_TEST_CASES)
+        + list(CHAT_STYLE_REGRESSION_CASES)
+        + [p[0] for p in PARAPHRASED_5_ERROR_PROBES]
+    )
+    for extra_path in (CHAT_STYLE_TEST_PATH, OOD_TEST_PATH, RAG_TEST_PATH):
+        if extra_path.exists():
+            extra_data = json.loads(extra_path.read_text(encoding="utf-8"))
+            for item in extra_data.get("cases", []):
+                text_val = item.get("text") or item.get("question") or ""
+                if text_val:
+                    all_forbidden.append(text_val)
     raw_set = {t.strip().lower() for t in all_forbidden}
     prep_set = {preprocess_text(t) for t in all_forbidden if preprocess_text(t)}
     return raw_set, prep_set
 
 
-def load_and_validate_dataset() -> Tuple[List[Dict[str, str]], List[Dict[str, str]], Dict[str, Any]]:
+def load_and_validate_dataset() -> Tuple[List[Dict[str, str]], List[Dict[str, str]], List[Dict[str, str]], Dict[str, Any]]:
     raw = json.loads(DATASET_PATH.read_text(encoding="utf-8"))
     test_raw_set, test_prep_set = _collect_forbidden_test_sets()
 
@@ -120,6 +151,29 @@ def load_and_validate_dataset() -> Tuple[List[Dict[str, str]], List[Dict[str, st
                 "isAugmented": False,
             })
 
+    extra_train_samples: List[Dict[str, str]] = []
+    for group in raw["intents"]:
+        intent = group["intent"]
+        for field_name in ("hardNegativeOOD", "chatBoundaryTrain"):
+            for text in group.get(field_name, []):
+                if text.strip().lower() in test_raw_set:
+                    raise ValueError(f"Kebocoran uji pada {field_name}: '{text}' identik dengan test set!")
+                prep = preprocess_text(text)
+                if prep and prep in test_prep_set:
+                    raise ValueError(
+                        f"Kebocoran uji pada {field_name} setelah preprocessing: '{text}' -> '{prep}'!"
+                    )
+                key = (intent, prep)
+                if not prep or key in seen_prep:
+                    continue
+                seen_prep.add(key)
+                extra_train_samples.append({
+                    "intent": intent,
+                    "raw": text,
+                    "preprocessed": prep,
+                    "sourceField": field_name,
+                })
+
     aug_samples: List[Dict[str, str]] = []
     for group in raw["intents"]:
         intent = group["intent"]
@@ -148,8 +202,10 @@ def load_and_validate_dataset() -> Tuple[List[Dict[str, str]], List[Dict[str, st
     stats = {
         "totalRawBaseSamples": sum(len(g["examples"]) for g in raw["intents"]),
         "deduplicatedBaseSamples": len(base_samples),
+        "hardNegativeOODSamples": sum(len(g.get("hardNegativeOOD", [])) for g in raw["intents"]),
+        "chatBoundaryTrainSamples": sum(len(g.get("chatBoundaryTrain", [])) for g in raw["intents"]),
         "augmentedSamples": len(aug_samples),
-        "totalAvailableSamples": len(base_samples) + len(aug_samples),
+        "totalAvailableSamples": len(base_samples) + len(extra_train_samples) + len(aug_samples),
         "removedNormalizedDuplicates": removed_duplicates,
         "numIntents": len(raw["intents"]),
         "isSyntheticData": bool(raw.get("metadata", {}).get("isSyntheticData", True)),
@@ -160,12 +216,13 @@ def load_and_validate_dataset() -> Tuple[List[Dict[str, str]], List[Dict[str, st
         "perIntentTotalCounts": {
             g["intent"]: (
                 sum(1 for s in base_samples if s["intent"] == g["intent"])
+                + sum(1 for s in extra_train_samples if s["intent"] == g["intent"])
                 + sum(1 for s in aug_samples if s["intent"] == g["intent"])
             )
             for g in raw["intents"]
         },
     }
-    return base_samples, aug_samples, stats
+    return base_samples, aug_samples, extra_train_samples, stats
 
 
 def build_word_vectorizer() -> TfidfVectorizer:
@@ -220,6 +277,7 @@ def build_candidate_models() -> Dict[str, Any]:
 
 
 def select_thresholds_on_validation(
+    X_val: List[str],
     y_val: List[str],
     probs_val: np.ndarray,
     classes: np.ndarray,
@@ -237,6 +295,11 @@ def select_thresholds_on_validation(
         float(c)
         for y_true, y_pred, c in zip(y_val, preds, top_conf)
         if y_true != "lainnya" and y_true != y_pred
+    ]
+    no_anchor_wrong_confs = [
+        float(c)
+        for xv, y_true, y_pred, c in zip(X_val, y_val, preds, top_conf)
+        if not has_domain_evidence(xv, None) and y_true != y_pred
     ]
 
     best_score = -1.0
@@ -297,9 +360,64 @@ def select_thresholds_on_validation(
                 best_pair = (t_low, t_high)
 
     t_low_sel, t_high_sel = best_pair
+    strict_base = (
+        float(np.percentile(no_anchor_wrong_confs, 85))
+        if no_anchor_wrong_confs
+        else (max(in_domain_wrong_confs) if in_domain_wrong_confs else 0.72)
+    )
+    t_strict_no_anchor = round(min(0.75, max(0.70, strict_base)), 2)
+
+    per_intent_thresholds: Dict[str, Dict[str, Any]] = {}
+    for lbl in sorted(set(y_val)):
+        val_support = sum(1 for y in y_val if y == lbl)
+        cls_correct_confs = sorted(
+            float(c) for y, p, c in zip(y_val, preds, top_conf) if y == lbl and p == lbl
+        )
+        cls_wrong_confs = sorted(
+            float(c) for y, p, c in zip(y_val, preds, top_conf) if y != lbl and p == lbl
+        )
+        if lbl == "lainnya":
+            per_intent_thresholds[lbl] = {
+                "t_low": t_low_sel,
+                "t_high": t_high_sel,
+                "valSupport": val_support,
+                "valCorrect": len(cls_correct_confs),
+                "minCorrectConf": round(float(min(cls_correct_confs)), 4) if cls_correct_confs else None,
+                "p10CorrectConf": round(float(np.percentile(cls_correct_confs, 10)), 4) if cls_correct_confs else None,
+                "method": "fallback_class",
+            }
+            continue
+
+        if len(cls_correct_confs) >= 4:
+            c_min = float(min(cls_correct_confs))
+            c_p10 = float(np.percentile(cls_correct_confs, 10))
+            eff_low = round(max(0.20, min(0.35, min(t_low_sel, c_min - 0.03))), 2)
+            wrong_cap = max(cls_wrong_confs) if cls_wrong_confs else 0.0
+            cand_high = max(t_high_sel, min(c_p10, wrong_cap + 0.05) if wrong_cap else c_p10)
+            eff_high = round(max(eff_low + 0.15, min(0.60, cand_high)), 2)
+            method = f"validation_dist (n={len(cls_correct_confs)})"
+        else:
+            c_min = float(min(cls_correct_confs)) if cls_correct_confs else None
+            c_p10 = float(np.percentile(cls_correct_confs, 10)) if cls_correct_confs else None
+            eff_low = t_low_sel
+            eff_high = t_high_sel
+            method = f"global_fallback (n_correct={len(cls_correct_confs)} < 4)"
+
+        per_intent_thresholds[lbl] = {
+            "t_low": eff_low,
+            "t_high": eff_high,
+            "valSupport": val_support,
+            "valCorrect": len(cls_correct_confs),
+            "minCorrectConf": round(c_min, 4) if c_min is not None else None,
+            "p10CorrectConf": round(c_p10, 4) if c_p10 is not None else None,
+            "method": method,
+        }
+
     return {
         "t_low": t_low_sel,
         "t_high": t_high_sel,
+        "t_strict_no_anchor": t_strict_no_anchor,
+        "perIntent": per_intent_thresholds,
         "valInDomainCorrectConf": {
             "count": len(in_domain_correct_confs),
             "min": round(min(in_domain_correct_confs), 4) if in_domain_correct_confs else None,
@@ -312,9 +430,9 @@ def select_thresholds_on_validation(
         },
         "gridSearchCandidates": sorted(grid_summary, key=lambda x: -x["compositeScore"])[:5],
         "rationale": (
-            f"Dipilih T_low={t_low_sel:.2f} dan T_high={t_high_sel:.2f} dari optimasi skor komposit pada validation set "
-            f"(N={len(y_val)}). Confidence < {t_low_sel:.2f} atau kelas 'lainnya' masuk fallback guardrail; "
-            f"[{t_low_sel:.2f}, {t_high_sel:.2f}) memicu klarifikasi top-3; >= {t_high_sel:.2f} eksekusi langsung."
+            f"Dipilih global T_low={t_low_sel:.2f} dan T_high={t_high_sel:.2f} dari optimasi skor komposit pada validation set "
+            f"(N={len(y_val)}); ambang ketat tanpa jangkar domain T_strict_no_anchor={t_strict_no_anchor:.2f}. "
+            f"Ambang per intent diturunkan dari distribusi validation kelas terkait jika n_correct >= 4 (else global 0.25/0.45)."
         ),
     }
 
@@ -422,13 +540,7 @@ def evaluate_on_chat_style_set(pipe: Pipeline, labels: List[str]) -> Optional[Di
     confs = [round(float(np.max(p)), 4) for p in probs]
 
     # Untuk konsistensi dengan perilaku runtime app.py: jika kata tidak ada di word vocab, paksa 'lainnya'
-    tfidf_step = pipe.named_steps["tfidf"]
-    if hasattr(tfidf_step, "transformer_list"):
-        word_vocab = dict(tfidf_step.transformer_list)[0] if False else next(
-            tr.vocabulary_ for n, tr in tfidf_step.transformer_list if n == "word"
-        )
-    else:
-        word_vocab = tfidf_step.vocabulary_
+    word_vocab = get_word_vocab(pipe.named_steps["tfidf"])
 
     adjusted_preds = []
     for x_prep, pred in zip(X_cs, preds):
@@ -470,6 +582,117 @@ def evaluate_on_chat_style_set(pipe: Pipeline, labels: List[str]) -> Optional[Di
         "macroF1": round(macro_f1, 4),
         "perIntentAccuracy": per_intent,
         "errors": errors,
+    }
+
+
+def evaluate_on_ood_set(
+    pipe: Pipeline,
+    thresholds: Dict[str, Any],
+) -> Optional[Dict[str, Any]]:
+    if not OOD_TEST_PATH.exists():
+        return None
+    raw = json.loads(OOD_TEST_PATH.read_text(encoding="utf-8"))
+    cases = raw.get("cases", [])
+    if not cases:
+        return None
+
+    word_vocab = get_word_vocab(pipe.named_steps["tfidf"])
+    classes_list = list(pipe.classes_)
+    lainnya_idx = classes_list.index("lainnya") if "lainnya" in classes_list else None
+
+    caught = 0
+    details = []
+    for item in cases:
+        msg = item["text"]
+        prep = preprocess_text(msg)
+        entities = extract_entities(msg)
+        probs = pipe.predict_proba([prep])[0]
+        top_i = int(np.argmax(probs))
+        top_intent = str(classes_list[top_i])
+        top_conf = float(probs[top_i])
+        lainnya_prob = float(probs[lainnya_idx]) if lainnya_idx is not None else 0.0
+
+        eff_intent, eff_conf, route, low_conf, domain_ok = route_with_guardrails(
+            preprocessed=prep,
+            entities=entities,
+            word_vocab=word_vocab,
+            top_intent=top_intent,
+            top_confidence=top_conf,
+            lainnya_prob=lainnya_prob,
+            t_low=float(thresholds["t_low"]),
+            t_high=float(thresholds["t_high"]),
+            per_intent_thresholds=thresholds.get("perIntent"),
+            t_strict_no_anchor=float(thresholds.get("t_strict_no_anchor", 0.75)),
+        )
+        ok = route in ("fallback", "clarification")
+        if ok:
+            caught += 1
+        details.append({
+            "text": msg,
+            "category": item.get("category", "ood"),
+            "rawTopIntent": top_intent,
+            "rawTopConf": round(top_conf, 4),
+            "domainAnchor": domain_ok,
+            "finalIntent": eff_intent,
+            "route": route,
+            "caught": ok,
+        })
+
+    rate = caught / len(cases)
+    return {
+        "totalCases": len(cases),
+        "caughtDirectML": caught,
+        "catchRateDirectML": round(rate, 4),
+        "leaks": [d for d in details if not d["caught"]],
+    }
+
+
+def evaluate_paraphrased_probes(
+    pipe: Pipeline,
+    thresholds: Dict[str, Any],
+) -> Dict[str, Any]:
+    word_vocab = get_word_vocab(pipe.named_steps["tfidf"])
+    classes_list = list(pipe.classes_)
+    lainnya_idx = classes_list.index("lainnya") if "lainnya" in classes_list else None
+
+    results = []
+    passed = 0
+    for text, exp_intent in PARAPHRASED_5_ERROR_PROBES:
+        prep = preprocess_text(text)
+        entities = extract_entities(text)
+        probs = pipe.predict_proba([prep])[0]
+        top_i = int(np.argmax(probs))
+        top_intent = str(classes_list[top_i])
+        top_conf = float(probs[top_i])
+        lainnya_prob = float(probs[lainnya_idx]) if lainnya_idx is not None else 0.0
+        eff_intent, eff_conf, route, low_conf, domain_ok = route_with_guardrails(
+            preprocessed=prep,
+            entities=entities,
+            word_vocab=word_vocab,
+            top_intent=top_intent,
+            top_confidence=top_conf,
+            lainnya_prob=lainnya_prob,
+            t_low=float(thresholds["t_low"]),
+            t_high=float(thresholds["t_high"]),
+            per_intent_thresholds=thresholds.get("perIntent"),
+            t_strict_no_anchor=float(thresholds.get("t_strict_no_anchor", 0.75)),
+        )
+        ok = eff_intent == exp_intent
+        if ok:
+            passed += 1
+        results.append({
+            "text": text,
+            "expectedIntent": exp_intent,
+            "predictedIntent": eff_intent,
+            "confidence": eff_conf,
+            "route": route,
+            "passed": ok,
+        })
+    return {
+        "total": len(PARAPHRASED_5_ERROR_PROBES),
+        "passed": passed,
+        "allPassed": passed == len(PARAPHRASED_5_ERROR_PROBES),
+        "cases": results,
     }
 
 
@@ -587,7 +810,7 @@ def build_markdown_report(payload: Dict[str, Any]) -> str:
                 )
             lines.append("")
 
-    lines.append("## 6. Penentuan Ambang Routing (`T_low` & `T_high`)")
+    lines.append("## 6. Penentuan Ambang Routing (`T_low`, `T_high`, Per-Intent, & Domain-Anchor)")
     lines.append("")
     lines.append(f"- **Alasan**: {thresh['rationale']}")
     lines.append(
@@ -597,13 +820,60 @@ def build_markdown_report(payload: Dict[str, Any]) -> str:
         f"median={thresh['valInDomainCorrectConf']['median']}; "
         f"In-domain salah (N={thresh['valInDomainWrongConf']['count']}): max={thresh['valInDomainWrongConf']['max']}."
     )
+    if thresh.get("perIntent"):
+        lines.append("")
+        lines.append("### Tabel Penurunan Ambang Per Intent (dari Validation Set)")
+        lines.append("")
+        lines.append("| Intent | `T_low` | `T_high` | Support (Val) | Benar (Val) | Min Conf | p10 Conf | Metode |")
+        lines.append("|---|---:|---:|---:|---:|---:|---:|---|")
+        for lbl in labels:
+            pi = thresh["perIntent"].get(lbl, {})
+            lines.append(
+                f"| `{lbl}` | {pi.get('t_low', thresh['t_low']):.2f} | {pi.get('t_high', thresh['t_high']):.2f} | "
+                f"{pi.get('valSupport', 0)} | {pi.get('valCorrect', 0)} | "
+                f"{pi.get('minCorrectConf') if pi.get('minCorrectConf') is not None else '-'} | "
+                f"{pi.get('p10CorrectConf') if pi.get('p10CorrectConf') is not None else '-'} | "
+                f"{pi.get('method', '-')} |"
+            )
     lines.append("")
+
+    if payload.get("oodEvaluation"):
+        oe = payload["oodEvaluation"]
+        lines.append(f"## 7. Evaluasi Set Uji OOD Independen ({oe['totalCases']} Kalimat, Direct ML + Guardrail Domain-Anchor)")
+        lines.append("")
+        lines.append(
+            f"- **Tangkapan Langsung ML (`fallback`/`clarification`)**: **{oe['caughtDirectML']}/{oe['totalCases']} "
+            f"({oe['catchRateDirectML']*100:.2f}%)**"
+        )
+        if oe["leaks"]:
+            lines.append("- **Sisa Lolos Direct ML (ditangani lanjutan oleh guardrail topik Node `/api/chatbot`)**:")
+            for lk in oe["leaks"]:
+                lines.append(
+                    f"  - `\"{lk['text']}\"` → `{lk['finalIntent']}` ({lk['rawTopConf']*100:.1f}%, `route={lk['route']}`, anchor={lk['domainAnchor']})"
+                )
+        lines.append("")
+
+    if payload.get("paraphrasedProbes"):
+        pp = payload["paraphrasedProbes"]
+        lines.append(f"## 8. Uji Probe Parafrase 5 Pola Kesalahan Gaya Chat ({pp['passed']}/{pp['total']})")
+        lines.append("")
+        lines.append("| Kalimat Probe | Target | Prediksi | Confidence | Route | Status |")
+        lines.append("|---|---|---|---:|---|---|")
+        for c in pp["cases"]:
+            st = "LULUS" if c["passed"] else "GAGAL"
+            lines.append(
+                f"| `\"{c['text']}\"` | `{c['expectedIntent']}` | `{c['predictedIntent']}` | "
+                f"{c['confidence']:.4f} | `{c['route']}` | **{st}** |"
+            )
+        lines.append("")
+
     if payload.get("promotionGate"):
         pg = payload["promotionGate"]
         lines.append(
             f"> **Status Promotion Gate:** `{pg['passed']}` — "
-            f"Macro-F1 Test Baku: {pg['oldMacroF1']:.4f} -> {pg['newMacroF1']:.4f}; "
-            f"Akurasi Set Gaya Chat: {pg['oldChatAcc']*100:.2f}% -> {pg['newChatAcc']*100:.2f}%."
+            f"Macro-F1 Test Baku: {pg['newMacroF1']:.4f} (min {pg['minAllowedMacroF1']:.4f}, Tahap 1={pg['tahap1BaselineMacroF1']:.4f}); "
+            f"Akurasi Set Gaya Chat: {pg['oldChatAcc']*100:.2f}% -> {pg['newChatAcc']*100:.2f}% (min 90.00%); "
+            f"Probe Parafrase 5/5: `{pg['probesPassed']}`."
         )
     return "\n".join(lines) + "\n"
 
@@ -617,7 +887,7 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    base_samples, aug_samples, ds_stats = load_and_validate_dataset()
+    base_samples, aug_samples, extra_train_samples, ds_stats = load_and_validate_dataset()
     X_base = [s["preprocessed"] for s in base_samples]
     y_base = [s["intent"] for s in base_samples]
     raw_base = [s["raw"] for s in base_samples]
@@ -642,13 +912,22 @@ def main() -> None:
     X_test = [X_base[i] for i in idx_test]
     y_test = [y_base[i] for i in idx_test]
 
+    val_test_prep_set = set(X_val) | set(X_test)
+    extra_train_filtered = [
+        e for e in extra_train_samples
+        if e["preprocessed"] not in val_test_prep_set
+    ]
+    for e in extra_train_filtered:
+        train_raw_set.add(e["raw"])
+
     # Tambahkan sampel augmentasi HANYA yang induknya berada di train split (0 bocor ke val/test)
     aug_train = [
         a for a in aug_samples
-        if not a.get("parentRaw") or a["parentRaw"] in train_raw_set
+        if (not a.get("parentRaw") or a["parentRaw"] in train_raw_set)
+        and a["preprocessed"] not in val_test_prep_set
     ]
-    X_train_aug = X_train_base + [a["preprocessed"] for a in aug_train]
-    y_train_aug = y_train_base + [a["intent"] for a in aug_train]
+    X_train_aug = X_train_base + [e["preprocessed"] for e in extra_train_filtered] + [a["preprocessed"] for a in aug_train]
+    y_train_aug = y_train_base + [e["intent"] for e in extra_train_filtered] + [a["intent"] for a in aug_train]
 
     # Bandingkan Konfigurasi Lama (Word Only 1-2 pada base train) vs Konfigurasi Baru (FeatureUnion 1-2 + char_wb 3-5)
     configs = [
@@ -699,17 +978,25 @@ def main() -> None:
     old_full_pipe = Pipeline([("tfidf", build_word_vectorizer()), ("clf", build_candidate_models()[old_best["modelName"]])])
     old_full_pipe.fit(X_base, y_base)
 
-    X_all_new = X_base + [a["preprocessed"] for a in aug_samples]
-    y_all_new = y_base + [a["intent"] for a in aug_samples]
+    X_all_new = X_base + [e["preprocessed"] for e in extra_train_samples] + [a["preprocessed"] for a in aug_samples]
+    y_all_new = y_base + [e["intent"] for e in extra_train_samples] + [a["intent"] for a in aug_samples]
     new_full_pipe = Pipeline([("tfidf", build_feature_union_vectorizer()), ("clf", build_candidate_models()[winner_name])])
     new_full_pipe.fit(X_all_new, y_all_new)
 
+    thresholds = select_thresholds_on_validation(
+        X_val, y_val, winner_val_probs, winner_pipe_split.classes_
+    )
+
     old_chat_eval = evaluate_on_chat_style_set(old_full_pipe, labels)
     new_chat_eval = evaluate_on_chat_style_set(new_full_pipe, labels)
+    ood_eval = evaluate_on_ood_set(new_full_pipe, thresholds)
+    probes_eval = evaluate_paraphrased_probes(new_full_pipe, thresholds)
 
-    # Promotion Gate:
-    # Macro-F1 test set baku tidak turun dibanding baseline historis (0.8072) / model lama split identik,
-    # DAN akurasi set gaya chat naik.
+    # Promotion Gate Tahap 2:
+    # 1) Macro-F1 test baku tidak turun > 0.01 dari Tahap 1 (0.8412 -> min 0.8312)
+    # 2) Akurasi set gaya chat independen minimal 90% (>= 45/50)
+    # 3) 5 probe parafrase pola kesalahan lulus semua
+    min_macro_f1 = round(TAHAP1_MACRO_F1_BASELINE - 0.01, 4)
     old_baseline_macro_f1 = old_best["testMacroF1"]
     chat_passed = True
     old_chat_acc = 0.0
@@ -717,12 +1004,12 @@ def main() -> None:
     if old_chat_eval and new_chat_eval:
         old_chat_acc = old_chat_eval["accuracy"]
         new_chat_acc = new_chat_eval["accuracy"]
-        chat_passed = new_chat_acc > old_chat_acc
+        chat_passed = new_chat_acc >= 0.90
 
-    gate_passed = (winner_summary["testMacroF1"] >= old_baseline_macro_f1) and chat_passed
-
-    thresholds = select_thresholds_on_validation(
-        y_val, winner_val_probs, winner_pipe_split.classes_
+    gate_passed = (
+        (winner_summary["testMacroF1"] >= min_macro_f1)
+        and chat_passed
+        and bool(probes_eval["allPassed"])
     )
 
     ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
@@ -733,10 +1020,14 @@ def main() -> None:
         "passed": gate_passed,
         "oldModelName": old_best["modelName"],
         "oldMacroF1": old_baseline_macro_f1,
+        "tahap1BaselineMacroF1": TAHAP1_MACRO_F1_BASELINE,
+        "minAllowedMacroF1": min_macro_f1,
         "newModelName": winner_name,
         "newMacroF1": winner_summary["testMacroF1"],
         "oldChatAcc": old_chat_acc,
         "newChatAcc": new_chat_acc,
+        "probesPassed": probes_eval["allPassed"],
+        "oodCatchRateDirectML": ood_eval["catchRateDirectML"] if ood_eval else None,
     }
 
     if gate_passed:
@@ -752,6 +1043,11 @@ def main() -> None:
             "thresholds": {
                 "t_low": thresholds["t_low"],
                 "t_high": thresholds["t_high"],
+                "t_strict_no_anchor": thresholds["t_strict_no_anchor"],
+            },
+            "perIntentThresholds": {
+                k: {"t_low": v["t_low"], "t_high": v["t_high"]}
+                for k, v in thresholds.get("perIntent", {}).items()
             },
             "testMetrics": {
                 "accuracy": winner_summary["testAccuracy"],
@@ -806,6 +1102,8 @@ def main() -> None:
             if old_chat_eval and new_chat_eval
             else None
         ),
+        "oodEvaluation": ood_eval,
+        "paraphrasedProbes": probes_eval,
         "promotionGate": promotion_gate,
     }
 

@@ -640,24 +640,52 @@ async function generateGeminiFaqReply(userQuestion, classification) {
  * 2. Routing berdasarkan field `route`: faq / action / clarification / fallback.
  * 3. Bila API intent tidak terjangkau / timeout: gunakan fallback template aman (bukan model JS kedua) + log.
  */
+const STRICT_COMPOUND_OOD_PHRASES = [
+  'lapangan kerja', 'lapangan pekerjaan', 'lowongan kerja', 'teknik sipil',
+  'jadwal bola', 'siaran langsung', 'liga inggris', 'liga champions', 'timnas indonesia', 'timnas u23',
+  'tiket kereta', 'tiket pesawat', 'tiket bus', 'kereta api', 'penerbangan', 'garuda', 'lion air',
+  'jadwal dokter', 'jadwal praktek', 'jadwal rilis', 'jadwal wawancara', 'jadwal ujian',
+  'membatalkan pesanan makanan', 'membatalkan langganan', 'grabfood', 'gofood', 'tokopedia',
+  'shopee paylater', 'komplain paket', 'paket jne', 'ongkos kirim', 'servis ac mobil',
+];
+
 const DOMAIN_ANCHOR_KEYWORDS = [
-  'futsal', 'lapangan', 'serbaguna', 'gedung', 'aula', 'lasdo', 'booking', 'boking',
-  'reservasi', 'sewa', 'jadwal', 'slot', 'qris', 'reschedule', 'batal',
-  'acara', 'event', 'turnamen', 'sparing',
-  'shower', 'musholla', 'mushola', 'kantin', 'parkir', 'rompi', 'bola', 'wasit',
+  'futsal', 'lapangan', 'gedung serbaguna', 'lasdo', 'booking', 'boking',
+  'reservasi', 'sewa', 'slot', 'qris', 'reschedule', 'turnamen', 'sparing',
+  'shower', 'musholla', 'mushola', 'kantin', 'parkir', 'rompi', 'wasit',
+  'rumput', 'sintetis', 'tribun', 'gawang', 'toilet', 'kamar mandi',
 ];
 
 const STRICT_OOD_KEYWORDS = [
+  // Politik, edukasi, hiburan, umum
   'siapa presiden', 'presiden', 'resep', 'koding', 'coding', 'javascript', 'python',
-  'matematika', 'fisika', 'hasil dari', 'dikali', 'dibagi', 'ditambah', 'dikurangi',
-  'perkalian', 'pembagian', 'politik', 'pemilu', 'cuaca', 'prakiraan cuaca', 'ibu kota',
-  'terjemahkan', 'translate', 'novel', 'cerita lucu', 'film', 'netflix', 'saham',
-  'ihsg', 'bbca', 'crypto', 'bitcoin', 'curhat', 'sedih', 'puisi', 'dongeng',
-  'lagu', 'artis', 'piala dunia', 'liga champions',
+  'matematika', 'fisika', 'rumus', 'luas permukaan', 'sejarah', 'majapahit',
+  'hasil dari', 'dikali', 'dibagi', 'ditambah', 'dikurangi',
+  'perkalian', 'pembagian', 'politik', 'pemilu', 'ibu kota', 'rektor', 'universitas',
+  'terjemahkan', 'translate', 'novel', 'cerita lucu', 'film', 'netflix', 'anime', 'one piece',
+  'curhat', 'sedih', 'puisi', 'dongeng', 'lagu', 'artis', 'piala dunia',
+  // Crypto & investasi
+  'saham', 'ihsg', 'bbca', 'crypto', 'kripto', 'bitcoin', 'btc', 'ethereum', 'solana',
+  'reksadana', 'harga emas', 'emas antam', 'forex', 'trading',
+  // Elektronik & perbaikan rumah tangga
+  'kulkas', 'mesin cuci', 'televisi', 'tv lcd', 'tv led', 'iphone', 'xiaomi', 'samsung',
+  'laptop', 'windows 11', 'printer', 'dispenser', 'charger', 'kompor', 'pompa air',
+  'memperbaiki', 'membetulkan', 'whatsapp yang tidak bisa',
+  // Cuaca, kuliner, otomotif, kesehatan, logistik & belanja non-Lasdo
+  'cuaca', 'prakiraan cuaca', 'bmkg', 'hujan deras', 'suhu udara', 'derajat celcius',
+  'soto ayam', 'rendang', 'seblak', 'rumah makan', 'restoran',
+  'servis motor', 'servis mobil', 'bengkel', 'oli gardan', 'honda vario', 'motor beat', 'kredit motor', 'stnk',
+  'dokter', 'puskesmas', 'rumah sakit', 'apotek', 'obat', 'batuk', 'demam', 'sakit gigi', 'bpjs',
+  'tagihan listrik', 'pln', 'pajak kendaraan', 'hotel', 'kolam renang', 'wisata pantai',
+  'jalan tol', 'pasar tanah abang', 'toko bunga', 'gramedia', 'beras medium', 'spotify',
+  'wawancara kerja', 'batas transfer harian',
 ];
 
 function isExplicitlyOutOfContext(question) {
   const q = question.toLowerCase();
+  if (STRICT_COMPOUND_OOD_PHRASES.some((ph) => q.includes(ph))) {
+    return true;
+  }
   if (DOMAIN_ANCHOR_KEYWORDS.some((kw) => q.includes(kw))) {
     return false;
   }
