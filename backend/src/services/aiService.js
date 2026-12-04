@@ -649,7 +649,8 @@ const DOMAIN_ANCHOR_KEYWORDS = [
 
 const STRICT_OOD_KEYWORDS = [
   'siapa presiden', 'presiden', 'resep', 'koding', 'coding', 'javascript', 'python',
-  'matematika', 'fisika', 'politik', 'pemilu', 'cuaca', 'prakiraan cuaca', 'ibu kota',
+  'matematika', 'fisika', 'hasil dari', 'dikali', 'dibagi', 'ditambah', 'dikurangi',
+  'perkalian', 'pembagian', 'politik', 'pemilu', 'cuaca', 'prakiraan cuaca', 'ibu kota',
   'terjemahkan', 'translate', 'novel', 'cerita lucu', 'film', 'netflix', 'saham',
   'ihsg', 'bbca', 'crypto', 'bitcoin', 'curhat', 'sedih', 'puisi', 'dongeng',
   'lagu', 'artis', 'piala dunia', 'liga champions',
