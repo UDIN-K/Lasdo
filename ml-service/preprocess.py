@@ -1,6 +1,8 @@
 """
 Consistent Indonesian NLP preprocessing, entity extraction, and routing logic
 for the Lasdo Family Futsal intent classification pipeline and FastAPI service.
+Supports chat-style slang/vowel-drop normalization, selective stopword removal,
+PySastrawi stemming, and regex entity extraction.
 """
 
 from __future__ import annotations
@@ -31,14 +33,16 @@ ACTION_INTENTS = frozenset({
 PROTECTED_WORDS = frozenset({
     "berapa", "kapan", "dimana", "mana", "bagaimana", "siapa", "apa", "mengapa", "kenapa",
     "tidak", "belum", "jangan", "bukan",
-    "bisa", "dapat", "boleh", "sudah", "ada",
+    "bisa", "dapat", "boleh", "sudah", "ada", "masih",
     "batal", "ubah", "ganti", "pindah", "geser", "undur", "maju", "reschedule",
-    "pesan", "booking", "sewa", "cek", "status", "lunas", "bayar", "transfer", "qris",
-    "harga", "tarif", "biaya", "diskon", "dp", "jadwal", "slot", "kosong", "tersedia",
-    "penuh", "ramai", "sepi", "padat", "buka", "tutup", "jam", "alamat", "lokasi",
-    "rute", "patokan", "fasilitas", "aturan", "sepatu", "rokok",
+    "pesan", "booking", "sewa", "order", "cek", "status", "lunas", "bayar", "transfer",
+    "qris", "uang", "harga", "tarif", "biaya", "diskon", "dp", "jadwal", "slot",
+    "kosong", "tersedia", "penuh", "ramai", "sepi", "padat", "buka", "tutup", "jam",
+    "alamat", "lokasi", "rute", "patokan", "fasilitas", "aturan", "sepatu", "rokok",
+    "bersih", "bagus", "terang", "aman", "luas", "gratis",
     "halo", "hai", "selamat", "pagi", "siang", "sore", "malam", "permisi",
-    "assalamualaikum", "punten", "komplain", "keluhan", "rusak", "kotor", "mati", "kecewa",
+    "assalamualaikum", "punten", "komplain", "keluhan", "rusak", "kotor", "mati",
+    "kecewa", "bau", "bocor", "licin", "mampet", "bolong", "sobek", "kempes",
     "__booking_code__", "__phone_number__", "__time__", "__date__",
 })
 
@@ -49,73 +53,310 @@ SELECTIVE_STOPWORDS = frozenset({
     "mereka", "ya", "yah", "dong", "nih", "sih", "kok", "deh", "kan", "lah", "pun",
     "aja", "saja", "kalau", "kalo", "jika", "bila", "apabila", "soalnya", "tentang",
     "mengenai", "seputar", "adalah", "ialah", "yaitu", "seperti", "kayak", "dalam",
-    "nya", "kah", "tuh", "nih", "yak", "yha",
+    "nya", "kah", "tuh", "yak", "yha", "cuy", "wkwk", "wkwkwk", "hehe", "hmm",
 }) - PROTECTED_WORDS
 
+# Kamus normalisasi slang, singkatan tanpa vokal, dan typo chat Indonesia (>= 140 entri)
 SLANG_MAP: Dict[str, str] = {
+    # Kata tanya & negasi
     "brp": "berapa",
     "brpa": "berapa",
-    "bsk": "besok",
-    "mlm": "malam",
-    "malem": "malam",
+    "brapa": "berapa",
+    "berpa": "berapa",
+    "kpn": "kapan",
+    "kpan": "kapan",
     "dmn": "dimana",
     "dmna": "dimana",
+    "dimn": "dimana",
     "gmn": "bagaimana",
     "gmna": "bagaimana",
     "gimana": "bagaimana",
-    "udh": "sudah",
-    "udah": "sudah",
-    "sdh": "sudah",
-    "blm": "belum",
-    "blum": "belum",
-    "yg": "yang",
-    "jg": "juga",
-    "bgt": "banget",
-    "gak": "tidak",
+    "gmana": "bagaimana",
+    "bgmn": "bagaimana",
+    "knp": "kenapa",
+    "knpa": "kenapa",
+    "napa": "kenapa",
     "ga": "tidak",
+    "gak": "tidak",
     "gk": "tidak",
     "tdk": "tidak",
     "nggak": "tidak",
+    "ngga": "tidak",
     "enggak": "tidak",
+    "engga": "tidak",
     "ndak": "tidak",
+    "nda": "tidak",
+    "kagak": "tidak",
+    "blm": "belum",
+    "blum": "belum",
+    "belom": "belum",
+    "jgn": "jangan",
+    "bkn": "bukan",
+    # Kata kerja bantu & status
+    "bs": "bisa",
+    "bsa": "bisa",
+    "blh": "boleh",
+    "dpt": "dapat",
+    "udh": "sudah",
+    "udah": "sudah",
+    "sdh": "sudah",
+    "uda": "sudah",
+    "msh": "masih",
+    "msih": "masih",
+    "avail": "tersedia",
+    "available": "tersedia",
+    "avl": "tersedia",
+    "ready": "tersedia",
+    "hrs": "harus",
+    "hrus": "harus",
+    "wjb": "wajib",
+    "wajib": "wajib",
+    "mw": "mau",
+    "pgn": "ingin",
+    "pngn": "ingin",
+    "pengen": "ingin",
+    "bth": "butuh",
+    "prlu": "perlu",
+    # Waktu & tanggal
+    "bsk": "besok",
+    "bsok": "besok",
+    "besk": "besok",
+    "mlm": "malam",
+    "malem": "malam",
+    "mlam": "malam",
+    "pgi": "pagi",
+    "sre": "sore",
+    "sng": "siang",
+    "skrg": "sekarang",
+    "skrang": "sekarang",
+    "ntar": "nanti",
+    "ntr": "nanti",
+    "nnti": "nanti",
+    "kmrn": "kemarin",
+    "kmren": "kemarin",
+    "kmarin": "kemarin",
+    "hr": "hari",
+    "hri": "hari",
+    "tgl": "tanggal",
+    "tggl": "tanggal",
+    "bln": "bulan",
+    "thn": "tahun",
+    "jm": "jam",
+    "pkl": "pukul",
+    "wkt": "waktu",
+    "wktu": "waktu",
+    "smpe": "sampai",
+    "sampe": "sampai",
+    "smp": "sampai",
+    "sampai": "sampai",
+    "snn": "senin",
+    "slsa": "selasa",
+    "rbu": "rabu",
+    "kms": "kamis",
+    "jmt": "jumat",
+    "sbtu": "sabtu",
+    "mnggu": "minggu",
+    "mggu": "minggu",
+    "wknd": "weekend",
+    "libur": "libur",
+    "lbur": "libur",
+    # Tempat, layanan & fasilitas
+    "lpgn": "lapangan",
+    "lpangan": "lapangan",
+    "lpngn": "lapangan",
+    "lapngan": "lapangan",
+    "lap": "lapangan",
+    "lapangannya": "lapangan",
+    "futsl": "futsal",
+    "ftsl": "futsal",
+    "futsall": "futsal",
+    "gdg": "gedung",
+    "gdng": "gedung",
+    "gedungnya": "gedung",
+    "sbguna": "serbaguna",
+    "serbagunanya": "serbaguna",
+    "aulanya": "aula",
+    "tmpt": "tempat",
+    "tpt": "tempat",
+    "tempatnya": "tempat",
+    "almt": "alamat",
+    "alamatnya": "alamat",
+    "lks": "lokasi",
+    "lksi": "lokasi",
+    "lokasinya": "lokasi",
+    "fslts": "fasilitas",
+    "fasilitasnya": "fasilitas",
+    "toiletnya": "toilet",
+    "kmr": "kamar",
+    "mnd": "mandi",
+    "mandinya": "mandi",
+    "showernya": "shower",
+    "prkr": "parkir",
+    "prkiran": "parkir",
+    "parkiran": "parkir",
+    "parkirannya": "parkir",
+    "mshl": "musholla",
+    "mushola": "musholla",
+    "mushollanya": "musholla",
+    "kntn": "kantin",
+    "kantinnya": "kantin",
+    "rmpt": "rumput",
+    "rumputnya": "rumput",
+    "lmpu": "lampu",
+    "lampunya": "lampu",
+    "bolanya": "bola",
+    "rompinya": "rompi",
+    "airnya": "air",
+    "wifinya": "wifi",
+    "acnya": "ac",
+    "lantainya": "lantai",
+    "jaringnya": "jaring",
+    # Harga, pembayaran, booking, jadwal, komplain
+    "duit": "uang",
+    "uangnya": "uang",
+    "hrg": "harga",
+    "hrga": "harga",
+    "hargaa": "harga",
+    "harganya": "harga",
+    "trf": "tarif",
+    "tarifnya": "tarif",
+    "bya": "biaya",
+    "biayanya": "biaya",
+    "perjam": "per jam",
+    "sejam": "satu jam",
+    "byr": "bayar",
+    "byrn": "bayar",
+    "bayarnya": "bayar",
+    "pke": "pakai",
+    "pkai": "pakai",
+    "pake": "pakai",
+    "dipake": "pakai",
+    "qrisnya": "qris",
+    "tf": "transfer",
+    "trnsfr": "transfer",
+    "rek": "rekening",
+    "rekeningnya": "rekening",
+    "lns": "lunas",
+    "knfrm": "konfirmasi",
+    "konfirm": "konfirmasi",
+    "m-banking": "mbanking",
+    "e-wallet": "ewallet",
     "boking": "booking",
+    "bkng": "booking",
+    "bokng": "booking",
     "bookingin": "booking",
     "bookingkan": "booking",
     "bookingan": "booking",
-    "futsl": "futsal",
-    "hargaa": "harga",
+    "nywa": "sewa",
+    "nyewa": "sewa",
+    "swa": "sewa",
+    "psn": "pesan",
+    "psen": "pesan",
+    "pesen": "pesan",
+    "pesanan": "pesan",
+    "pesanannya": "pesan",
+    "rsv": "reservasi",
+    "ordr": "order",
+    "jdwl": "jadwal",
     "jadwl": "jadwal",
-    "qrisnya": "qris",
+    "jadwalnya": "jadwal",
+    "slt": "slot",
+    "slotnya": "slot",
+    "ksng": "kosong",
+    "kosng": "kosong",
+    "pnuh": "penuh",
+    "rame": "ramai",
+    "rmai": "ramai",
+    "pdt": "padat",
     "resedul": "reschedule",
+    "reschdl": "reschedule",
+    "rsched": "reschedule",
+    "gnti": "ganti",
+    "pndh": "pindah",
+    "btl": "batal",
     "batalin": "batal",
     "batalkan": "batal",
     "cancel": "batal",
+    "cncl": "batal",
     "dicancel": "batal",
     "cekin": "cek",
     "dicek": "cek",
-    "perjam": "per jam",
-    "tgl": "tanggal",
+    "kmpln": "komplain",
+    "kcewa": "kecewa",
+    "brsih": "bersih",
+    "ktr": "kotor",
+    "rsk": "rusak",
+    "mti": "mati",
+    "bcr": "bocor",
+    "lcn": "licin",
+    "bntrk": "bentrok",
+    # Sapaan, panggilan, konjungsi, partikel netral
     "no": "nomor",
+    "nmr": "nomor",
     "wa": "whatsapp",
     "hp": "handphone",
     "min": "admin",
+    "mimin": "admin",
+    "adminnya": "admin",
     "kak": "kakak",
+    "kk": "kakak",
     "bang": "abang",
+    "bg": "abang",
     "gan": "juragan",
     "bro": "saudara",
-    "pake": "pakai",
-    "dipake": "pakai",
-    "rame": "ramai",
+    "sy": "saya",
+    "aku": "saya",
+    "gw": "saya",
+    "gue": "saya",
+    "yg": "yang",
+    "jg": "juga",
+    "jga": "juga",
+    "bgt": "banget",
+    "bngt": "banget",
+    "dgn": "dengan",
+    "dg": "dengan",
+    "utk": "untuk",
+    "untk": "untuk",
+    "bt": "buat",
+    "krn": "karena",
+    "krna": "karena",
+    "tp": "tapi",
+    "tpi": "tapi",
+    "sm": "sama",
+    "sma": "sama",
+    "dr": "dari",
+    "dri": "dari",
+    "klo": "kalau",
+    "kl": "kalau",
+    "klu": "kalau",
+    "tny": "tanya",
+    "nnya": "tanya",
+    "nanya": "tanya",
+    "lht": "lihat",
+    "liat": "lihat",
+    "tlg": "tolong",
+    "tlng": "tolong",
+    "mhn": "mohon",
+    "maen": "main",
     "nyimpen": "simpan",
     "bikin": "buat",
-    "nanya": "tanya",
-    "bayarnya": "bayar",
-    "m-banking": "mbanking",
-    "e-wallet": "ewallet",
-    "skrg": "sekarang",
-    "hr": "hari",
-    "tp": "tapi",
-    "krn": "karena",
+    "donk": "dong",
+    "dongs": "dong",
+    "sich": "sih",
+    "ny": "nya",
+    "grts": "gratis",
+    "free": "gratis",
+    "dobel": "ganda",
+    "double": "ganda",
+    "prms": "permisi",
+    "ass": "assalamualaikum",
+    "asslm": "assalamualaikum",
+    "askum": "assalamualaikum",
+    "slmt": "selamat",
+    "dkt": "dekat",
+    "deket": "dekat",
+    "sblh": "sebelah",
+    "skitar": "sekitar",
 }
 
 _BOOKING_CODE_RE = re.compile(r"\b(LFF-\d{4}-\d{3})\b", re.IGNORECASE)
@@ -128,7 +369,7 @@ _NAMED_DATE_RE = re.compile(
 )
 _TIME_COLON_RE = re.compile(r"\b([01]?\d|2[0-3])[:.]([0-5]\d)\b")
 _TIME_WORD_RE = re.compile(
-    r"\b(?:jam|pukul)\s+(\d{1,2})(?:\s*(pagi|siang|sore|malam|wib))?\b",
+    r"\b(?:jam|jm|pukul|pkl)\s+(\d{1,2})(?:\s*(pagi|siang|sore|malam|mlm|malem|wib))?\b",
     re.IGNORECASE,
 )
 
@@ -152,42 +393,53 @@ def _stem_token(token: str) -> str:
 
 
 def normalize_and_mask(text: str) -> str:
-    """Case folding, entity masking, normalisasi frasa tanya, pembersihan karakter, dan slang mapping."""
+    """
+    Urutan normalisasi konsisten:
+    1. Case folding
+    2. Masking entitas ber-delimiter (kode booking, no WA, tanggal ISO, jam HH:MM)
+    3. Normalisasi frasa & slang kamus (menjaga placeholder __...__) SEBELUM masking tanggal/jam berbasis kata
+    4. Masking tanggal/jam berbasis kata (jam/pukul <angka>, tanggal <angka>)
+    5. Pembersihan tanda baca & spasi (tetap menjaga placeholder __...__)
+    """
     if not text or not isinstance(text, str):
         return ""
 
     clean = text.lower()
-    # Masking entitas terstruktur sebelum tanda baca dihapus
+    # 1. Masking entitas ber-delimiter sebelum tanda baca dibersihkan
     clean = _BOOKING_CODE_RE.sub(" __booking_code__ ", clean)
     clean = _PHONE_RE.sub(" __phone_number__ ", clean)
     clean = _ISO_DATE_RE.sub(" __date__ ", clean)
     clean = _TIME_COLON_RE.sub(" __time__ ", clean)
-    # Pertahankan kata "jam"/"pukul" sambil memasking angka jam konkret
-    clean = re.sub(r"\b(jam|pukul)\s+\d{1,2}\b", r"\1 __time__", clean)
-    # Normalisasi frasa & singkatan tanggal sebelum named-date masking
-    clean = re.sub(r"\btgl\b", "tanggal", clean)
+
+    # 2. Normalisasi frasa ber-tanda hubung / multi-kata
     clean = re.sub(r"\bdi\s+mana\b", "dimana", clean)
     clean = re.sub(r"\bm-banking\b", "mbanking", clean)
     clean = re.sub(r"\be-wallet\b", "ewallet", clean)
-    # Masking tanggal bergaya "tanggal 20" / "tgl 20" / "15 desember" setelah jam ditangani
-    clean = _NAMED_DATE_RE.sub(" __date__ ", clean)
 
-    # Hapus karakter selain huruf, angka, spasi, underscore (untuk placeholder)
+    # 3. Normalisasi tanda baca ringan menjadi spasi sambil menjaga placeholder __...__
     clean = re.sub(r"[^a-z0-9_\s]", " ", clean)
     clean = re.sub(r"\s+", " ", clean).strip()
     if not clean:
         return ""
 
-    # Slang mapping (beberapa entri bisa terpecah menjadi 2 token seperti "per jam")
+    # 4. Slang mapping sebelum entity masking tanggal/jam berbasis kata (mis. "tgl 20", "jm 7")
     expanded_tokens: List[str] = []
     for tok in clean.split(" "):
         if not tok:
             continue
+        if tok.startswith("__") and tok.endswith("__"):
+            expanded_tokens.append(tok)
+            continue
         mapped = SLANG_MAP.get(tok, tok)
         expanded_tokens.extend(mapped.split(" "))
 
-    # Normalisasi ulang bila slang menghasilkan frasa "tanggal" / "dimana"
-    return " ".join(expanded_tokens)
+    clean = " ".join(expanded_tokens)
+
+    # 5. Entity masking tanggal & jam berbasis kata (setelah slang "tgl"->"tanggal", "jm"->"jam")
+    clean = re.sub(r"\b(jam|pukul)\s+\d{1,2}\b", r"\1 __time__", clean)
+    clean = _NAMED_DATE_RE.sub(" __date__ ", clean)
+    clean = re.sub(r"\s+", " ", clean).strip()
+    return clean
 
 
 def preprocess_text(text: str) -> str:
@@ -234,10 +486,12 @@ def extract_entities(message: str, now: datetime | None = None) -> Dict[str, str
         entities["dateHint"] = iso_match.group(1)
     elif re.search(r"\blusa\b", message, re.IGNORECASE):
         entities["dateHint"] = (ref + timedelta(days=2)).strftime("%Y-%m-%d")
-    elif re.search(r"\bbesok\b|\bbsk\b", message, re.IGNORECASE):
+    elif re.search(r"\bbesok\b|\bbsk\b|\bbsok\b|\bbesk\b", message, re.IGNORECASE):
         entities["dateHint"] = (ref + timedelta(days=1)).strftime("%Y-%m-%d")
     elif re.search(
-        r"\bhari ini\b|\bpagi ini\b|\bsiang ini\b|\bsore ini\b|\bmalam ini\b|\bsekarang\b|\bnanti malam\b|\bnanti sore\b|\bnanti\b",
+        r"\bhari ini\b|\bpagi ini\b|\bsiang ini\b|\bsore ini\b|\bmalam ini\b|\bmalem ini\b"
+        r"|\bsekarang\b|\bskrg\b|\bnanti malam\b|\bnanti malem\b|\bntar malem\b|\bntar malam\b"
+        r"|\bnanti sore\b|\bntar sore\b|\bnanti\b|\bntar\b",
         message,
         re.IGNORECASE,
     ):
@@ -253,7 +507,7 @@ def extract_entities(message: str, now: datetime | None = None) -> Dict[str, str
         if word_time:
             hour = int(word_time.group(1))
             period = (word_time.group(2) or "").lower()
-            if period in ("sore", "malam") and 1 <= hour <= 11:
+            if period in ("sore", "malam", "mlm", "malem") and 1 <= hour <= 11:
                 hour += 12
             elif period == "siang" and 1 <= hour <= 4:
                 hour += 12
