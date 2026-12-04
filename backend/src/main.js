@@ -52,14 +52,27 @@ async function collectBody(req) {
   return undefined;
 }
 
+const CORS_HEADERS = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS',
+  'access-control-allow-headers': 'Content-Type,Authorization,X-Requested-With',
+};
+
+function preflightResponse() {
+  return new Response(null, { status: 204, headers: CORS_HEADERS });
+}
+
 async function functionHandler(context = {}) {
   const { req, res, log, error } = context;
-  if (log) log(`[lasdo-backend] ${(req && req.method) || 'GET'} ${(req && req.path) || '/'}`);
+  const method = (req && req.method) || 'GET';
+  if (log) log(`[lasdo-backend] ${method} ${(req && req.path) || '/'}`);
+
+  // Preflight CORS ditangani langsung di adapter (edge Appwrite gagal forward OPTIONS)
+  if (method === 'OPTIONS') return preflightResponse();
 
   await ensureServer();
 
   const url = `http://127.0.0.1:${port}${(req && req.path) || '/'}${req.queryString ? `?${req.queryString}` : ''}`;
-  const method = (req && req.method) || 'GET';
 
   const fetchOptions = { method, headers: forwardHeaders(req) };
   if (method !== 'GET' && method !== 'HEAD') {
