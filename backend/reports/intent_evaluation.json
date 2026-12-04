@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-04T05:56:11.544842+00:00",
+  "generatedAt": "2026-12-04T07:33:34.619967+00:00",
   "dataset": {
     "totalRawSamples": 396,
     "deduplicatedSamples": 395,
@@ -63,7 +63,7 @@
       "testMacroRecall": 0.8182,
       "testMacroF1": 0.8072,
       "testWeightedF1": 0.8037,
-      "avgInferenceLatencyMs": 0.1003,
+      "avgInferenceLatencyMs": 0.1959,
       "perIntent": {
         "batalkan_booking": {
           "precision": 1.0,
@@ -357,7 +357,7 @@
       "testMacroRecall": 0.8,
       "testMacroF1": 0.7819,
       "testWeightedF1": 0.7811,
-      "avgInferenceLatencyMs": 0.0146,
+      "avgInferenceLatencyMs": 0.0332,
       "perIntent": {
         "batalkan_booking": {
           "precision": 1.0,
@@ -657,7 +657,7 @@
       "testMacroRecall": 0.703,
       "testMacroF1": 0.6693,
       "testWeightedF1": 0.6696,
-      "avgInferenceLatencyMs": 0.0134,
+      "avgInferenceLatencyMs": 0.0305,
       "perIntent": {
         "batalkan_booking": {
           "precision": 1.0,
@@ -994,7 +994,7 @@
     "testMacroRecall": 0.8182,
     "testMacroF1": 0.8072,
     "testWeightedF1": 0.8037,
-    "avgInferenceLatencyMs": 0.1003,
+    "avgInferenceLatencyMs": 0.1959,
     "perIntent": {
       "batalkan_booking": {
         "precision": 1.0,

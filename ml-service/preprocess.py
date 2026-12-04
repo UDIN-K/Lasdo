@@ -164,11 +164,12 @@ def normalize_and_mask(text: str) -> str:
     clean = _TIME_COLON_RE.sub(" __time__ ", clean)
     # Pertahankan kata "jam"/"pukul" sambil memasking angka jam konkret
     clean = re.sub(r"\b(jam|pukul)\s+\d{1,2}\b", r"\1 __time__", clean)
-    # Normalisasi frasa "di mana" -> "dimana" agar tidak hilang saat stopword removal
+    # Normalisasi frasa & singkatan tanggal sebelum named-date masking
+    clean = re.sub(r"\btgl\b", "tanggal", clean)
     clean = re.sub(r"\bdi\s+mana\b", "dimana", clean)
     clean = re.sub(r"\bm-banking\b", "mbanking", clean)
     clean = re.sub(r"\be-wallet\b", "ewallet", clean)
-    # Masking tanggal bergaya "tanggal 20" / "15 desember" setelah jam ditangani
+    # Masking tanggal bergaya "tanggal 20" / "tgl 20" / "15 desember" setelah jam ditangani
     clean = _NAMED_DATE_RE.sub(" __date__ ", clean)
 
     # Hapus karakter selain huruf, angka, spasi, underscore (untuk placeholder)
@@ -236,7 +237,7 @@ def extract_entities(message: str, now: datetime | None = None) -> Dict[str, str
     elif re.search(r"\bbesok\b|\bbsk\b", message, re.IGNORECASE):
         entities["dateHint"] = (ref + timedelta(days=1)).strftime("%Y-%m-%d")
     elif re.search(
-        r"\bhari ini\b|\bmalam ini\b|\bsore ini\b|\bpengumuman sekarang\b|\bsekarang\b|\bnanti malam\b|\bnanti sore\b|\bnanti\b",
+        r"\bhari ini\b|\bpagi ini\b|\bsiang ini\b|\bsore ini\b|\bmalam ini\b|\bsekarang\b|\bnanti malam\b|\bnanti sore\b|\bnanti\b",
         message,
         re.IGNORECASE,
     ):

@@ -1,6 +1,6 @@
 # Laporan Evaluasi & Perbandingan Model Intent Classification — Lasdo Family Futsal
 
-- **Tanggal Training**: 2026-12-04T05:56:11.544842+00:00
+- **Tanggal Training**: 2026-12-04T07:33:34.619967+00:00
 - **Model Terpilih (Macro-F1 Test Tertinggi)**: **LinearSVC + CalibratedClassifierCV**
 - **Dataset**: 395 sampel unik ter-normalisasi (dari 396 sampel mentah, 11 intent, sumber sintetis terkurasi)
 - **Skema Split**: Stratified **70% Train (276) / 15% Validation (59) / 15% Test (60)** + **5-Fold Stratified CV** pada Train
@@ -19,9 +19,9 @@
 
 | Model | CV Macro-F1 (Train) | Accuracy | Macro-Precision | Macro-Recall | Macro-F1 | Weighted-F1 | Latensi (ms/pesan) |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| LinearSVC + CalibratedClassifierCV **(Terpilih)** | 0.6456 ± 0.0364 | 81.67% | 0.8355 | 0.8182 | **0.8072** | 0.8037 | 0.1003 |
-| Logistic Regression (Multinomial) | 0.6470 ± 0.0574 | 80.00% | 0.8214 | 0.8000 | **0.7819** | 0.7811 | 0.0146 |
-| Multinomial Naive Bayes | 0.5981 ± 0.0232 | 70.00% | 0.6544 | 0.7030 | **0.6693** | 0.6696 | 0.0134 |
+| LinearSVC + CalibratedClassifierCV **(Terpilih)** | 0.6456 ± 0.0364 | 81.67% | 0.8355 | 0.8182 | **0.8072** | 0.8037 | 0.1959 |
+| Logistic Regression (Multinomial) | 0.6470 ± 0.0574 | 80.00% | 0.8214 | 0.8000 | **0.7819** | 0.7811 | 0.0332 |
+| Multinomial Naive Bayes | 0.5981 ± 0.0232 | 70.00% | 0.6544 | 0.7030 | **0.6693** | 0.6696 | 0.0305 |
 
 ## 3. Metrik Per Kelas — Model Terpilih
 

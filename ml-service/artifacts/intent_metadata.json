@@ -1,6 +1,6 @@
 {
   "modelType": "LinearSVC + CalibratedClassifierCV",
-  "trainedAt": "2026-12-04T05:56:11.544842+00:00",
+  "trainedAt": "2026-12-04T07:33:34.619967+00:00",
   "numSamples": 395,
   "numFeatures": 1551,
   "labels": [
