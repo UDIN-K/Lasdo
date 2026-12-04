@@ -1,0 +1,34 @@
+{
+  "modelType": "LinearSVC + CalibratedClassifierCV",
+  "trainedAt": "2026-12-04T05:56:11.544842+00:00",
+  "numSamples": 395,
+  "numFeatures": 1551,
+  "labels": [
+    "batalkan_booking",
+    "booking",
+    "cek_ketersediaan",
+    "komplain",
+    "lainnya",
+    "sapaan",
+    "status_pembayaran",
+    "tanya_fasilitas",
+    "tanya_harga",
+    "tanya_lokasi_jam",
+    "ubah_jadwal"
+  ],
+  "thresholds": {
+    "t_low": 0.35,
+    "t_high": 0.45
+  },
+  "testMetrics": {
+    "accuracy": 0.8167,
+    "macroPrecision": 0.8355,
+    "macroRecall": 0.8182,
+    "macroF1": 0.8072,
+    "weightedF1": 0.8037
+  },
+  "preprocessing": {
+    "stemmer": "PySastrawi",
+    "tfidf": "word_unigram_bigram_sublinear_no_char_ngram"
+  }
+}

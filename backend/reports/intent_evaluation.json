@@ -1,0 +1,1366 @@
+{
+  "generatedAt": "2026-12-04T05:56:11.544842+00:00",
+  "dataset": {
+    "totalRawSamples": 396,
+    "deduplicatedSamples": 395,
+    "removedNormalizedDuplicates": 1,
+    "numIntents": 11,
+    "isSyntheticData": true,
+    "perIntentCounts": {
+      "sapaan": 35,
+      "tanya_harga": 38,
+      "tanya_fasilitas": 36,
+      "tanya_lokasi_jam": 35,
+      "cek_ketersediaan": 38,
+      "booking": 36,
+      "ubah_jadwal": 34,
+      "batalkan_booking": 34,
+      "status_pembayaran": 35,
+      "komplain": 34,
+      "lainnya": 40
+    },
+    "splitCounts": {
+      "train": 276,
+      "validation": 59,
+      "test": 60
+    }
+  },
+  "preprocessing": {
+    "entityMasking": [
+      "__booking_code__",
+      "__phone_number__",
+      "__time__",
+      "__date__"
+    ],
+    "slangMapSize": 63,
+    "selectiveStopwordsCount": 53,
+    "protectedWordsCount": 79,
+    "stemmer": "PySastrawi (StemmerFactory)",
+    "vectorizer": "TfidfVectorizer(ngram_range=(1, 2), analyzer='word', sublinear_tf=True)"
+  },
+  "labels": [
+    "batalkan_booking",
+    "booking",
+    "cek_ketersediaan",
+    "komplain",
+    "lainnya",
+    "sapaan",
+    "status_pembayaran",
+    "tanya_fasilitas",
+    "tanya_harga",
+    "tanya_lokasi_jam",
+    "ubah_jadwal"
+  ],
+  "comparison": [
+    {
+      "modelName": "LinearSVC + CalibratedClassifierCV",
+      "cvMacroF1Mean": 0.6456,
+      "cvMacroF1Std": 0.0364,
+      "valAccuracy": 0.661,
+      "valMacroF1": 0.6462,
+      "testAccuracy": 0.8167,
+      "testMacroPrecision": 0.8355,
+      "testMacroRecall": 0.8182,
+      "testMacroF1": 0.8072,
+      "testWeightedF1": 0.8037,
+      "avgInferenceLatencyMs": 0.1003,
+      "perIntent": {
+        "batalkan_booking": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 5
+        },
+        "booking": {
+          "precision": 0.75,
+          "recall": 0.5,
+          "f1": 0.6,
+          "support": 6
+        },
+        "cek_ketersediaan": {
+          "precision": 0.8333,
+          "recall": 1.0,
+          "f1": 0.9091,
+          "support": 5
+        },
+        "komplain": {
+          "precision": 1.0,
+          "recall": 0.4,
+          "f1": 0.5714,
+          "support": 5
+        },
+        "lainnya": {
+          "precision": 0.8333,
+          "recall": 0.8333,
+          "f1": 0.8333,
+          "support": 6
+        },
+        "sapaan": {
+          "precision": 0.8571,
+          "recall": 1.0,
+          "f1": 0.9231,
+          "support": 6
+        },
+        "status_pembayaran": {
+          "precision": 0.8333,
+          "recall": 1.0,
+          "f1": 0.9091,
+          "support": 5
+        },
+        "tanya_fasilitas": {
+          "precision": 0.6667,
+          "recall": 0.6667,
+          "f1": 0.6667,
+          "support": 6
+        },
+        "tanya_harga": {
+          "precision": 0.75,
+          "recall": 0.6,
+          "f1": 0.6667,
+          "support": 5
+        },
+        "tanya_lokasi_jam": {
+          "precision": 0.6667,
+          "recall": 1.0,
+          "f1": 0.8,
+          "support": 6
+        },
+        "ubah_jadwal": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 5
+        }
+      },
+      "confusionMatrix": [
+        [
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          3,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          2,
+          1,
+          0,
+          0,
+          1,
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          6,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          4,
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          3,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          6,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          5
+        ]
+      ],
+      "misclassified": [
+        {
+          "preprocessedText": "parkir beranta tidak ada jaga",
+          "actual": "komplain",
+          "predicted": "tanya_fasilitas",
+          "confidence": 0.6346
+        },
+        {
+          "preprocessedText": "ukur lapang berapa meter",
+          "actual": "tanya_fasilitas",
+          "predicted": "tanya_harga",
+          "confidence": 0.4579
+        },
+        {
+          "preprocessedText": "berapa biaya sewa lapang jam",
+          "actual": "tanya_harga",
+          "predicted": "booking",
+          "confidence": 0.4507
+        },
+        {
+          "preprocessedText": "lantai licin bahaya",
+          "actual": "komplain",
+          "predicted": "lainnya",
+          "confidence": 0.4115
+        },
+        {
+          "preprocessedText": "tugas datang lambat buka lapang",
+          "actual": "komplain",
+          "predicted": "tanya_lokasi_jam",
+          "confidence": 0.605
+        },
+        {
+          "preprocessedText": "reservasi lapang acara komunitas",
+          "actual": "booking",
+          "predicted": "tanya_fasilitas",
+          "confidence": 0.4007
+        },
+        {
+          "preprocessedText": "booking sparing lusa malam",
+          "actual": "booking",
+          "predicted": "cek_ketersediaan",
+          "confidence": 0.393
+        },
+        {
+          "preprocessedText": "transfer rekening mana mau bayar",
+          "actual": "tanya_harga",
+          "predicted": "tanya_lokasi_jam",
+          "confidence": 0.4547
+        },
+        {
+          "preprocessedText": "pesan tempat turnamen kantor",
+          "actual": "booking",
+          "predicted": "tanya_lokasi_jam",
+          "confidence": 0.3017
+        },
+        {
+          "preprocessedText": "fasilitas apa kakak",
+          "actual": "tanya_fasilitas",
+          "predicted": "sapaan",
+          "confidence": 0.5085
+        },
+        {
+          "preprocessedText": "tulis kode python bubble sort",
+          "actual": "lainnya",
+          "predicted": "status_pembayaran",
+          "confidence": 0.5415
+        }
+      ]
+    },
+    {
+      "modelName": "Logistic Regression (Multinomial)",
+      "cvMacroF1Mean": 0.647,
+      "cvMacroF1Std": 0.0574,
+      "valAccuracy": 0.6949,
+      "valMacroF1": 0.6632,
+      "testAccuracy": 0.8,
+      "testMacroPrecision": 0.8214,
+      "testMacroRecall": 0.8,
+      "testMacroF1": 0.7819,
+      "testWeightedF1": 0.7811,
+      "avgInferenceLatencyMs": 0.0146,
+      "perIntent": {
+        "batalkan_booking": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 5
+        },
+        "booking": {
+          "precision": 0.6667,
+          "recall": 0.6667,
+          "f1": 0.6667,
+          "support": 6
+        },
+        "cek_ketersediaan": {
+          "precision": 0.8333,
+          "recall": 1.0,
+          "f1": 0.9091,
+          "support": 5
+        },
+        "komplain": {
+          "precision": 1.0,
+          "recall": 0.2,
+          "f1": 0.3333,
+          "support": 5
+        },
+        "lainnya": {
+          "precision": 0.8333,
+          "recall": 0.8333,
+          "f1": 0.8333,
+          "support": 6
+        },
+        "sapaan": {
+          "precision": 0.8571,
+          "recall": 1.0,
+          "f1": 0.9231,
+          "support": 6
+        },
+        "status_pembayaran": {
+          "precision": 0.7143,
+          "recall": 1.0,
+          "f1": 0.8333,
+          "support": 5
+        },
+        "tanya_fasilitas": {
+          "precision": 0.6667,
+          "recall": 0.6667,
+          "f1": 0.6667,
+          "support": 6
+        },
+        "tanya_harga": {
+          "precision": 0.75,
+          "recall": 0.6,
+          "f1": 0.6667,
+          "support": 5
+        },
+        "tanya_lokasi_jam": {
+          "precision": 0.7143,
+          "recall": 0.8333,
+          "f1": 0.7692,
+          "support": 6
+        },
+        "ubah_jadwal": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 5
+        }
+      },
+      "confusionMatrix": [
+        [
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          4,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          0,
+          1,
+          1,
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          6,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          4,
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          3,
+          1,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          5
+        ]
+      ],
+      "misclassified": [
+        {
+          "preprocessedText": "parkir beranta tidak ada jaga",
+          "actual": "komplain",
+          "predicted": "tanya_fasilitas",
+          "confidence": 0.6041
+        },
+        {
+          "preprocessedText": "ukur lapang berapa meter",
+          "actual": "tanya_fasilitas",
+          "predicted": "tanya_harga",
+          "confidence": 0.3551
+        },
+        {
+          "preprocessedText": "berapa biaya sewa lapang jam",
+          "actual": "tanya_harga",
+          "predicted": "booking",
+          "confidence": 0.3536
+        },
+        {
+          "preprocessedText": "lantai licin bahaya",
+          "actual": "komplain",
+          "predicted": "lainnya",
+          "confidence": 0.1535
+        },
+        {
+          "preprocessedText": "jam __time__ pagi sudah buka",
+          "actual": "tanya_lokasi_jam",
+          "predicted": "booking",
+          "confidence": 0.2616
+        },
+        {
+          "preprocessedText": "tugas datang lambat buka lapang",
+          "actual": "komplain",
+          "predicted": "tanya_lokasi_jam",
+          "confidence": 0.3307
+        },
+        {
+          "preprocessedText": "reservasi lapang acara komunitas",
+          "actual": "booking",
+          "predicted": "tanya_fasilitas",
+          "confidence": 0.1879
+        },
+        {
+          "preprocessedText": "booking sparing lusa malam",
+          "actual": "booking",
+          "predicted": "cek_ketersediaan",
+          "confidence": 0.1953
+        },
+        {
+          "preprocessedText": "transfer rekening mana mau bayar",
+          "actual": "tanya_harga",
+          "predicted": "tanya_lokasi_jam",
+          "confidence": 0.174
+        },
+        {
+          "preprocessedText": "fasilitas apa kakak",
+          "actual": "tanya_fasilitas",
+          "predicted": "sapaan",
+          "confidence": 0.3058
+        },
+        {
+          "preprocessedText": "tulis kode python bubble sort",
+          "actual": "lainnya",
+          "predicted": "status_pembayaran",
+          "confidence": 0.2595
+        },
+        {
+          "preprocessedText": "mohon baik net sudah robek",
+          "actual": "komplain",
+          "predicted": "status_pembayaran",
+          "confidence": 0.18
+        }
+      ]
+    },
+    {
+      "modelName": "Multinomial Naive Bayes",
+      "cvMacroF1Mean": 0.5981,
+      "cvMacroF1Std": 0.0232,
+      "valAccuracy": 0.6102,
+      "valMacroF1": 0.5924,
+      "testAccuracy": 0.7,
+      "testMacroPrecision": 0.6544,
+      "testMacroRecall": 0.703,
+      "testMacroF1": 0.6693,
+      "testWeightedF1": 0.6696,
+      "avgInferenceLatencyMs": 0.0134,
+      "perIntent": {
+        "batalkan_booking": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 5
+        },
+        "booking": {
+          "precision": 0.5,
+          "recall": 0.5,
+          "f1": 0.5,
+          "support": 6
+        },
+        "cek_ketersediaan": {
+          "precision": 0.6667,
+          "recall": 0.8,
+          "f1": 0.7273,
+          "support": 5
+        },
+        "komplain": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 5
+        },
+        "lainnya": {
+          "precision": 0.8,
+          "recall": 0.6667,
+          "f1": 0.7273,
+          "support": 6
+        },
+        "sapaan": {
+          "precision": 0.8571,
+          "recall": 1.0,
+          "f1": 0.9231,
+          "support": 6
+        },
+        "status_pembayaran": {
+          "precision": 0.625,
+          "recall": 1.0,
+          "f1": 0.7692,
+          "support": 5
+        },
+        "tanya_fasilitas": {
+          "precision": 0.5714,
+          "recall": 0.6667,
+          "f1": 0.6154,
+          "support": 6
+        },
+        "tanya_harga": {
+          "precision": 0.4286,
+          "recall": 0.6,
+          "f1": 0.5,
+          "support": 5
+        },
+        "tanya_lokasi_jam": {
+          "precision": 0.75,
+          "recall": 0.5,
+          "f1": 0.6,
+          "support": 6
+        },
+        "ubah_jadwal": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 5
+        }
+      },
+      "confusionMatrix": [
+        [
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          3,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          4,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          0,
+          1,
+          0,
+          1,
+          1,
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          4,
+          0,
+          1,
+          0,
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          6,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          4,
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          3,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          3,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          5
+        ]
+      ],
+      "misclassified": [
+        {
+          "preprocessedText": "mana lokasi gedung serbaguna",
+          "actual": "tanya_lokasi_jam",
+          "predicted": "tanya_fasilitas",
+          "confidence": 0.2152
+        },
+        {
+          "preprocessedText": "parkir beranta tidak ada jaga",
+          "actual": "komplain",
+          "predicted": "tanya_fasilitas",
+          "confidence": 0.3909
+        },
+        {
+          "preprocessedText": "ukur lapang berapa meter",
+          "actual": "tanya_fasilitas",
+          "predicted": "tanya_harga",
+          "confidence": 0.2926
+        },
+        {
+          "preprocessedText": "berapa biaya sewa lapang jam",
+          "actual": "tanya_harga",
+          "predicted": "booking",
+          "confidence": 0.4029
+        },
+        {
+          "preprocessedText": "ingin aju komplain resmi",
+          "actual": "komplain",
+          "predicted": "booking",
+          "confidence": 0.1447
+        },
+        {
+          "preprocessedText": "lantai licin bahaya",
+          "actual": "komplain",
+          "predicted": "lainnya",
+          "confidence": 0.1014
+        },
+        {
+          "preprocessedText": "jam __time__ pagi sudah buka",
+          "actual": "tanya_lokasi_jam",
+          "predicted": "cek_ketersediaan",
+          "confidence": 0.3429
+        },
+        {
+          "preprocessedText": "apa hukum newton",
+          "actual": "lainnya",
+          "predicted": "tanya_harga",
+          "confidence": 0.2243
+        },
+        {
+          "preprocessedText": "apakah buka saat hari libur nasional",
+          "actual": "tanya_lokasi_jam",
+          "predicted": "tanya_harga",
+          "confidence": 0.2555
+        },
+        {
+          "preprocessedText": "tugas datang lambat buka lapang",
+          "actual": "komplain",
+          "predicted": "tanya_lokasi_jam",
+          "confidence": 0.2355
+        },
+        {
+          "preprocessedText": "reservasi lapang acara komunitas",
+          "actual": "booking",
+          "predicted": "tanya_fasilitas",
+          "confidence": 0.1629
+        },
+        {
+          "preprocessedText": "jadwal lapang rabu malam penuh tidak",
+          "actual": "cek_ketersediaan",
+          "predicted": "booking",
+          "confidence": 0.2247
+        },
+        {
+          "preprocessedText": "booking sparing lusa malam",
+          "actual": "booking",
+          "predicted": "cek_ketersediaan",
+          "confidence": 0.2727
+        },
+        {
+          "preprocessedText": "transfer rekening mana mau bayar",
+          "actual": "tanya_harga",
+          "predicted": "status_pembayaran",
+          "confidence": 0.1519
+        },
+        {
+          "preprocessedText": "pesan tempat turnamen kantor",
+          "actual": "booking",
+          "predicted": "tanya_harga",
+          "confidence": 0.1487
+        },
+        {
+          "preprocessedText": "fasilitas apa kakak",
+          "actual": "tanya_fasilitas",
+          "predicted": "sapaan",
+          "confidence": 0.1831
+        },
+        {
+          "preprocessedText": "tulis kode python bubble sort",
+          "actual": "lainnya",
+          "predicted": "status_pembayaran",
+          "confidence": 0.2935
+        },
+        {
+          "preprocessedText": "mohon baik net sudah robek",
+          "actual": "komplain",
+          "predicted": "status_pembayaran",
+          "confidence": 0.1506
+        }
+      ]
+    }
+  ],
+  "winner": {
+    "modelName": "LinearSVC + CalibratedClassifierCV",
+    "cvMacroF1Mean": 0.6456,
+    "cvMacroF1Std": 0.0364,
+    "valAccuracy": 0.661,
+    "valMacroF1": 0.6462,
+    "testAccuracy": 0.8167,
+    "testMacroPrecision": 0.8355,
+    "testMacroRecall": 0.8182,
+    "testMacroF1": 0.8072,
+    "testWeightedF1": 0.8037,
+    "avgInferenceLatencyMs": 0.1003,
+    "perIntent": {
+      "batalkan_booking": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 5
+      },
+      "booking": {
+        "precision": 0.75,
+        "recall": 0.5,
+        "f1": 0.6,
+        "support": 6
+      },
+      "cek_ketersediaan": {
+        "precision": 0.8333,
+        "recall": 1.0,
+        "f1": 0.9091,
+        "support": 5
+      },
+      "komplain": {
+        "precision": 1.0,
+        "recall": 0.4,
+        "f1": 0.5714,
+        "support": 5
+      },
+      "lainnya": {
+        "precision": 0.8333,
+        "recall": 0.8333,
+        "f1": 0.8333,
+        "support": 6
+      },
+      "sapaan": {
+        "precision": 0.8571,
+        "recall": 1.0,
+        "f1": 0.9231,
+        "support": 6
+      },
+      "status_pembayaran": {
+        "precision": 0.8333,
+        "recall": 1.0,
+        "f1": 0.9091,
+        "support": 5
+      },
+      "tanya_fasilitas": {
+        "precision": 0.6667,
+        "recall": 0.6667,
+        "f1": 0.6667,
+        "support": 6
+      },
+      "tanya_harga": {
+        "precision": 0.75,
+        "recall": 0.6,
+        "f1": 0.6667,
+        "support": 5
+      },
+      "tanya_lokasi_jam": {
+        "precision": 0.6667,
+        "recall": 1.0,
+        "f1": 0.8,
+        "support": 6
+      },
+      "ubah_jadwal": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 5
+      }
+    },
+    "confusionMatrix": [
+      [
+        5,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        3,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        5,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        2,
+        1,
+        0,
+        0,
+        1,
+        0,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        5,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        6,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        5,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        4,
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        6,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        5
+      ]
+    ],
+    "misclassified": [
+      {
+        "preprocessedText": "parkir beranta tidak ada jaga",
+        "actual": "komplain",
+        "predicted": "tanya_fasilitas",
+        "confidence": 0.6346
+      },
+      {
+        "preprocessedText": "ukur lapang berapa meter",
+        "actual": "tanya_fasilitas",
+        "predicted": "tanya_harga",
+        "confidence": 0.4579
+      },
+      {
+        "preprocessedText": "berapa biaya sewa lapang jam",
+        "actual": "tanya_harga",
+        "predicted": "booking",
+        "confidence": 0.4507
+      },
+      {
+        "preprocessedText": "lantai licin bahaya",
+        "actual": "komplain",
+        "predicted": "lainnya",
+        "confidence": 0.4115
+      },
+      {
+        "preprocessedText": "tugas datang lambat buka lapang",
+        "actual": "komplain",
+        "predicted": "tanya_lokasi_jam",
+        "confidence": 0.605
+      },
+      {
+        "preprocessedText": "reservasi lapang acara komunitas",
+        "actual": "booking",
+        "predicted": "tanya_fasilitas",
+        "confidence": 0.4007
+      },
+      {
+        "preprocessedText": "booking sparing lusa malam",
+        "actual": "booking",
+        "predicted": "cek_ketersediaan",
+        "confidence": 0.393
+      },
+      {
+        "preprocessedText": "transfer rekening mana mau bayar",
+        "actual": "tanya_harga",
+        "predicted": "tanya_lokasi_jam",
+        "confidence": 0.4547
+      },
+      {
+        "preprocessedText": "pesan tempat turnamen kantor",
+        "actual": "booking",
+        "predicted": "tanya_lokasi_jam",
+        "confidence": 0.3017
+      },
+      {
+        "preprocessedText": "fasilitas apa kakak",
+        "actual": "tanya_fasilitas",
+        "predicted": "sapaan",
+        "confidence": 0.5085
+      },
+      {
+        "preprocessedText": "tulis kode python bubble sort",
+        "actual": "lainnya",
+        "predicted": "status_pembayaran",
+        "confidence": 0.5415
+      }
+    ]
+  },
+  "thresholds": {
+    "t_low": 0.35,
+    "t_high": 0.45,
+    "valInDomainCorrectConf": {
+      "count": 36,
+      "min": 0.2604,
+      "p10": 0.4067,
+      "median": 0.6526
+    },
+    "valInDomainWrongConf": {
+      "count": 17,
+      "max": 0.6937,
+      "values": [
+        0.5473,
+        0.4321,
+        0.3507,
+        0.2571,
+        0.4426,
+        0.4951,
+        0.297,
+        0.4232,
+        0.4101,
+        0.436,
+        0.4053,
+        0.6937,
+        0.5625,
+        0.4079,
+        0.5284,
+        0.3542,
+        0.4783
+      ]
+    },
+    "gridSearchCandidates": [
+      {
+        "t_low": 0.35,
+        "t_high": 0.45,
+        "directAccuracy": 0.8333,
+        "directCoverage": 0.6792,
+        "clarificationCount": 11,
+        "falseFallbackInDomain": 6,
+        "oodCatchRate": 0.8333,
+        "compositeScore": 0.6775
+      },
+      {
+        "t_low": 0.25,
+        "t_high": 0.45,
+        "directAccuracy": 0.8333,
+        "directCoverage": 0.6792,
+        "clarificationCount": 16,
+        "falseFallbackInDomain": 1,
+        "oodCatchRate": 0.6667,
+        "compositeScore": 0.6725
+      },
+      {
+        "t_low": 0.35,
+        "t_high": 0.6,
+        "directAccuracy": 0.9565,
+        "directCoverage": 0.434,
+        "clarificationCount": 24,
+        "falseFallbackInDomain": 6,
+        "oodCatchRate": 0.8333,
+        "compositeScore": 0.6716
+      },
+      {
+        "t_low": 0.25,
+        "t_high": 0.6,
+        "directAccuracy": 0.9565,
+        "directCoverage": 0.434,
+        "clarificationCount": 29,
+        "falseFallbackInDomain": 1,
+        "oodCatchRate": 0.6667,
+        "compositeScore": 0.6666
+      },
+      {
+        "t_low": 0.35,
+        "t_high": 0.5,
+        "directAccuracy": 0.8667,
+        "directCoverage": 0.566,
+        "clarificationCount": 17,
+        "falseFallbackInDomain": 6,
+        "oodCatchRate": 0.8333,
+        "compositeScore": 0.6642
+      }
+    ],
+    "rationale": "Dipilih T_low=0.35 dan T_high=0.45 dari optimasi skor komposit pada validation set (N=59). Confidence di bawah 0.35 (atau kelas 'lainnya') diarahkan ke fallback guardrail; rentang [0.35, 0.45) memicu rute klarifikasi top-3 agar kesalahan tidak langsung mengeksekusi aksi; dan confidence >= 0.45 mengeksekusi FAQ/aksi langsung."
+  }
+}
