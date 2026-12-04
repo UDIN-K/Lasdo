@@ -284,7 +284,7 @@ function buildActionReply(classification) {
     if (entities.timeHint) hints.push(`jam **${entities.timeHint} WIB**`);
     const hintText =
       hints.length > 0
-        ? `Kami mendeteksi rencana jadwal Anda untuk ${hints.join(' pukul ')}. `
+        ? `Kami mendeteksi rencana jadwal Anda untuk ${hints.join(' pukul ')}. `.replace(' pukul jam ', ' pukul ')
         : '';
 
     return {
@@ -415,13 +415,50 @@ async function generateGeminiFaqReply(userQuestion, classification) {
  * 2. Routing berdasarkan field `route`: faq / action / clarification / fallback.
  * 3. Bila API intent tidak terjangkau / timeout: gunakan fallback template aman (bukan model JS kedua) + log.
  */
+const DOMAIN_ANCHOR_KEYWORDS = [
+  'futsal', 'lapangan', 'serbaguna', 'aula', 'lasdo', 'booking', 'boking',
+  'reservasi', 'sewa', 'jadwal', 'slot', 'qris', 'reschedule', 'batal',
+  'shower', 'musholla', 'kantin', 'parkir', 'rompi', 'bola', 'wasit',
+];
+
+const STRICT_OOD_KEYWORDS = [
+  'siapa presiden', 'presiden', 'resep', 'koding', 'coding', 'javascript', 'python',
+  'matematika', 'fisika', 'politik', 'pemilu', 'cuaca', 'prakiraan cuaca', 'ibu kota',
+  'terjemahkan', 'translate', 'novel', 'cerita lucu', 'film', 'netflix', 'saham',
+  'ihsg', 'bbca', 'crypto', 'bitcoin', 'curhat', 'sedih', 'puisi', 'dongeng',
+  'lagu', 'artis', 'piala dunia', 'liga champions',
+];
+
+function isExplicitlyOutOfContext(question) {
+  const q = question.toLowerCase();
+  if (DOMAIN_ANCHOR_KEYWORDS.some((kw) => q.includes(kw))) {
+    return false;
+  }
+  return STRICT_OOD_KEYWORDS.some((kw) => q.includes(kw));
+}
+
 async function processChatbotMessage(message) {
   if (!message || typeof message !== 'string' || message.trim().length === 0) {
-    throw new Error('Pesan pertanyaan tidak boleh kosong.');
+    const err = new Error('Pesan pertanyaan tidak boleh kosong.');
+    err.statusCode = 400;
+    throw err;
   }
 
   const userQuestion = message.trim();
   const intentResult = await getIntentClassification(userQuestion);
+
+  if (isExplicitlyOutOfContext(userQuestion)) {
+    return {
+      ...buildFallbackGuardrailReply(),
+      intent: 'lainnya',
+      confidence: intentResult.confidence,
+      candidates: intentResult.candidates || [],
+      route: 'fallback',
+      entities: intentResult.entities || {},
+      lowConfidence: true,
+      modelType: intentResult.modelType,
+    };
+  }
 
   // Bila FastAPI tidak terjangkau / belum disetel -> fallback template aman
   if (intentResult.source !== 'external_ml_api') {
