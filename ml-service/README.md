@@ -2,6 +2,8 @@
 
 Layanan REST API **FastAPI** khusus klasifikasi maksud pesan pelanggan (`intent` + `confidence`) untuk chatbot FAQ **Lasdo Family Futsal** (Deliverable Gen AI — Yovana Ibnu Sina, Tim A26-CS150).
 
+---
+
 ## 1. Menjalankan Secara Lokal
 
 ```bash
@@ -21,45 +23,54 @@ python train_intent.py
 uvicorn app:app --host 0.0.0.0 --port 8001
 ```
 
-Dokumentasi interaktif Swagger tersedia di `http://localhost:8001/docs`.
+- **Swagger UI:** `http://localhost:8001/docs`
+- **Kontrak API Lengkap:** Lihat [`API_CONTRACT.md`](./API_CONTRACT.md)
 
-## 2. Kontrak API
+### Menjalankan via Docker Lokal
 
-### `GET /health`
-Memeriksa status layanan, model aktif, daftar label, dan ambang routing (`t_low`, `t_high`).
-
-### `POST /classify-intent`
-**Request body (JSON)**:
-```json
-{
-  "message": "Lapangan kosong jam 19.00 malam ini?"
-}
-```
-*(Field `text` juga diterima sebagai alias opsional; input kosong/non-valid mengembalikan HTTP `400`.)*
-
-**Response `200 OK`**:
-```json
-{
-  "message": "Lapangan kosong jam 19.00 malam ini?",
-  "intent": "cek_ketersediaan",
-  "confidence": 0.9123,
-  "candidates": [
-    { "intent": "cek_ketersediaan", "confidence": 0.9123 },
-    { "intent": "booking", "confidence": 0.0312 },
-    { "intent": "tanya_lokasi_jam", "confidence": 0.0154 }
-  ],
-  "route": "action",
-  "entities": {
-    "dateHint": "2026-12-04",
-    "timeHint": "19:00"
-  },
-  "lowConfidence": false,
-  "modelType": "LinearSVC + CalibratedClassifierCV"
-}
+```bash
+cd ml-service
+docker build -t lasdo-intent-api .
+docker run -p 8001:8001 -e PORT=8001 lasdo-intent-api
 ```
 
-### Aturan Routing (`route`)
-- `fallback`: `intent == "lainnya"`, `confidence < t_low`, atau tidak ada fitur vocabulary yang cocok (noise/OOD total).
-- `clarification`: `t_low <= confidence < t_high` (tampilkan pilihan topik top-3).
-- `faq`: `confidence >= t_high` untuk `sapaan`, `tanya_harga`, `tanya_fasilitas`, `tanya_lokasi_jam`.
-- `action`: `confidence >= t_high` untuk `cek_ketersediaan`, `booking`, `ubah_jadwal`, `batalkan_booking`, `status_pembayaran`, `komplain`.
+---
+
+## 2. Kontrak Ringkas API
+
+- **`GET /health`**: Status layanan, model aktif, daftar label, dan ambang routing (`t_low: 0.35`, `t_high: 0.45`).
+- **`POST /classify-intent`**:
+  - Request: `{"message": "Lapangan kosong jam 19.00 malam ini?"}` (`text` diterima sebagai alias opsional; input kosong/invalid mengembalikan HTTP `400`).
+  - Response: `message`, `intent`, `confidence`, `candidates` (top-3), `route` (`faq` | `action` | `clarification` | `fallback`), `entities` (`bookingCode`, `phoneNumber`, `dateHint`, `timeHint`), `lowConfidence`, `modelType`.
+
+---
+
+## 3. Opsi Persiapan Deployment Free-Tier (Belum Dideploy)
+
+`Dockerfile` di folder ini sudah mendukung variabel `PORT` dinamis (`${PORT:-8001}`), sehingga dapat langsung dipakai pada layanan free-tier berikut:
+
+1. **Render (Web Service — Docker / Python)**:
+   - Root Directory: `ml-service`
+   - Environment: `Docker` (atau Python dengan Start Command: `uvicorn app:app --host 0.0.0.0 --port $PORT`)
+   - Health Check Path: `/health`
+2. **Railway (Service dari subfolder `ml-service`)**:
+   - Root Directory: `ml-service` (otomatis mendeteksi `Dockerfile`)
+   - Generate domain publik Railway, lalu gunakan sebagai `INTENT_MODEL_API_URL`.
+3. **Hugging Face Spaces (Docker SDK)**:
+   - Buat Space bertipe **Docker**, salin isi `ml-service/`, dan atur `app_port: 7860` pada README Space (atau biarkan `PORT=7860` di environment Space).
+
+---
+
+## 4. Environment Variables yang Dibutuhkan
+
+### Pada Layanan `ml-service` (FastAPI)
+| Variabel | Default | Keterangan |
+|---|---|---|
+| `PORT` | `8001` | Port HTTP Uvicorn (diisi otomatis oleh Render/Railway, atau `7860` di HF Spaces). |
+
+### Pada Backend Utama Node.js (`backend/` / root `.env`)
+| Variabel | Contoh Nilai | Wajib | Keterangan |
+|---|---|---|---|
+| `INTENT_MODEL_API_URL` | `https://lasdo-intent-api.onrender.com` (atau `http://127.0.0.1:8001` lokal) | Ya (untuk mode ML aktif) | URL dasar layanan FastAPI. Node otomatis memanggil `${INTENT_MODEL_API_URL}/classify-intent` dengan timeout 5 detik; bila kosong/error, Node beralih ke fallback template aman. |
+| `AI_API_KEY` | *(kunci Gemini API)* | Opsional | Jika diisi, rute `faq` memakai Gemini API (prompt terstruktur + few-shot) dan fallback ke template FAQ bila kuota habis/error. |
+| `AI_MODEL_NAME` | `gemini-1.5-flash` | Opsional | Nama model Gemini untuk jawaban generatif FAQ. |
