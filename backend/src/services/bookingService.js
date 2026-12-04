@@ -404,10 +404,38 @@ function updateBookingStatus(id, updateData) {
   return db.prepare('SELECT * FROM bookings WHERE id = ?').get(id);
 }
 
+// Pesanan terbaru untuk tampilan publik (nama & data pribadi disamarkan)
+function getRecentBookings(limit = 8) {
+  const safeLimit = Math.min(Math.max(parseInt(limit, 10) || 8, 1), 20);
+  const rows = db.prepare(`
+    SELECT booking_code, service_type, customer_name, date, start_hour, end_hour, duration,
+           locked_price_per_hour, total_price, booking_status, payment_status, created_at
+    FROM bookings
+    WHERE booking_status != 'Dibatalkan'
+    ORDER BY datetime(created_at) DESC, id DESC
+    LIMIT ?
+  `).all(safeLimit);
+
+  return rows.map((row) => {
+    const nameParts = String(row.customer_name || '')
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean);
+    let maskedName = 'Pelanggan';
+    if (nameParts.length === 1) {
+      maskedName = nameParts[0];
+    } else if (nameParts.length > 1) {
+      maskedName = `${nameParts[0]} ${nameParts[nameParts.length - 1].charAt(0)}.`;
+    }
+    return { ...row, customer_name: maskedName };
+  });
+}
+
 module.exports = {
   createBooking,
   lookupBooking,
   getAllBookings,
+  getRecentBookings,
   updateBookingStatus,
   isValidIndonesianPhone,
   isValidEmail,

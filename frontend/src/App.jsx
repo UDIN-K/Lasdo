@@ -6,6 +6,7 @@ import PackageStripSection from './components/PackageStripSection';
 import ScheduleSection from './components/ScheduleSection';
 import QrisLookupSection from './components/QrisLookupSection';
 import FacilitiesSection from './components/FacilitiesSection';
+import RecentBookingsSection from './components/RecentBookingsSection';
 import HelpCenterPage from './pages/HelpCenterPage';
 import ChatbotWidget from './components/ChatbotWidget';
 import Footer from './components/Footer';
@@ -74,6 +75,7 @@ export default function App() {
                   scheduleError={scheduleError}
                   onReloadSchedule={loadSchedule}
                 />
+                <RecentBookingsSection />
                 <PackageStripSection />
               </main>
               <ChatbotWidget />

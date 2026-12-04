@@ -28,6 +28,13 @@ export async function createBooking(payload) {
   return data;
 }
 
+export async function fetchRecentBookings(limit = 8) {
+  const res = await fetch(`${API_BASE}/bookings/recent?limit=${limit}`);
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.message || 'Gagal memuat pesanan terbaru.');
+  return data.data.bookings;
+}
+
 export async function lookupBooking(query) {
   const res = await fetch(`${API_BASE}/bookings/lookup?q=${encodeURIComponent(query)}`);
   const data = await res.json();

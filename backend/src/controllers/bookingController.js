@@ -2,6 +2,7 @@ const {
   createBooking,
   lookupBooking,
   getAllBookings,
+  getRecentBookings,
   updateBookingStatus,
 } = require('../services/bookingService');
 const { sendBookingConfirmationEmail } = require('../services/emailService');
@@ -48,6 +49,18 @@ function handleLookupBooking(req, res, next) {
   }
 }
 
+function handleGetRecentBookings(req, res, next) {
+  try {
+    const bookings = getRecentBookings(req.query.limit);
+    res.json({
+      success: true,
+      data: { bookings },
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
 function handleGetAdminBookings(req, res, next) {
   try {
     const result = getAllBookings(req.query);
@@ -77,6 +90,7 @@ function handleUpdateBookingStatus(req, res, next) {
 module.exports = {
   handleCreateBooking,
   handleLookupBooking,
+  handleGetRecentBookings,
   handleGetAdminBookings,
   handleUpdateBookingStatus,
 };
