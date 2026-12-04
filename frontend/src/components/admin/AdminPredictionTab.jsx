@@ -267,13 +267,13 @@ export default function AdminPredictionTab({
                 <div className="flex items-center justify-between">
                   <span className="text-zinc-400">Keyakinan (Confidence):</span>
                   <span className="font-mono font-bold text-zinc-100 tabular-nums">
-                    {(intentResult.confidence * 100).toFixed(1)}%
+                    {(Number(intentResult.confidence || 0) * 100).toFixed(1)}%
                   </span>
                 </div>
                 <div className="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
                   <div
                     className="h-full bg-emerald-500 rounded-full transition-all"
-                    style={{ width: `${Math.min(100, Math.round(intentResult.confidence * 100))}%` }}
+                    style={{ width: `${Math.min(100, Math.round(Number(intentResult.confidence || 0) * 100))}%` }}
                   />
                 </div>
               </div>
@@ -282,14 +282,14 @@ export default function AdminPredictionTab({
                 <div className="pt-2 border-t border-zinc-800 space-y-1">
                   <span className="text-[11px] text-zinc-400 block">Top-3 Kandidat:</span>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
-                    {intentResult.candidates.map((c) => (
+                    {intentResult.candidates.map((c, idx) => (
                       <div
-                        key={c.intent}
+                        key={`${c.intent}-${idx}`}
                         className="px-2 py-1 rounded bg-zinc-900 border border-zinc-800 flex items-center justify-between font-mono text-[11px]"
                       >
                         <span className="text-zinc-300 truncate">{c.intent}</span>
                         <span className="text-emerald-400 ml-1">
-                          {(c.confidence * 100).toFixed(1)}%
+                          {(Number(c.confidence || 0) * 100).toFixed(1)}%
                         </span>
                       </div>
                     ))}

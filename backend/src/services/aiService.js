@@ -6,6 +6,15 @@ const { lookupBooking } = require('./bookingService');
 const { getPricing } = require('./pricingService');
 
 const INTENT_API_TIMEOUT_MS = 5000;
+const MAX_MESSAGE_LENGTH = 500;
+
+function getLocalDateStr() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
 
 const INTENT_DISPLAY_LABELS = {
   sapaan: 'Sapaan / Salam',
@@ -222,7 +231,7 @@ function buildActionReply(classification) {
   const { intent, entities = {} } = classification;
 
   if (intent === 'cek_ketersediaan') {
-    const targetDate = entities.dateHint || new Date().toISOString().split('T')[0];
+    const targetDate = entities.dateHint || getLocalDateStr();
     const schedule = getDailySchedule(targetDate);
     const availableSlots = schedule.slots.filter((s) => s.isAvailable);
 
@@ -416,9 +425,10 @@ async function generateGeminiFaqReply(userQuestion, classification) {
  * 3. Bila API intent tidak terjangkau / timeout: gunakan fallback template aman (bukan model JS kedua) + log.
  */
 const DOMAIN_ANCHOR_KEYWORDS = [
-  'futsal', 'lapangan', 'serbaguna', 'aula', 'lasdo', 'booking', 'boking',
+  'futsal', 'lapangan', 'serbaguna', 'gedung', 'aula', 'lasdo', 'booking', 'boking',
   'reservasi', 'sewa', 'jadwal', 'slot', 'qris', 'reschedule', 'batal',
-  'shower', 'musholla', 'kantin', 'parkir', 'rompi', 'bola', 'wasit',
+  'acara', 'event', 'turnamen', 'sparing',
+  'shower', 'musholla', 'mushola', 'kantin', 'parkir', 'rompi', 'bola', 'wasit',
 ];
 
 const STRICT_OOD_KEYWORDS = [
@@ -445,6 +455,11 @@ async function processChatbotMessage(message) {
   }
 
   const userQuestion = message.trim();
+  if (userQuestion.length > MAX_MESSAGE_LENGTH) {
+    const err = new Error(`Panjang pesan maksimal ${MAX_MESSAGE_LENGTH} karakter.`);
+    err.statusCode = 400;
+    throw err;
+  }
   const intentResult = await getIntentClassification(userQuestion);
 
   if (isExplicitlyOutOfContext(userQuestion)) {
@@ -917,6 +932,11 @@ async function getIntentClassification(text) {
   }
 
   const cleanText = text.trim();
+  if (cleanText.length > MAX_MESSAGE_LENGTH) {
+    const err = new Error(`Panjang pesan maksimal ${MAX_MESSAGE_LENGTH} karakter.`);
+    err.statusCode = 400;
+    throw err;
+  }
   const fallback = classifyIntent(cleanText);
   const intentUrl = resolveIntentApiUrl();
 
@@ -980,6 +1000,7 @@ async function getIntentClassification(text) {
     throw new Error('INVALID_INTENT_PAYLOAD');
   } catch (err) {
     console.warn('[Intent ML API Error - Switching to Safe Template Fallback]', err.message);
+    const isTimeout = err?.name === 'TimeoutError' || /timeout|aborted/i.test(err?.message || '');
     return {
       ...fallback,
       message: cleanText,
@@ -989,7 +1010,7 @@ async function getIntentClassification(text) {
       lowConfidence: false,
       modelType: 'Safe Keyword Template Fallback',
       source: 'local_fallback',
-      fallbackReason: err.message || 'FETCH_ERROR',
+      fallbackReason: isTimeout ? 'INTENT_API_TIMEOUT' : 'INTENT_API_UNAVAILABLE',
     };
   }
 }
