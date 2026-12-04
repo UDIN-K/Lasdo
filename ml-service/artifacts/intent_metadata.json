@@ -1,8 +1,11 @@
 {
   "modelType": "LinearSVC + CalibratedClassifierCV",
-  "trainedAt": "2026-12-04T07:33:34.619967+00:00",
-  "numSamples": 395,
-  "numFeatures": 1551,
+  "featureConfig": "FeatureUnion(word 1-2 + char_wb 3-5)",
+  "trainedAt": "2026-12-04T08:43:34.274645+00:00",
+  "numSamples": 640,
+  "numBaseSamples": 455,
+  "numAugmentedSamples": 185,
+  "numFeatures": 5390,
   "labels": [
     "batalkan_booking",
     "booking",
@@ -17,18 +20,24 @@
     "ubah_jadwal"
   ],
   "thresholds": {
-    "t_low": 0.35,
+    "t_low": 0.25,
     "t_high": 0.45
   },
   "testMetrics": {
-    "accuracy": 0.8167,
-    "macroPrecision": 0.8355,
-    "macroRecall": 0.8182,
-    "macroF1": 0.8072,
-    "weightedF1": 0.8037
+    "accuracy": 0.8406,
+    "macroPrecision": 0.8503,
+    "macroRecall": 0.8433,
+    "macroF1": 0.8412,
+    "weightedF1": 0.8383
+  },
+  "chatStyleMetrics": {
+    "totalCases": 50,
+    "accuracy": 0.9,
+    "macroF1": 0.904
   },
   "preprocessing": {
     "stemmer": "PySastrawi",
-    "tfidf": "word_unigram_bigram_sublinear_no_char_ngram"
+    "slangMapSize": 293,
+    "tfidf": "FeatureUnion(word_1_2_sublinear + char_wb_3_5_min_df_2)"
   }
 }

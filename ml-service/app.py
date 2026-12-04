@@ -157,7 +157,11 @@ def classify_intent(payload: ClassifyIntentRequest):
     # Jika setelah preprocessing tidak ada token sama sekali (mis. hanya tanda baca "??")
     # atau tidak ada satu pun fitur di vocabulary TF-IDF, probabilitas model tidak boleh dipaksa menebak.
     vectorizer = pipeline.named_steps["tfidf"]
-    vocab = vectorizer.vocabulary_
+    if hasattr(vectorizer, "transformer_list"):
+        word_vec = dict(vectorizer.transformer_list).get("word") or vectorizer.transformer_list[0][1]
+        vocab = word_vec.vocabulary_
+    else:
+        vocab = vectorizer.vocabulary_
     tokens = [t for t in preprocessed.split(" ") if t]
     has_known_feature = any(t in vocab for t in tokens)
 

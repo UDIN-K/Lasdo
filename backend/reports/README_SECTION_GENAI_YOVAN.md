@@ -20,46 +20,42 @@ Sebelum integrasi REST API FastAPI ini, chatbot backend (`backend/src/services/a
 
 ## 3. Sumber Dataset & Keseimbangan Kelas
 
-- **Sumber Dataset:** Seluruh **396 sampel kalimat mentah** (395 sampel unik ter-normalisasi, 11 intent) merupakan **data sintetis yang ditulis dan dikurasi manual oleh Tim A26-CS150 (`isSyntheticData: true`)**, **bukan** log percakapan pelanggan asli UMKM. Detail metode pembuatan, aturan anotasi, dan keterbatasan didokumentasikan pada [`backend/data/README.md`](../data/README.md).
-- **Pemeriksaan Keseimbangan Kelas:** Distribusi sampel antar 11 kelas tergolong **seimbang** (`34` hingga `40` sampel per intent; rasio kelas terbanyak terhadap tersedikit = `40 / 34 ≈ 1.18`), sehingga tidak memerlukan teknik *resampling* khusus saat pelatihan:
-  - `lainnya` (40), `tanya_harga` (38), `cek_ketersediaan` (38), `tanya_fasilitas` (36), `booking` (36), `sapaan` (35 unik / 36 mentah), `tanya_lokasi_jam` (35), `status_pembayaran` (35), `ubah_jadwal` (34), `batalkan_booking` (34), `komplain` (34).
+- **Sumber Dataset (`v2.1.0`):** Terdiri dari **458 kalimat dasar mentah** (**455 unik** ter-normalisasi, 11 intent) ditambah **185 variasi augmentasi sintetik** (`augmentedExamples` dengan referensi `parentRaw`, **hanya disuntikkan ke split `train`** saat induknya berada di `train`) sehingga total **640 sampel** tersedia. Seluruhnya merupakan **data sintetis yang ditulis dan dikurasi tim A26-CS150 (`isSyntheticData: true`)**, **bukan** log percakapan pelanggan asli UMKM. Detail metode pembuatan, aturan anotasi, dan keterbatasan didokumentasikan pada [`backend/data/README.md`](../data/README.md).
+- **Pemeriksaan Keseimbangan Kelas (Sampel Dasar):** Distribusi sampel dasar antar 11 kelas **seimbang** (`38` hingga `46` sampel per intent; rasio kelas terbanyak terhadap tersedikit = `46 / 38 ≈ 1.21`), dan jumlah augmentasi dibatasi maksimal 20 variasi per intent:
+  - `tanya_harga` (46), `tanya_fasilitas` (46), `cek_ketersediaan` (43), `booking` (42), `komplain` (42), `lainnya` (42), `status_pembayaran` (40), `sapaan` (39 dedup / 42 mentah), `tanya_lokasi_jam` (39), `ubah_jadwal` (38), `batalkan_booking` (38).
 
 ## 4. Pipeline Preprocessing
 
 Didefinisikan konsisten untuk pelatihan dan inferensi pada [`ml-service/preprocess.py`](../../ml-service/preprocess.py):
 1. **Case folding** (`str.lower()`).
-2. **Entity masking** sebelum tanda baca dihapus (`__booking_code__`, `__phone_number__`, `__time__`, `__date__`) sambil menjaga token konteks seperti `jam` / `pukul`.
-3. **Normalisasi frasa & slang** (`di mana` → `dimana`, serta `SLANG_MAP` 63 entri singkatan/typo umum seperti `brp`, `bsk`, `nggak`, `boking`, `resedul`).
-4. **Stopword removal selektif**: menghapus 53 stopword netral sambil **mempertahankan 79 kata tanya, negasi, dan kata kunci domain** (seperti `berapa`, `kapan`, `dimana`, `tidak`, `bisa`, `batal`, `sudah`, `ramai`, `sepi`).
-5. **Stemming Bahasa Indonesia** menggunakan **PySastrawi** (`StemmerFactory`, melewati token placeholder `__...__`).
-6. **Ekstraksi Fitur TF-IDF**: `TfidfVectorizer(ngram_range=(1, 2), analyzer='word', sublinear_tf=True)` — hanya *word unigram + bigram* (tanpa *character n-gram* mentah agar string acak tidak cocok dengan potongan kata domain).
+2. **Entity masking & normalisasi slang**: normalisasi frasa (`di mana` → `dimana`) dan **`SLANG_MAP` 293 entri** (singkatan tanpa vokal seperti `brp/brpa`, `lpangan`, `nywa`, `bsok`, `mlm`, `resedul`, `btl`, `pke`, `byr`, serta netralisasi partikel chat seperti `dong`, `sih`, `nih`) dijalankan lebih dulu sebelum *regex* tanggal/jam berbasis kata (`bsok`, `jm 7 mlm`) agar placeholder `__booking_code__`, `__phone_number__`, `__time__`, dan `__date__` menangkap singkatan chat dengan konsisten.
+3. **Stopword removal selektif**: menghapus **58** stopword netral sambil **mempertahankan 95 kata tanya, negasi, dan kata kunci domain** (seperti `berapa`, `kapan`, `dimana`, `tidak`, `bisa`, `batal`, `sudah`, `ramai`, `sepi`, `bersih`, `kotor`, `uang`, `sewa`).
+4. **Stemming Bahasa Indonesia** menggunakan **PySastrawi** (`StemmerFactory`, melewati token placeholder `__...__`).
+5. **Ekstraksi Fitur `FeatureUnion`**: penggabungan **`word` unigram+bigram (`ngram_range=(1, 2)`, bobot `1.0`)** dan **`char_wb` (`ngram_range=(3, 5)`, `min_df=2`, bobot `0.5`)** untuk ketahanan terhadap *typo* ringan yang tidak masuk `SLANG_MAP`. Pada API inferensi (`ml-service/app.py`), pengecekan fitur dikenal (`has_known_feature`) tetap memeriksa sub-vectorizer `word` agar string acak seperti `"asdfghjkl"` tidak lolos guardrail hanya karena kecocokan subword `char_wb`.
 
 ## 5. Perbandingan 3 Model, Alasan Pemilihan & Hasil Uji F1
 
-Dataset ter-deduplikasi (395 sampel) dibagi secara *stratified* menjadi **70% Train (276)**, **15% Validation (59)**, dan **15% Test (60)**, disertai **5-Fold Stratified Cross-Validation** pada data latih. Evaluasi lengkap tersedia di [`backend/reports/intent_evaluation.md`](./intent_evaluation.md).
+Sampel dasar ter-deduplikasi (455 sampel) dibagi secara *stratified* dengan `seed=42` menjadi **70% Train (318 dasar + 128 augmentasi = 446)**, **15% Validation (68)**, dan **15% Test (69)**, disertai **5-Fold Stratified Cross-Validation** pada data latih. Konfigurasi lama (`Word Only 1-2` tanpa augmentasi) dibanding konfigurasi baru (`FeatureUnion + Augmentasi`) pada split uji yang identik dirangkum di bawah ini (lengkap di [`backend/reports/intent_evaluation.md`](./intent_evaluation.md)):
 
-| Model | CV Macro-F1 (Train) | Accuracy (Test) | Macro-Precision | Macro-Recall | **Macro-F1 (Test)** | Weighted-F1 (Test) | Latensi (ms/pesan) |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| **LinearSVC + CalibratedClassifierCV** *(Terpilih)* | 0.6456 ± 0.0364 | **81.67%** | 0.8355 | 0.8182 | **0.8072** | **0.8037** | 0.1959 |
-| Logistic Regression (Multinomial) | 0.6470 ± 0.0574 | 80.00% | 0.8214 | 0.8000 | 0.7819 | 0.7811 | 0.0332 |
-| Multinomial Naive Bayes | 0.5981 ± 0.0232 | 70.00% | 0.6544 | 0.7030 | 0.6693 | 0.6696 | 0.0305 |
+| Konfigurasi Fitur | Model | CV Macro-F1 (Train) | Accuracy (Test) | Macro-P | Macro-R | **Macro-F1 (Test)** | Weighted-F1 | Latensi (ms) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Word Only (1-2) | Logistic Regression (Multinomial) | 0.6934 ± 0.0391 | 84.06% | 0.8484 | 0.8381 | 0.8381 | 0.8380 | 0.0265 |
+| Word Only (1-2) | LinearSVC + CalibratedClassifierCV | 0.6880 ± 0.0461 | 82.61% | 0.8391 | 0.8251 | 0.8263 | 0.8248 | 0.1404 |
+| Word Only (1-2) | Multinomial Naive Bayes | 0.6047 ± 0.0312 | 71.01% | 0.7244 | 0.7056 | 0.6929 | 0.6930 | 0.0264 |
+| **FeatureUnion (Word 1-2 + CharWB 3-5)** | **LinearSVC + CalibratedClassifierCV *(Terpilih)*** | **0.8222 ± 0.0402** | **84.06%** | **0.8503** | **0.8433** | **0.8412** | **0.8383** | 0.2390 |
+| FeatureUnion (Word 1-2 + CharWB 3-5) | Logistic Regression (Multinomial) | 0.7773 ± 0.0374 | 78.26% | 0.7912 | 0.7788 | 0.7797 | 0.7796 | 0.0931 |
+| FeatureUnion (Word 1-2 + CharWB 3-5) | Multinomial Naive Bayes | 0.7204 ± 0.0239 | 66.67% | 0.6650 | 0.6675 | 0.6465 | 0.6441 | 0.0887 |
 
-- **Alasan Pemilihan Model:** **`LinearSVC + CalibratedClassifierCV`** dipilih karena memperoleh **Macro-F1 test tertinggi (`0.8072`)** dan **Accuracy tertinggi (`81.67%`)** dibanding Logistic Regression (`0.7819`) maupun Multinomial Naive Bayes (`0.6693`). Pembungkusan `LinearSVC` dengan `CalibratedClassifierCV(cv=5, method="sigmoid")` memastikan keluaran berupa probabilitas terkalibrasi `[0, 1]` yang konsisten untuk ambang routing, sementara latensi inferensi `~0.10 ms/pesan` tetap sangat ringan untuk layanan HTTP real-time.
-- **Hasil Uji F1 & Pengujian End-to-End:** Pada Test Set (60 sampel), model mencapai **Macro-F1 = `0.8072`** dan **Weighted-F1 = `0.8037`** (kelas `batalkan_booking` dan `ubah_jadwal` F1 = `1.0000`; `sapaan` `0.9231`; `cek_ketersediaan` & `status_pembayaran` `0.9091`; kelas tersulit adalah `komplain` `0.5714` dan `booking` `0.6000`). Pada pengujian HTTP end-to-end (`POST /api/chatbot`), seluruh **11/11 kasus uji audit**, **10/10 pertanyaan di luar konteks**, dan **3/3 kasus input kosong** (HTTP `400`) lulus 100% ([`chatbot_test_results.md`](./chatbot_test_results.md)).
+- **Alasan Pemilihan Model:** **`LinearSVC + CalibratedClassifierCV` dengan `FeatureUnion (Word 1-2 + CharWB 3-5)`** terpilih karena meraih **CV Macro-F1 tertinggi (`0.8222`)**, **Test Macro-F1 tertinggi (`0.8412`)**, dan **Test Accuracy `84.06%`** sekaligus lolos *Promotion Gate* dibanding konfigurasi lama terbaik (`0.8381`). Pembungkusan `CalibratedClassifierCV(cv=5, method="sigmoid")` menjaga keluaran probabilitas `[0, 1]` yang terkalibrasi, dengan latensi inferensi tetap sub-milidetik (`0.2390 ms/pesan`).
+- **Dampak `FeatureUnion` & Uji Gaya Chat Independen (50 Kalimat, `chat_style_test.json`):** Pada set uji gaya chat WhatsApp/DM dengan 0% tumpang tindih dengan data latih, model baru meningkatkan akurasi dari **84.00% (42/50, Macro-F1 `0.8301`)** menjadi **90.00% (45/50, Macro-F1 `0.9040`)**, dengan lonjakan pada `batalkan_booking` (`1/4` → `3/4`) dan `tanya_lokasi_jam` (`3/4` → `4/4`).
+- **Pengujian End-to-End & Regresi Tahap 1:** Pengujian HTTP mencakup **11/11 kasus uji audit**, **10/10 pertanyaan di luar konteks**, **3/3 kasus input kosong**, dan **15/15 kasus regresi gaya chat + typo** ([`chatbot_test_results.md`](./chatbot_test_results.md)).
 
-## 6. Pengaruh Tuning Ambang Routing (`T_low` & `T_high`)
+## 6. Penentuan Ambang Routing (`T_low` & `T_high`)
 
-Penyetelan ambang dilakukan via *grid search* pada **Validation Set (`N = 59`)** menggunakan skor komposit akurasi eksekusi langsung, cakupan eksekusi, tangkapan OOD, dan penalti *false-fallback*:
-
-| Pasangan `(T_low, T_high)` | Akurasi Eksekusi Langsung | Cakupan Eksekusi Langsung | Jumlah `clarification` | False Fallback (In-Domain) | OOD Catch Rate | Skor Komposit |
-|---:|---:|---:|---:|---:|---:|---:|
-| **`(0.35, 0.45)` *(Terpilih)*** | **83.33%** | **67.92%** | 11 | 6 | **83.33%** | **0.6775** |
-| `(0.25, 0.45)` | 83.33% | 67.92% | 16 | 1 | 66.67% | 0.6725 |
-| `(0.35, 0.60)` | 95.65% | 43.40% | 24 | 6 | 83.33% | 0.6716 |
-| `(0.25, 0.60)` | 95.65% | 43.40% | 29 | 1 | 66.67% | 0.6666 |
-| `(0.35, 0.50)` | 86.67% | 56.60% | 17 | 6 | 83.33% | 0.6642 |
-
-- **Dampak:** Menaikkan `T_high` ke `0.60` memang menaikkan akurasi langsung menjadi `95.65%`, tetapi menurunkan cakupan eksekusi langsung dari `67.92%` menjadi `43.40%` (terlalu banyak pertanyaan valid diminta klarifikasi). Sebaliknya, menurunkan `T_low` ke `0.25` menurunkan kemampuan menangkap pesan di luar konteks (`oodCatchRate` turun dari `83.33%` ke `66.67%`). Kombinasi **`T_low = 0.35`** dan **`T_high = 0.45`** memberi keseimbangan terbaik.
+Penyetelan ambang dilakukan via optimasi skor komposit pada **Validation Set (`N = 68`)** (`In-domain benar N = 52: min = 0.3024, p10 = 0.4516, median = 0.6468`; `In-domain salah N = 10: max = 0.8017`). Ambang terpilih adalah **`T_low = 0.25`** dan **`T_high = 0.45`**:
+- Confidence `< 0.25` atau intent `lainnya` diarahkan ke `fallback` (guardrail tolak sopan).
+- Confidence di `[0.25, 0.45)` memicu `clarification` (menawarkan top-3 kandidat intent).
+- Confidence `>= 0.45` melakukan eksekusi rute langsung (`faq` atau `action`).
 
 ## 7. Ringkasan Kontrak REST API & Swagger
 
