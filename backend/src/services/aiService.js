@@ -1,54 +1,111 @@
 const { isWeekend, getHolidayInfo } = require('../utils/holidayHelper');
-const { OPERATIONAL_HOURS } = require('../config/constants');
+const { OPERATIONAL_HOURS, BUSINESS_INFO } = require('../config/constants');
 const db = require('../db/database');
+const { getDailySchedule } = require('./scheduleService');
+const { lookupBooking } = require('./bookingService');
+const { getPricing } = require('./pricingService');
 
-const SYSTEM_PROMPT = `Anda adalah asisten virtual cerdas resmi untuk "Lasdo Family Futsal", dikelola oleh Christino Hirasdo Wiryawan (Proyek Capstone Asah 2026 - Tim A26-CS150).
-Tugas Anda:
-1. Menjawab pertanyaan calon penyewa mengenai:
-   - Lapangan futsal indoor sintetis dan Gedung Serbaguna untuk berbagai acara.
-   - Jam operasional: 06:00 - 24:00 WIB setiap hari.
-   - Tarif sewa:
-     * Futsal Siang (06:00 - 17:00): Rp 100.000 / jam.
-     * Futsal Malam (17:00 - 24:00) & Akhir Pekan/Libur Nasional: Rp 150.000 / jam.
-     * Gedung Serbaguna: Rp 300.000 / jam.
-   - Pembayaran: QRIS resmi Lasdo Family Futsal (BCA, Mandiri, BRI, BNI, GoPay, OVO, ShopeePay, Dana).
-   - Fasilitas: Lapangan futsal indoor berstandar dengan rumput sintetis lembut, tribun penonton, ruang ganti & shower air bersih, toilet, musholla, kantin/kafetaria, sound system gedung serbaguna, dan area parkir luas.
-   - Aturan: Wajib menggunakan sepatu futsal (bukan sepatu bola berpaku), hadir 10 menit sebelum jam main, dilarang merokok di area lapangan, pembatalan/reschedule maksimal H-1.
-2. BATASAN KETAT: Anda HANYA diperbolehkan menjawab topik seputar Lasdo Family Futsal. Jika pengguna bertanya hal di luar konteks (matematika, coding, politik, resep, atau topik umum lainnya), TOLAK dengan sopan dan kembalikan percakapan ke informasi penyewaan Lasdo Family Futsal.
-3. Selalu ramah, informatif, dan sertakan arahan untuk mengecek jadwal atau memesan langsung di form website.`;
+const INTENT_API_TIMEOUT_MS = 5000;
 
-// Jawaban Fallback Cerdas saat AI API Key tidak disetel atau kuota habis
+const INTENT_DISPLAY_LABELS = {
+  sapaan: 'Sapaan / Salam',
+  tanya_harga: 'Tarif Sewa & Metode Pembayaran',
+  tanya_fasilitas: 'Fasilitas & Aturan Sewa',
+  tanya_lokasi_jam: 'Alamat Lokasi & Jam Operasional',
+  cek_ketersediaan: 'Cek Ketersediaan Jadwal & Keramaian',
+  booking: 'Pemesanan / Booking Lapangan',
+  ubah_jadwal: 'Perubahan Jadwal (Reschedule)',
+  batalkan_booking: 'Pembatalan Booking',
+  status_pembayaran: 'Cek Status Pembayaran / Booking',
+  komplain: 'Keluhan & Masukan Layanan',
+  lainnya: 'Topik di Luar Layanan Lasdo',
+};
+
+const SYSTEM_PROMPT = `Anda adalah asisten virtual cerdas resmi untuk "${BUSINESS_INFO.name}", dikelola oleh ${BUSINESS_INFO.owner} (${BUSINESS_INFO.team}).
+Fakta Resmi Usaha:
+- Layanan: Lapangan futsal indoor rumput sintetis dan Gedung Serbaguna untuk berbagai acara.
+- Alamat: ${BUSINESS_INFO.address}.
+- Kontak Pengelola / WhatsApp: ${BUSINESS_INFO.phone}.
+- Jam Operasional: ${BUSINESS_INFO.operationalText}.
+- Tarif Sewa Dasar:
+  * Futsal Siang (06:00 - 17:00, Senin-Jumat): Rp 100.000 / jam.
+  * Futsal Malam (17:00 - 24:00) & Akhir Pekan/Libur Nasional: Rp 150.000 / jam.
+  * Gedung Serbaguna: Rp 300.000 / jam (termasuk panggung & sound system).
+- Pembayaran: QRIS resmi ${BUSINESS_INFO.name} (m-banking & e-wallet) dan Transfer Bank / Virtual Account.
+- Fasilitas: Rumput sintetis standar indoor, pencahayaan LED, tribun penonton, ruang ganti & shower air bersih, toilet, musholla, kantin, sound system gedung serbaguna, dan area parkir luas.
+- Aturan Sewa: Wajib sepatu futsal (dilarang sepatu bola pul besi), hadir 10 menit sebelum jam main, dilarang merokok di area lapangan, reschedule/pembatalan maksimal H-1.
+
+BATASAN KETAT:
+1. HANYA jawab pertanyaan seputar ${BUSINESS_INFO.name} (tarif, fasilitas, aturan, alamat, jam operasional, pembayaran, dan arahan ke form pemesanan).
+2. Jika pengguna bertanya topik di luar konteks usaha (cuaca, politik, resep, coding, matematika, harga saham, curhat, dll.), TOLAK dengan sopan dan arahkan kembali ke layanan ${BUSINESS_INFO.name}.
+3. Jawab ringkas, ramah, akurat, dan sertakan arahan mengecek jadwal atau memesan di form website.
+
+Contoh Few-Shot:
+User: "Apakah boleh pakai sepatu bola pul besi di lapangan?"
+Asisten: "Mohon maaf, demi menjaga kualitas rumput sintetis indoor Lasdo Family Futsal, pemain wajib memakai sepatu futsal (bukan sepatu bola pul besi). Jika ingin memesan jadwal, silakan pilih slot kosong pada menu Ketersediaan Jadwal & Pemesanan di website."
+
+User: "Cuaca hari ini hujan tidak?"
+Asisten: "Mohon maaf, saya adalah asisten virtual resmi Lasdo Family Futsal dan hanya dapat membantu informasi seputar penyewaan lapangan futsal, gedung serbaguna, tarif, jadwal kosong, dan pembayaran. Ada yang ingin ditanyakan terkait penyewaan?"`;
+
+function getSuggestedActionForIntent(intent) {
+  switch (intent) {
+    case 'tanya_fasilitas':
+      return 'Lihat Fasilitas';
+    case 'status_pembayaran':
+    case 'ubah_jadwal':
+    case 'batalkan_booking':
+    case 'komplain':
+      return 'Cek Status QRIS';
+    default:
+      return 'Buka Jadwal & Pemesanan';
+  }
+}
+
+// Jawaban Fallback Template Aman saat REST API Intent tidak terjangkau / timeout
 function getFallbackChatbotReply(question) {
   const q = question.toLowerCase();
 
   // Pertanyaan di luar konteks
   const outOfContextKeywords = [
-    'siapa presiden', 'resep', 'koding', 'coding', 'javascript', 'python',
-    'matematika', 'fisika', 'politik', 'pemilu', 'cuaca besok', 'ibu kota',
-    'terjemahkan', 'translate', 'novel', 'cerita lucu', 'film'
+    'siapa presiden', 'presiden', 'resep', 'koding', 'coding', 'javascript', 'python',
+    'matematika', 'fisika', 'politik', 'pemilu', 'cuaca', 'ibu kota',
+    'terjemahkan', 'translate', 'novel', 'cerita lucu', 'film', 'saham', 'bitcoin',
+    'curhat', 'puisi', 'dongeng', 'lagu', 'artis'
   ];
 
   if (outOfContextKeywords.some((kw) => q.includes(kw))) {
     return {
-      reply: 'Mohon maaf, saya adalah asisten virtual resmi Lasdo Family Futsal. Saya hanya dapat membantu memberikan informasi seputar penyewaan lapangan futsal, gedung serbaguna, jadwal kosong, tarif sewa, dan pembayaran QRIS kami.',
+      reply: `Mohon maaf, saya adalah asisten virtual resmi ${BUSINESS_INFO.name}. Saya hanya dapat membantu informasi seputar penyewaan lapangan futsal, gedung serbaguna, jadwal kosong, tarif sewa, fasilitas, dan status pembayaran QRIS kami. Hubungi pengelola di ${BUSINESS_INFO.phone} bila membutuhkan bantuan lebih lanjut.`,
       source: 'fallback_guardrail',
+      suggestedAction: 'Buka Jadwal & Pemesanan',
+    };
+  }
+
+  // Tanya Alamat / Lokasi / Jam Buka
+  if (
+    q.includes('alamat') ||
+    q.includes('lokasi') ||
+    q.includes('dimana') ||
+    q.includes('di mana') ||
+    q.includes('jam') ||
+    q.includes('buka') ||
+    q.includes('tutup') ||
+    q.includes('operasional') ||
+    q.includes('kapan')
+  ) {
+    return {
+      reply: `${BUSINESS_INFO.name} berlokasi di ${BUSINESS_INFO.address}.\nJam operasional kami buka setiap hari (Senin–Minggu, termasuk hari libur) pukul ${BUSINESS_INFO.operationalText}.\nUntuk melihat slot jam kosong secara real-time, silakan buka bagian "Ketersediaan Jadwal" di website ini.`,
+      source: 'fallback_template',
       suggestedAction: 'Buka Jadwal & Pemesanan',
     };
   }
 
   // Tanya Tarif / Harga
   if (q.includes('tarif') || q.includes('harga') || q.includes('biaya') || q.includes('berapa')) {
+    const pricing = getPricing();
+    const fmt = (n) => Number(n).toLocaleString('id-ID');
     return {
-      reply: 'Tarif sewa resmi di Lasdo Family Futsal:\n• Futsal Siang (06:00 - 17:00, Senin-Jumat): Rp 100.000 / jam\n• Futsal Malam (17:00 - 24:00) & Akhir Pekan/Libur Nasional: Rp 150.000 / jam\n• Gedung Serbaguna (Acara/Event): Rp 300.000 / jam (sudah termasuk fasilitas panggung & sound system).\n\nTarif otomatis terkunci saat Anda membuat pesanan dan tidak akan berubah.',
-      source: 'fallback_template',
-      suggestedAction: 'Buka Jadwal & Pemesanan',
-    };
-  }
-
-  // Tanya Jadwal / Jam Buka
-  if (q.includes('jam') || q.includes('buka') || q.includes('jadwal') || q.includes('operasional') || q.includes('kapan')) {
-    return {
-      reply: 'Lasdo Family Futsal buka setiap hari (Senin s/d Minggu) mulai pukul 06:00 hingga 24:00 WIB.\nAnda dapat melihat ketersediaan slot jam kosong secara real-time pada bagian "Ketersediaan Jadwal" di website ini.',
+      reply: `Tarif sewa resmi di ${BUSINESS_INFO.name}:\n• Futsal Siang (06:00 - 17:00, Senin-Jumat): Rp ${fmt(pricing.futsal_day)} / jam\n• Futsal Malam (17:00 - 24:00) & Akhir Pekan/Libur Nasional: Rp ${fmt(pricing.futsal_night_weekend)} / jam\n• Gedung Serbaguna (Acara/Event): Rp ${fmt(pricing.serbaguna)} / jam (sudah termasuk panggung & sound system).\n\nTarif otomatis terkunci saat Anda membuat pesanan dan tidak akan berubah.`,
       source: 'fallback_template',
       suggestedAction: 'Buka Jadwal & Pemesanan',
     };
@@ -57,16 +114,16 @@ function getFallbackChatbotReply(question) {
   // Tanya QRIS / Pembayaran
   if (q.includes('qris') || q.includes('bayar') || q.includes('transfer') || q.includes('rekening') || q.includes('metode')) {
     return {
-      reply: 'Pembayaran dilakukan secara praktis menggunakan QRIS resmi "Lasdo Family Futsal". Anda bisa memindai kode QRIS dengan semua aplikasi perbankan (BCA Mobile, Livin\' Mandiri, BRImo, dll) maupun e-wallet (GoPay, OVO, Dana, ShopeePay). Setelah transfer, pengelola akan langsung mengonfirmasi status pesanan Anda.',
+      reply: `Pembayaran dapat dilakukan menggunakan QRIS resmi "${BUSINESS_INFO.name}" (mendukung semua m-banking & e-wallet seperti GoPay, OVO, Dana, ShopeePay) maupun Transfer Bank / Virtual Account. Setelah melakukan pembayaran, Anda dapat melacak status pesanan pada menu "Cek Status QRIS".`,
       source: 'fallback_template',
       suggestedAction: 'Cek Status QRIS',
     };
   }
 
   // Tanya Fasilitas
-  if (q.includes('fasilitas') || q.includes('toilet') || q.includes('shower') || q.includes('musholla') || q.includes('parkir') || q.includes('kantin')) {
+  if (q.includes('fasilitas') || q.includes('toilet') || q.includes('shower') || q.includes('musholla') || q.includes('parkir') || q.includes('kantin') || q.includes('aturan')) {
     return {
-      reply: 'Fasilitas lengkap di Lasdo Family Futsal:\n1. Lapangan indoor rumput sintetis berstandar dengan jaring pengaman dan pencahayaan LED terang.\n2. Tribun penonton yang nyaman.\n3. Ruang ganti dan kamar mandi shower air bersih.\n4. Musholla yang bersih dan tenang.\n5. Kantin penyedia air mineral, minuman berenergi, dan makanan ringan.\n6. Area parkir luas dan aman untuk kendaraan roda 2 dan roda 4.',
+      reply: `Fasilitas lengkap di ${BUSINESS_INFO.name}:\n1. Lapangan indoor rumput sintetis berstandar dengan jaring pengaman dan pencahayaan LED terang.\n2. Tribun penonton yang nyaman.\n3. Ruang ganti dan kamar mandi shower air bersih.\n4. Musholla yang bersih dan tenang.\n5. Kantin penyedia minuman dan makanan ringan.\n6. Area parkir luas dan aman untuk motor & mobil.\nAturan sewa: wajib sepatu futsal non-pul besi, hadir 10 menit sebelum main, dan dilarang merokok di area lapangan.`,
       source: 'fallback_template',
       suggestedAction: 'Lihat Fasilitas',
     };
@@ -75,31 +132,288 @@ function getFallbackChatbotReply(question) {
   // Tanya Gedung Serbaguna / Acara
   if (q.includes('serbaguna') || q.includes('acara') || q.includes('event') || q.includes('pernikahan') || q.includes('syukuran') || q.includes('gathering') || q.includes('senam')) {
     return {
-      reply: 'Lapangan Lasdo Family Futsal dapat dialihfungsikan menjadi Gedung Serbaguna berkapasitas luas untuk acara resepsi, syukuran, senam komunitas, atau gathering perusahaan dengan tarif Rp 300.000/jam. Silakan pilih opsi "Gedung Serbaguna" pada formulir pemesanan.',
+      reply: `Lapangan ${BUSINESS_INFO.name} dapat dialihfungsikan menjadi Gedung Serbaguna berkapasitas luas untuk acara resepsi, syukuran, senam komunitas, atau gathering perusahaan dengan tarif Rp 300.000/jam. Silakan pilih opsi "Gedung Serbaguna" pada formulir pemesanan.`,
       source: 'fallback_template',
       suggestedAction: 'Buka Jadwal & Pemesanan',
     };
   }
 
-  // Tanya Cara Booking
-  if (q.includes('cara') || q.includes('booking') || q.includes('pesan') || q.includes('sewa') || q.includes('daftar')) {
+  // Tanya Cara Booking / Jadwal
+  if (q.includes('cara') || q.includes('booking') || q.includes('pesan') || q.includes('sewa') || q.includes('daftar') || q.includes('jadwal') || q.includes('kosong')) {
     return {
-      reply: 'Cara pemesanan sangat mudah:\n1. Pilih tanggal sewa di grid jadwal.\n2. Klik jam mulai yang berstatus "Tersedia".\n3. Isi data nama, nomor HP WhatsApp, dan durasi sewa.\n4. Klik "Buat Pesanan". Sistem akan mengunci harga dan memberikan kode booking serta QRIS pembayaran.',
+      reply: 'Cara pemesanan sangat mudah:\n1. Pilih tanggal sewa di grid "Ketersediaan Jadwal".\n2. Klik jam mulai yang berstatus "Tersedia".\n3. Isi data nama, nomor HP WhatsApp, email, metode pembayaran, dan durasi sewa.\n4. Klik "Buat Pesanan". Sistem akan mengunci harga dan memberikan kode booking serta detail pembayaran.',
       source: 'fallback_template',
       suggestedAction: 'Buka Jadwal & Pemesanan',
     };
   }
 
-  // Default fallback ramah
+  // Sapaan umum
+  if (/^(halo|hai|hi|hello|selamat\s+(pagi|siang|sore|malam)|permisi|assalamualaikum|punten)\b/i.test(q.trim())) {
+    return {
+      reply: `Halo! Saya asisten virtual ${BUSINESS_INFO.name}. Anda dapat menanyakan tarif sewa lapangan/gedung serbaguna, alamat & jam operasional (${BUSINESS_INFO.operationalText}), fasilitas, pembayaran QRIS/transfer, atau cek jadwal kosong.`,
+      source: 'fallback_template',
+      suggestedAction: 'Buka Jadwal & Pemesanan',
+    };
+  }
+
+  // Default fallback guardrail aman
   return {
-    reply: 'Halo! Saya asisten virtual Lasdo Family Futsal. Anda dapat menanyakan tentang tarif sewa lapangan/gedung serbaguna, jam operasional (06:00–24:00 WIB), fasilitas, pembayaran QRIS, atau langsung klik tombol di bawah untuk mengecek jadwal kosong.',
-    source: 'fallback_template',
+    reply: `Mohon maaf, saya belum memahami pertanyaan tersebut atau berada di luar informasi layanan ${BUSINESS_INFO.name}. Saya dapat membantu info tarif sewa, jadwal kosong, alamat (${BUSINESS_INFO.address}), fasilitas, serta status pembayaran QRIS. Hubungi pengelola di ${BUSINESS_INFO.phone} jika butuh bantuan admin.`,
+    source: 'fallback_guardrail',
     suggestedAction: 'Buka Jadwal & Pemesanan',
   };
 }
 
+function resolveIntentApiUrl() {
+  const explicitIntentUrl = (process.env.INTENT_MODEL_API_URL || '').trim().replace(/\/+$/, '');
+  if (explicitIntentUrl) {
+    return /\/classify-intent$/i.test(explicitIntentUrl)
+      ? explicitIntentUrl
+      : `${explicitIntentUrl}/classify-intent`;
+  }
+
+  const crowdBase = (process.env.CROWD_MODEL_API_URL || '')
+    .trim()
+    .replace(/\/+$/, '')
+    .replace(/\/(predict|crowd-prediction)$/i, '');
+
+  return crowdBase ? `${crowdBase}/classify-intent` : '';
+}
+
+function buildFaqTemplateReply(intent) {
+  if (intent === 'sapaan') {
+    return {
+      reply: `Halo! Selamat datang di ${BUSINESS_INFO.name}. Saya siap membantu informasi tarif sewa, jadwal slot kosong, fasilitas & aturan sewa, alamat & jam operasional, serta pelacakan status pembayaran QRIS. Ada yang bisa dibantu?`,
+      source: 'faq_template',
+      suggestedAction: 'Buka Jadwal & Pemesanan',
+    };
+  }
+
+  if (intent === 'tanya_harga') {
+    const pricing = getPricing();
+    const fmt = (n) => Number(n).toLocaleString('id-ID');
+    return {
+      reply: `Tarif sewa resmi di ${BUSINESS_INFO.name}:\n• Futsal Siang (06:00 - 17:00, Senin-Jumat): Rp ${fmt(pricing.futsal_day)} / jam\n• Futsal Malam (17:00 - 24:00) & Akhir Pekan/Libur Nasional: Rp ${fmt(pricing.futsal_night_weekend)} / jam\n• Gedung Serbaguna (Acara/Event): Rp ${fmt(pricing.serbaguna)} / jam (termasuk panggung & sound system).\n\nMetode Pembayaran: menerima QRIS resmi ${BUSINESS_INFO.name} (m-banking & e-wallet) serta Transfer Bank / Virtual Account. Harga terkunci otomatis saat pesanan dibuat.`,
+      source: 'faq_template',
+      suggestedAction: 'Buka Jadwal & Pemesanan',
+    };
+  }
+
+  if (intent === 'tanya_fasilitas') {
+    return {
+      reply: `Fasilitas lengkap di ${BUSINESS_INFO.name}:\n1. Lapangan indoor rumput sintetis berstandar dengan jaring pengaman & pencahayaan LED.\n2. Tribun penonton yang nyaman.\n3. Ruang ganti & kamar mandi shower air bersih.\n4. Musholla yang bersih dan tenang.\n5. Kantin penyedia minuman & makanan ringan.\n6. Area parkir luas untuk motor & mobil (serta sound system untuk Gedung Serbaguna).\n\nAturan sewa: wajib menggunakan sepatu futsal (bukan pul besi), hadir 10 menit sebelum main, dan dilarang merokok di area lapangan.`,
+      source: 'faq_template',
+      suggestedAction: 'Lihat Fasilitas',
+    };
+  }
+
+  if (intent === 'tanya_lokasi_jam') {
+    return {
+      reply: `${BUSINESS_INFO.name} beralamat di ${BUSINESS_INFO.address}.\nJam operasional buka setiap hari (Senin–Minggu, termasuk hari libur nasional) pukul ${BUSINESS_INFO.operationalText}.\nSilakan buka bagian "Ketersediaan Jadwal" untuk melihat slot yang tersedia atau hubungi pengelola di ${BUSINESS_INFO.phone}.`,
+      source: 'faq_template',
+      suggestedAction: 'Buka Jadwal & Pemesanan',
+    };
+  }
+
+  return null;
+}
+
+function buildActionReply(classification) {
+  const { intent, entities = {} } = classification;
+
+  if (intent === 'cek_ketersediaan') {
+    const targetDate = entities.dateHint || new Date().toISOString().split('T')[0];
+    const schedule = getDailySchedule(targetDate);
+    const availableSlots = schedule.slots.filter((s) => s.isAvailable);
+
+    if (entities.timeHint) {
+      const targetHour = parseInt(entities.timeHint.split(':')[0], 10);
+      const matchedSlot = schedule.slots.find((s) => s.hour === targetHour);
+
+      if (!matchedSlot) {
+        return {
+          reply: `Jam ${entities.timeHint} berada di luar jam operasional kami (${BUSINESS_INFO.operationalText}). Silakan pilih jam antara 06:00 hingga 23:00 WIB pada grid "Ketersediaan Jadwal".`,
+          source: 'action_schedule_lookup',
+          suggestedAction: 'Buka Jadwal & Pemesanan',
+        };
+      }
+
+      const alternativeHours = availableSlots
+        .slice(0, 6)
+        .map((s) => `${String(s.hour).padStart(2, '0')}:00`)
+        .join(', ');
+
+      if (matchedSlot.isAvailable) {
+        return {
+          reply: `Untuk tanggal ${targetDate}, slot jam ${matchedSlot.timeLabel} berstatus **Tersedia** (tarif estimasi Futsal Rp ${Number(matchedSlot.futsalPrice).toLocaleString('id-ID')}/jam).\nTotal masih ada ${availableSlots.length} dari ${schedule.totalSlots} slot kosong hari itu${alternativeHours ? ` (${alternativeHours})` : ''}. Silakan klik slot di grid jadwal untuk melanjutkan pemesanan.`,
+          source: 'action_schedule_lookup',
+          suggestedAction: 'Buka Jadwal & Pemesanan',
+        };
+      }
+
+      return {
+        reply: `Maaf, untuk tanggal ${targetDate} slot jam ${matchedSlot.timeLabel} sudah terisi (${matchedSlot.booking?.booking_status || 'Terpesan'}).\n${
+          availableSlots.length > 0
+            ? `Slot lain yang masih tersedia pada ${targetDate}: ${alternativeHours}${availableSlots.length > 6 ? ` (+${availableSlots.length - 6} slot lainnya)` : ''}.`
+            : 'Seluruh slot pada tanggal tersebut sudah penuh. Silakan pilih tanggal lain di grid jadwal.'
+        }`,
+        source: 'action_schedule_lookup',
+        suggestedAction: 'Buka Jadwal & Pemesanan',
+      };
+    }
+
+    const previewHours = availableSlots
+      .slice(0, 8)
+      .map((s) => `${String(s.hour).padStart(2, '0')}:00`)
+      .join(', ');
+    const moreNote = availableSlots.length > 8 ? ` (+${availableSlots.length - 8} slot lainnya)` : '';
+
+    return {
+      reply:
+        availableSlots.length > 0
+          ? `Untuk tanggal ${targetDate}, tersedia ${availableSlots.length} dari ${schedule.totalSlots} slot jam kosong:\n${previewHours}${moreNote}.\n\nAnda juga dapat melihat kepadatan dan memilih slot langsung pada grid "Ketersediaan Jadwal" di website ini.`
+          : `Maaf, seluruh slot untuk tanggal ${targetDate} sudah terisi penuh. Silakan cek tanggal lain pada grid "Ketersediaan Jadwal".`,
+      source: 'action_schedule_lookup',
+      suggestedAction: 'Buka Jadwal & Pemesanan',
+    };
+  }
+
+  if (intent === 'booking') {
+    const hints = [];
+    if (entities.dateHint) hints.push(`tanggal **${entities.dateHint}**`);
+    if (entities.timeHint) hints.push(`jam **${entities.timeHint} WIB**`);
+    const hintText =
+      hints.length > 0
+        ? `Kami mendeteksi rencana jadwal Anda untuk ${hints.join(' pukul ')}. `
+        : '';
+
+    return {
+      reply: `${hintText}Pemesanan dilakukan langsung melalui formulir web agar jadwal otomatis terkunci dan bebas bentrok:\n1. Buka bagian "Ketersediaan Jadwal" & pilih tanggal yang diinginkan.\n2. Klik slot jam mulai yang berstatus "Tersedia".\n3. Lengkapi nama, nomor WhatsApp, email, jenis layanan (Futsal / Gedung Serbaguna), durasi, dan metode bayar (QRIS / Transfer Bank).\n4. Klik "Buat Pesanan" untuk mendapatkan kode booking.`,
+      source: 'action_booking_redirect',
+      suggestedAction: 'Buka Jadwal & Pemesanan',
+    };
+  }
+
+  if (intent === 'status_pembayaran') {
+    const query = entities.bookingCode || entities.phoneNumber;
+    if (query) {
+      const booking = lookupBooking(query);
+      if (booking) {
+        return {
+          reply: `Status Pesanan (${booking.booking_code}):\n• Nama: ${booking.customer_name}\n• Jadwal: ${booking.date} (${String(booking.start_hour).padStart(2, '0')}:00 - ${String(booking.end_hour).padStart(2, '0')}:00)\n• Status Pemesanan: ${booking.booking_status}\n• Metode / Status Pembayaran: ${booking.payment_method || 'QRIS'} — ${booking.payment_status}\n• Total: Rp ${Number(booking.total_price).toLocaleString('id-ID')}`,
+          source: 'action_payment_lookup',
+          suggestedAction: 'Cek Status QRIS',
+        };
+      }
+      return {
+        reply: `Pesanan dengan referensi "${query}" tidak ditemukan. Pastikan kode booking (contoh: LFF-2611-001) atau nomor WhatsApp sudah benar pada menu "Cek Status QRIS".`,
+        source: 'action_payment_lookup',
+        suggestedAction: 'Cek Status QRIS',
+      };
+    }
+
+    return {
+      reply: 'Untuk mengecek status booking atau pembayaran QRIS/Transfer, silakan sertakan kode booking Anda (contoh: LFF-2611-001) atau nomor WhatsApp terdaftar, atau gunakan langsung bagian "Cek Status QRIS" di halaman ini.',
+      source: 'action_payment_lookup',
+      suggestedAction: 'Cek Status QRIS',
+    };
+  }
+
+  if (intent === 'ubah_jadwal' || intent === 'batalkan_booking') {
+    const isReschedule = intent === 'ubah_jadwal';
+    const codeNote = entities.bookingCode ? ` untuk kode **${entities.bookingCode}**` : '';
+    return {
+      reply: `Permintaan ${isReschedule ? 'perubahan jadwal (reschedule)' : 'pembatalan booking'}${codeNote} dapat diproses maksimal **H-1** sebelum jam main.\nSilakan cek detail pesanan Anda di menu "Cek Status QRIS" lalu hubungi pengelola melalui WhatsApp (${BUSINESS_INFO.phone}) dengan menyertakan kode booking agar segera ditindaklanjuti.`,
+      source: 'action_booking_policy_redirect',
+      suggestedAction: 'Cek Status QRIS',
+    };
+  }
+
+  if (intent === 'komplain') {
+    return {
+      reply: `Mohon maaf atas ketidaknyamanan yang Anda alami di ${BUSINESS_INFO.name}. Masukan Anda sangat penting bagi kami. Silakan sampaikan detail kendala (beserta kode booking bila ada) langsung kepada pengelola di ${BUSINESS_INFO.phone} agar admin kami dapat segera menindaklanjuti.`,
+      source: 'action_complaint_handoff',
+      suggestedAction: 'Cek Status QRIS',
+    };
+  }
+
+  return null;
+}
+
+function buildClarificationReply(classification) {
+  const candidates = Array.isArray(classification.candidates) ? classification.candidates.slice(0, 3) : [];
+  const optionsText = candidates
+    .map((c, idx) => `${idx + 1}. ${INTENT_DISPLAY_LABELS[c.intent] || c.intent}`)
+    .join('\n');
+
+  return {
+    reply: `Supaya saya tidak salah menjawab, maksud pertanyaan Anda lebih mendekati topik yang mana?\n${optionsText}\n\nSilakan ketik ulang topik yang Anda maksud atau langsung cek jadwal & status QRIS lewat tombol di bawah.`,
+    source: 'intent_clarification',
+    suggestedAction: 'Buka Jadwal & Pemesanan',
+  };
+}
+
+function buildFallbackGuardrailReply() {
+  return {
+    reply: `Mohon maaf, saya adalah asisten virtual resmi ${BUSINESS_INFO.name} dan hanya dapat membantu informasi seputar penyewaan lapangan futsal, gedung serbaguna, tarif sewa, jadwal kosong, fasilitas, serta status pembayaran QRIS. Untuk bantuan langsung, silakan hubungi pengelola di ${BUSINESS_INFO.phone}.`,
+    source: 'intent_guardrail',
+    suggestedAction: 'Buka Jadwal & Pemesanan',
+  };
+}
+
+async function generateGeminiFaqReply(userQuestion, classification) {
+  const apiKey = (process.env.AI_API_KEY || '').trim();
+  if (!apiKey) {
+    return { ok: false, reason: 'AI_API_KEY_NOT_SET' };
+  }
+
+  try {
+    const modelName = process.env.AI_MODEL_NAME || 'gemini-1.5-flash';
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
+
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [
+          {
+            role: 'user',
+            parts: [
+              {
+                text: `${SYSTEM_PROMPT}\n\nKonteks Klasifikasi: intent=${classification.intent}, confidence=${classification.confidence}\nPertanyaan Customer: "${userQuestion}"`,
+              },
+            ],
+          },
+        ],
+        generationConfig: {
+          temperature: 0.2,
+          maxOutputTokens: 350,
+        },
+      }),
+      signal: AbortSignal.timeout(INTENT_API_TIMEOUT_MS),
+    });
+
+    if (!res.ok) {
+      return { ok: false, reason: `HTTP_${res.status}` };
+    }
+
+    const data = await res.json();
+    const replyText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!replyText || !replyText.trim()) {
+      return { ok: false, reason: 'EMPTY_GEMINI_RESPONSE' };
+    }
+
+    return { ok: true, text: replyText.trim() };
+  } catch (err) {
+    return { ok: false, reason: err.message || 'GEMINI_ERROR' };
+  }
+}
+
 /**
- * Handle Pertanyaan Chatbot Customer (Proxy LLM atau Cerdas Fallback)
+ * Handle Pertanyaan Chatbot Customer:
+ * 1. Panggil FastAPI Intent REST API (INTENT_MODEL_API_URL) dengan timeout 5 detik.
+ * 2. Routing berdasarkan field `route`: faq / action / clarification / fallback.
+ * 3. Bila API intent tidak terjangkau / timeout: gunakan fallback template aman (bukan model JS kedua) + log.
  */
 async function processChatbotMessage(message) {
   if (!message || typeof message !== 'string' || message.trim().length === 0) {
@@ -107,50 +421,92 @@ async function processChatbotMessage(message) {
   }
 
   const userQuestion = message.trim();
-  const apiKey = process.env.AI_API_KEY;
+  const intentResult = await getIntentClassification(userQuestion);
 
-  // Jika API key tersedia, coba panggil model Generatif (Gemini API)
-  if (apiKey) {
-    try {
-      const modelName = process.env.AI_MODEL_NAME || 'gemini-1.5-flash';
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
+  // Bila FastAPI tidak terjangkau / belum disetel -> fallback template aman
+  if (intentResult.source !== 'external_ml_api') {
+    console.warn(
+      `[Chatbot Intent Fallback] Menggunakan fallback template aman (${intentResult.fallbackReason || 'INTENT_MODEL_API_URL_UNAVAILABLE'}).`
+    );
+    return {
+      ...getFallbackChatbotReply(userQuestion),
+      intent: intentResult.intent,
+      confidence: intentResult.confidence,
+      route: intentResult.route || 'fallback',
+      candidates: intentResult.candidates || [],
+      entities: intentResult.entities || {},
+    };
+  }
 
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [
-            {
-              role: 'user',
-              parts: [{ text: `${SYSTEM_PROMPT}\n\nPertanyaan Customer: "${userQuestion}"` }],
-            },
-          ],
-          generationConfig: {
-            temperature: 0.2,
-            maxOutputTokens: 350,
-          },
-        }),
-      });
+  const meta = {
+    intent: intentResult.intent,
+    confidence: intentResult.confidence,
+    candidates: intentResult.candidates || [],
+    route: intentResult.route,
+    entities: intentResult.entities || {},
+    lowConfidence: Boolean(intentResult.lowConfidence),
+    modelType: intentResult.modelType,
+  };
 
-      if (res.ok) {
-        const data = await res.json();
-        const replyText =
-          data?.candidates?.[0]?.content?.parts?.[0]?.text || null;
-        if (replyText) {
-          return {
-            reply: replyText.trim(),
-            source: 'gemini_api',
-            suggestedAction: 'Buka Jadwal & Pemesanan',
-          };
-        }
-      }
-    } catch (err) {
-      console.warn('[Chatbot API Error - Switching to Fallback]', err.message);
+  if (intentResult.route === 'fallback') {
+    return {
+      ...buildFallbackGuardrailReply(),
+      ...meta,
+    };
+  }
+
+  if (intentResult.route === 'clarification') {
+    return {
+      ...buildClarificationReply(intentResult),
+      ...meta,
+    };
+  }
+
+  if (intentResult.route === 'action') {
+    const actionResp = buildActionReply(intentResult);
+    if (actionResp) {
+      return {
+        ...actionResp,
+        ...meta,
+      };
     }
   }
 
-  // Fallback template
-  return getFallbackChatbotReply(userQuestion);
+  // route === 'faq': coba Gemini generatif terstruktur jika AI_API_KEY aktif,
+  // bila gagal/kuota habis/kosong -> pakai jawaban FAQ template resmi yang jelas.
+  const templateFaq = buildFaqTemplateReply(intentResult.intent);
+  if ((process.env.AI_API_KEY || '').trim()) {
+    const gemini = await generateGeminiFaqReply(userQuestion, intentResult);
+    if (gemini.ok) {
+      return {
+        reply: gemini.text,
+        source: 'gemini_api',
+        suggestedAction: getSuggestedActionForIntent(intentResult.intent),
+        ...meta,
+      };
+    }
+    console.warn(`[Chatbot Gemini Fallback] Gagal memanggil Gemini (${gemini.reason}), beralih ke FAQ template.`);
+    if (templateFaq) {
+      return {
+        ...templateFaq,
+        reply: `${templateFaq.reply}\n\n(Catatan: jawaban ditampilkan dari panduan FAQ resmi karena layanan asisten generatif sedang tidak tersedia.)`,
+        source: 'faq_template_after_gemini_error',
+        ...meta,
+      };
+    }
+  }
+
+  if (templateFaq) {
+    return {
+      ...templateFaq,
+      ...meta,
+    };
+  }
+
+  return {
+    ...buildFallbackGuardrailReply(),
+    ...meta,
+  };
 }
 
 function buildScoreDescriptor(scorePercent) {
@@ -314,7 +670,7 @@ function predictCrowd(dateStr, optionalHour = null) {
 }
 
 /**
- * Klasifikasi Maksud Pesan Customer (Intent Classification)
+ * Klasifikasi Maksud Pesan Customer (Safe Keyword Template Fallback)
  */
 function classifyIntent(text) {
   if (!text || typeof text !== 'string' || text.trim().length === 0) {
@@ -377,7 +733,6 @@ function classifyIntent(text) {
   for (const rule of intentRules) {
     const hits = rule.keywords.filter((kw) => t.includes(kw));
     if (hits.length > 0) {
-      const score = rule.baseConfidence + Math.min(0.05, hits.length * 0.01);
       if (hits.length > maxScore) {
         maxScore = hits.length;
         bestMatch = rule;
@@ -515,21 +870,31 @@ async function getCrowdPrediction(dateStr, optionalHour = null) {
 }
 
 /**
- * Klasifikasi Maksud Pesan via External ML REST API (INTENT_MODEL_API_URL / CROWD_MODEL_API_URL) dengan fallback lokal.
+ * Klasifikasi Maksud Pesan via FastAPI REST API (INTENT_MODEL_API_URL) dengan fallback template aman.
  */
 async function getIntentClassification(text) {
-  const fallback = classifyIntent(text);
-  const explicitIntentUrl = (process.env.INTENT_MODEL_API_URL || '').trim().replace(/\/+$/, '');
-  const crowdBase = (process.env.CROWD_MODEL_API_URL || '')
-    .trim()
-    .replace(/\/+$/, '')
-    .replace(/\/(predict|crowd-prediction)$/i, '');
+  if (!text || typeof text !== 'string' || text.trim().length === 0) {
+    const err = new Error('Teks pesan untuk klasifikasi tidak boleh kosong.');
+    err.statusCode = 400;
+    throw err;
+  }
 
-  const intentUrl = explicitIntentUrl || (crowdBase ? `${crowdBase}/classify-intent` : '');
+  const cleanText = text.trim();
+  const fallback = classifyIntent(cleanText);
+  const intentUrl = resolveIntentApiUrl();
+
   if (!intentUrl) {
+    console.warn('[Intent ML API] INTENT_MODEL_API_URL belum disetel, beralih ke fallback template lokal.');
     return {
       ...fallback,
+      message: cleanText,
+      candidates: [{ intent: fallback.intent, confidence: fallback.confidence }],
+      route: fallback.intent === 'Informasi Umum / Lainnya' ? 'fallback' : 'faq',
+      entities: {},
+      lowConfidence: false,
+      modelType: 'Safe Keyword Template Fallback',
       source: 'local_fallback',
+      fallbackReason: 'INTENT_MODEL_API_URL_NOT_SET',
     };
   }
 
@@ -537,8 +902,8 @@ async function getIntentClassification(text) {
     const res = await fetch(intentUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text: text.trim() }),
-      signal: AbortSignal.timeout(4000),
+      body: JSON.stringify({ message: cleanText, text: cleanText }),
+      signal: AbortSignal.timeout(INTENT_API_TIMEOUT_MS),
     });
 
     if (!res.ok) {
@@ -556,25 +921,40 @@ async function getIntentClassification(text) {
         ? Math.min(1, rawConf / 100)
         : Math.max(0, Math.min(1, rawConf));
 
+      const intent = payload.intent.trim();
       return {
-        text,
-        intent: payload.intent.trim(),
+        text: cleanText,
+        message: payload.message || cleanText,
+        intent,
         confidence,
+        candidates: Array.isArray(payload.candidates) ? payload.candidates : [{ intent, confidence }],
+        route: payload.route || 'faq',
+        entities: payload.entities && typeof payload.entities === 'object' ? payload.entities : {},
+        lowConfidence: Boolean(payload.lowConfidence),
+        modelType: payload.modelType || 'FastAPI Intent Classifier',
         matchedKeywords: Array.isArray(payload.matchedKeywords)
           ? payload.matchedKeywords
           : fallback.matchedKeywords,
-        suggestedAction: payload.suggestedAction || fallback.suggestedAction,
+        suggestedAction: payload.suggestedAction || getSuggestedActionForIntent(intent),
         source: 'external_ml_api',
       };
     }
-  } catch (err) {
-    console.warn('[Intent ML API Error - Switching to Fallback]', err.message);
-  }
 
-  return {
-    ...fallback,
-    source: 'local_fallback',
-  };
+    throw new Error('INVALID_INTENT_PAYLOAD');
+  } catch (err) {
+    console.warn('[Intent ML API Error - Switching to Safe Template Fallback]', err.message);
+    return {
+      ...fallback,
+      message: cleanText,
+      candidates: [{ intent: fallback.intent, confidence: fallback.confidence }],
+      route: fallback.intent === 'Informasi Umum / Lainnya' ? 'fallback' : 'faq',
+      entities: {},
+      lowConfidence: false,
+      modelType: 'Safe Keyword Template Fallback',
+      source: 'local_fallback',
+      fallbackReason: err.message || 'FETCH_ERROR',
+    };
+  }
 }
 
 module.exports = {
