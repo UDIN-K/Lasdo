@@ -1,0 +1,983 @@
+{
+  "metadata": {
+    "name": "Lasdo Family Futsal - Complaint Urgency Sentiment Dataset",
+    "version": "1.0.0",
+    "language": "id",
+    "source": "synthetic_team_curated",
+    "isSyntheticData": true,
+    "disclaimer": "Seluruh kalimat adalah data SINTETIS buatan tim A26-CS150 (Gen AI) untuk pelatihan klasifikasi tingkat urgensi keluhan/masukan (rendah, sedang, tinggi). Bukan data percakapan pelanggan asli.",
+    "classes": [
+      "rendah",
+      "sedang",
+      "tinggi"
+    ],
+    "counts": {
+      "rendah": 80,
+      "sedang": 80,
+      "tinggi": 80
+    },
+    "totalSamples": 240
+  },
+  "samples": [
+    {
+      "text": "min saran aja nanti mungkin jaring gawang bisa dicek berkala ya",
+      "urgency": "rendah"
+    },
+    {
+      "text": "kak kalau boleh kasih masukan, bangku tunggu ditambah lagi dong biar nyaman",
+      "urgency": "rendah"
+    },
+    {
+      "text": "min sekadar usul, kantin bisa jual minuman isotonik lebih banyak gak?",
+      "urgency": "rendah"
+    },
+    {
+      "text": "toiletnya tadi agak sedikit basah aja sih min, overall masih oke kok",
+      "urgency": "rendah"
+    },
+    {
+      "text": "kak nanti kalau sempat mohon bersihkan debu di tribun atas ya",
+      "urgency": "rendah"
+    },
+    {
+      "text": "saran aja min, parkiran motor kalau dikasih garis parkir bakal lebih rapi",
+      "urgency": "rendah"
+    },
+    {
+      "text": "min rompinya udah cukup bagus, cuma kalau ada warna lain lebih seru",
+      "urgency": "rendah"
+    },
+    {
+      "text": "kak lampu dekat pintu masuk agak redup dikit tapi lapangannya tetap terang kok",
+      "urgency": "rendah"
+    },
+    {
+      "text": "mau kasih masukan ringan aja, kipas di ruang tunggu enak kalau diarahkan ke kursi",
+      "urgency": "rendah"
+    },
+    {
+      "text": "min bola cadangan boleh ditambah anginnya dikit ya sebelum jam malam",
+      "urgency": "rendah"
+    },
+    {
+      "text": "tadi main seru banget min, cuma saran aja tisu di toilet habis pas jam 9",
+      "urgency": "rendah"
+    },
+    {
+      "text": "kak usul dong disediakan keran cuci kaki di luar ruang ganti",
+      "urgency": "rendah"
+    },
+    {
+      "text": "mushollanya sudah bersih min, mungkin sajadah cadangannya bisa ditambah satu lagi",
+      "urgency": "rendah"
+    },
+    {
+      "text": "min sekadar info, pintu locker nomor 4 agak seret pas dibuka tadi",
+      "urgency": "rendah"
+    },
+    {
+      "text": "kasih saran positif aja kak, suara bel pergantian jam dibuat lebih jelas sedikit",
+      "urgency": "rendah"
+    },
+    {
+      "text": "tadi rumput di pojok agak sedikit basah kena tampias tapi aman kok buat main",
+      "urgency": "rendah"
+    },
+    {
+      "text": "min kalau bisa jam operasional hari minggu tetap buka sampai tengah malam terus ya",
+      "urgency": "rendah"
+    },
+    {
+      "text": "toilet wanita agak kurang pengharum ruangan aja sih kak, kebersihannya oke",
+      "urgency": "rendah"
+    },
+    {
+      "text": "saran buat pengelola, papan skor manual di pinggir lapangan bakal keren banget",
+      "urgency": "rendah"
+    },
+    {
+      "text": "kak tadi air shower agak kecil alirannya sebentar terus lancar lagi kok",
+      "urgency": "rendah"
+    },
+    {
+      "text": "min boleh info kalau mau kasih kritik membangun lewat WhatsApp ya",
+      "urgency": "rendah"
+    },
+    {
+      "text": "cat garis lapangan bagian sudut sedikit pudar aja kak, masih kelihatan jelas kok",
+      "urgency": "rendah"
+    },
+    {
+      "text": "tadi wifi sempat putus nyambung sebentar tapi sekarang udah aman lagi",
+      "urgency": "rendah"
+    },
+    {
+      "text": "kak saran aja gawang selatan jaring bawahnya diikat dikit biar bola ga lolos",
+      "urgency": "rendah"
+    },
+    {
+      "text": "kantin makanannya enak cuma pilihannya sedikit aja min hari ini",
+      "urgency": "rendah"
+    },
+    {
+      "text": "min kalau malam nyamuknya agak ada di ruang tunggu, boleh pasang obat nyamuk ya",
+      "urgency": "rendah"
+    },
+    {
+      "text": "parkiran mobil aman banget tadi, cuma lampu luar sedikit redup aja",
+      "urgency": "rendah"
+    },
+    {
+      "text": "kak cuma mau bilang selotip garis tengah agak terkelupas dikit ujungnya",
+      "urgency": "rendah"
+    },
+    {
+      "text": "saran aja buat jadwal berikutnya semoga durasi istirahat antar tim lebih longgar",
+      "urgency": "rendah"
+    },
+    {
+      "text": "min terima kasih ya tadi pelayanannya ramah, cuma ac musholla kurang dingin dikit",
+      "urgency": "rendah"
+    },
+    {
+      "text": "kak mohon cek keran wudhu yang kanan agak menetes terus sedikit",
+      "urgency": "rendah"
+    },
+    {
+      "text": "ruang gantinya rapi min, paling perlu tambahan gantungan baju dua buah lagi",
+      "urgency": "rendah"
+    },
+    {
+      "text": "tadi main lancar banget, cuma bola putihnya agak kotor dikit aja bekas dipakai",
+      "urgency": "rendah"
+    },
+    {
+      "text": "min usul dong disediakan kotak P3K kecil di meja kasir biar gampang dijangkau",
+      "urgency": "rendah"
+    },
+    {
+      "text": "kak kaca cermin di kamar mandi agak berembun aja sedikit tadi",
+      "urgency": "rendah"
+    },
+    {
+      "text": "saran ringan min, petunjuk arah ke toilet dikasih stiker yang lebih besar",
+      "urgency": "rendah"
+    },
+    {
+      "text": "tadi pintu kamar mandi bunyi engselnya dikit pas ditutup kak",
+      "urgency": "rendah"
+    },
+    {
+      "text": "min tolong sampaikan ke tim kebersihan untuk cek tempat sampah di tribun ya",
+      "urgency": "rendah"
+    },
+    {
+      "text": "lapangannya mantap min, cuma saran saja jaring pembatas atas dikencengin dikit",
+      "urgency": "rendah"
+    },
+    {
+      "text": "kak boleh saran tambah colokan listrik di dekat bangku tunggu penonton?",
+      "urgency": "rendah"
+    },
+    {
+      "text": "tadi kasir sempat bingung cek nama tim tapi akhirnya langsung ketemu kok",
+      "urgency": "rendah"
+    },
+    {
+      "text": "min sekadar masukan, musik di speaker lobby pelankan sedikit pas adzan ya",
+      "urgency": "rendah"
+    },
+    {
+      "text": "kak tadi shower nomor 2 airnya agak dingin dibanding nomor 1",
+      "urgency": "rendah"
+    },
+    {
+      "text": "tolong dicek aja ya min nanti gembok loker ada satu yang kurang pas",
+      "urgency": "rendah"
+    },
+    {
+      "text": "min masukan aja biar makin top, sediain dispenser air minum gratis buat pemain",
+      "urgency": "rendah"
+    },
+    {
+      "text": "tadi sedikit berdebu aja di sudut belakang gawang kak, gak ganggu main sih",
+      "urgency": "rendah"
+    },
+    {
+      "text": "kak kalau sempat boleh lap kaca jendela ruang tunggu yang agak buram",
+      "urgency": "rendah"
+    },
+    {
+      "text": "saran buat weekend min, tambah petugas parkir supaya keluar masuk motor lebih cepat",
+      "urgency": "rendah"
+    },
+    {
+      "text": "min tadi kode QRIS agak lama loadingnya di HP saya tapi akhirnya berhasil",
+      "urgency": "rendah"
+    },
+    {
+      "text": "kak boleh tanya kalau ada saran soal fasilitas lapangan lapor ke siapa ya",
+      "urgency": "rendah"
+    },
+    {
+      "text": "tadi lapangan A aman jaya, cuma net gawang bagian kiri bawah longgar satu simpul",
+      "urgency": "rendah"
+    },
+    {
+      "text": "min info aja tadi botol minum ketinggalan di dekat tiang sudut, tolong diamankan ya",
+      "urgency": "rendah"
+    },
+    {
+      "text": "kak kalau hujan deras suara atapnya agak berisik dikit tapi gak bocor kok",
+      "urgency": "rendah"
+    },
+    {
+      "text": "saran aja kak nanti pas renovasi rumput pinggir boleh diratakan sedikit",
+      "urgency": "rendah"
+    },
+    {
+      "text": "min tadi kipas angin nomor 2 bunyi klik pelan tapi anginnya masih kenceng kok",
+      "urgency": "rendah"
+    },
+    {
+      "text": "cuma mau kasih masukan kecil tentang pencahayaan lorong menuju area parkir belakang",
+      "urgency": "rendah"
+    },
+    {
+      "text": "kak tolong ingatkan penyewa sebelum kami jangan bawa minuman manis ke pinggir rumput",
+      "urgency": "rendah"
+    },
+    {
+      "text": "min lampu papan nama di depan jalan agak redup sedikit kalau malam",
+      "urgency": "rendah"
+    },
+    {
+      "text": "saran ya min nanti sediakan sandal jepit khusus kamar mandi supaya lebih nyaman",
+      "urgency": "rendah"
+    },
+    {
+      "text": "tadi antrian masuk lapangan rapi, cuma perlu penanda pintu masuk dan keluar aja",
+      "urgency": "rendah"
+    },
+    {
+      "text": "kak suara peluit tim sebelah kedengaran jelas banget mungkin bisa dikasih sekat tipis",
+      "urgency": "rendah"
+    },
+    {
+      "text": "min kalau ada waktu luang mohon rapikan kabel speaker dekat panggung serbaguna",
+      "urgency": "rendah"
+    },
+    {
+      "text": "masukan aja ya kak, lantai keramik depan toilet agak licin kalau kena air dikit",
+      "urgency": "rendah"
+    },
+    {
+      "text": "tadi air minum di kantin stoknya hampir habis, untung masih kebagian dua botol",
+      "urgency": "rendah"
+    },
+    {
+      "text": "min boleh kasih ide promo untuk tim yang rutin main setiap pekan?",
+      "urgency": "rendah"
+    },
+    {
+      "text": "kak tadi hand dryer di toilet belum nyala waktu dicoba pencet tombolnya",
+      "urgency": "rendah"
+    },
+    {
+      "text": "saran aja min nanti kalau acara serbaguna, jalur keluar tamu dibedakan ya",
+      "urgency": "rendah"
+    },
+    {
+      "text": "tadi rumput sintetis enak empuk kok, cuma karet hitamnya agak ngumpul di pojok dikit",
+      "urgency": "rendah"
+    },
+    {
+      "text": "min info ringan aja pintu pagar samping sedikit bunyi pas dibuka tadi sore",
+      "urgency": "rendah"
+    },
+    {
+      "text": "kak kalau sempat tolong sapu dedaunan kering di depan pintu masuk lobby ya",
+      "urgency": "rendah"
+    },
+    {
+      "text": "saran buat kebersihan, pel area depan kantin lebih sering pas habis hujan min",
+      "urgency": "rendah"
+    },
+    {
+      "text": "min tadi jam dinding di lapangan beda dua menit sama jam HP tapi gapapa",
+      "urgency": "rendah"
+    },
+    {
+      "text": "kak usul aja sediakan papan info jadwal harian di depan meja resepsionis",
+      "urgency": "rendah"
+    },
+    {
+      "text": "tadi lampu sudut timur agak kedip pelan sekali terus normal lagi kok min",
+      "urgency": "rendah"
+    },
+    {
+      "text": "masukan kecil aja kak untuk kursi tunggu ditambah bantal tipis biar tambah betah",
+      "urgency": "rendah"
+    },
+    {
+      "text": "min cuma info tadi tutup tempat sampah di luar agak lepas dikit",
+      "urgency": "rendah"
+    },
+    {
+      "text": "kak kalau boleh usul tambahkan keset kaki di pintu keluar kamar mandi",
+      "urgency": "rendah"
+    },
+    {
+      "text": "tadi pengalaman main oke banget min, paling sedikit perbaikan di aliran drainase luar",
+      "urgency": "rendah"
+    },
+    {
+      "text": "min sekadar bertanya apakah saran fasilitas kami bulan lalu sudah sempat dibahas?",
+      "urgency": "rendah"
+    },
+    {
+      "text": "kak mohon perhatikan saja kebersihan kaca pintu utama karena ada bekas sidik jari",
+      "urgency": "rendah"
+    },
+    {
+      "text": "min lampu lapangan mati sebelah tadi malam jadi agak gelap sisi kanan",
+      "urgency": "sedang"
+    },
+    {
+      "text": "kamar mandinya kotor banget dan lantainya bau tidak dibersihkan",
+      "urgency": "sedang"
+    },
+    {
+      "text": "tolong perbaiki jaring gawangnya pada bolong besar bola lolos terus",
+      "urgency": "sedang"
+    },
+    {
+      "text": "lapangannya licin banget habis kebocoran atap kemarin sore",
+      "urgency": "sedang"
+    },
+    {
+      "text": "ruang ganti pengap dan kipas anginnya rusak tidak nyala sama sekali",
+      "urgency": "sedang"
+    },
+    {
+      "text": "bola futsal yang dipinjamkan kempes semua pas kami mau main",
+      "urgency": "sedang"
+    },
+    {
+      "text": "toilet mampet dan airnya tidak bisa disiram min sangat mengganggu",
+      "urgency": "sedang"
+    },
+    {
+      "text": "respon admin lambat sekali pas kami konfirmasi pembayaran dari tadi siang",
+      "urgency": "sedang"
+    },
+    {
+      "text": "ac di gedung serbaguna tidak dingin padahal ruangan penuh tamu acara",
+      "urgency": "sedang"
+    },
+    {
+      "text": "sound system gedung serbaguna putus putus suaranya pas acara dimulai",
+      "urgency": "sedang"
+    },
+    {
+      "text": "kunci loker penyimpanan banyak yang rusak tidak bisa dipakai tim kami",
+      "urgency": "sedang"
+    },
+    {
+      "text": "air kamar mandi mati mendadak pas kami selesai tanding jadi tidak bisa bilas",
+      "urgency": "sedang"
+    },
+    {
+      "text": "rumput sintetis banyak sambungan terkelupas bikin kaki tersangkut",
+      "urgency": "sedang"
+    },
+    {
+      "text": "parkiran motor penuh semrawut tidak ada petugas yang mengatur malam ini",
+      "urgency": "sedang"
+    },
+    {
+      "text": "musholla lantainya basah dan karpetnya bau apek kurang terawat min",
+      "urgency": "sedang"
+    },
+    {
+      "text": "kasir tadi sore kurang ramah dan ketus waktu kami tanya soal bukti transfer",
+      "urgency": "sedang"
+    },
+    {
+      "text": "jaring pembatas antar lapangan sobek lebar sehingga bola tim sebelah masuk terus",
+      "urgency": "sedang"
+    },
+    {
+      "text": "min kami komplain kondisi lapangan B yang berdebu tebal dan licin",
+      "urgency": "sedang"
+    },
+    {
+      "text": "penerangan lapangan kurang terang dua lampu LED di tengah lapangan mati",
+      "urgency": "sedang"
+    },
+    {
+      "text": "kantin tutup lebih awal jam 8 malam padahal masih banyak tim yang main",
+      "urgency": "sedang"
+    },
+    {
+      "text": "toilet bau pesing parah dan tidak ada air bersih di ember maupun kran",
+      "urgency": "sedang"
+    },
+    {
+      "text": "waktu main kami sempat terpotong 15 menit karena tim sebelumnya telat keluar",
+      "urgency": "sedang"
+    },
+    {
+      "text": "lantai pinggir lapangan basah licin hampir bikin pemain kami terpeleset",
+      "urgency": "sedang"
+    },
+    {
+      "text": "min wifi venue mati total dari sore padahal perlu buat verifikasi transfer",
+      "urgency": "sedang"
+    },
+    {
+      "text": "tribun penonton kotor penuh sampah botol plastik bekas tim sebelumnya belum disapu",
+      "urgency": "sedang"
+    },
+    {
+      "text": "rumput lapangan di area penalti sudah botak tipis dan terasa keras saat jatuh",
+      "urgency": "sedang"
+    },
+    {
+      "text": "pelayanan konfirmasi qris lama banget padahal bukti bayar sudah dikirim sejam lalu",
+      "urgency": "sedang"
+    },
+    {
+      "text": "pintu toilet tidak bisa dikunci dari dalam karena selotnya patah min",
+      "urgency": "sedang"
+    },
+    {
+      "text": "lampu sorot di sisi barat sering mati hidup sendiri selama permainan berlangsung",
+      "urgency": "sedang"
+    },
+    {
+      "text": "rombongan kami kecewa karena rompi latihan bau keringat tidak dicuci",
+      "urgency": "sedang"
+    },
+    {
+      "text": "air shower keluar kecil sekali dan keruh kecoklatan malam ini min",
+      "urgency": "sedang"
+    },
+    {
+      "text": "jaring atas atap melorot rendah sehingga bola sering nyangkut terus",
+      "urgency": "sedang"
+    },
+    {
+      "text": "min tempat duduk penonton beberapa kayunya patah membahayakan kalau diduduki",
+      "urgency": "sedang"
+    },
+    {
+      "text": "pendingin ruangan di musholla mati bikin gerah sekali pas sholat",
+      "urgency": "sedang"
+    },
+    {
+      "text": "sepatu futsal sewaan yang dikasih solnya sudah lepas setengah tidak layak pakai",
+      "urgency": "sedang"
+    },
+    {
+      "text": "parkiran mobil lampunya mati gelap gulita waktu kami pulang jam 11 malam",
+      "urgency": "sedang"
+    },
+    {
+      "text": "kebersihan ruang ganti sangat kurang banyak lumpur dan pasir berceceran",
+      "urgency": "sedang"
+    },
+    {
+      "text": "admin salah input jam mulai kami di sistem padahal di chat sudah jelas jam 8",
+      "urgency": "sedang"
+    },
+    {
+      "text": "tiang gawang sebelah kiri agak goyang tidak kokoh waktu kena tendangan keras",
+      "urgency": "sedang"
+    },
+    {
+      "text": "bau asap rokok masuk ke lapangan padahal katanya area bebas rokok min",
+      "urgency": "sedang"
+    },
+    {
+      "text": "tadi kami menunggu lama di luar karena petugas jaga tidak ada di meja depan",
+      "urgency": "sedang"
+    },
+    {
+      "text": "alas rumput di depan gawang berlubang sedikit sehingga pantulan bola menipu",
+      "urgency": "sedang"
+    },
+    {
+      "text": "tempat cuci tangan wastafel tersumbat airnya menggenang penuh kotoran",
+      "urgency": "sedang"
+    },
+    {
+      "text": "kabel mic di gedung serbaguna rusak mendengung keras ganggu acara kami",
+      "urgency": "sedang"
+    },
+    {
+      "text": "min kecewa fasilitas shower air panas tidak berfungsi sama sekali hari ini",
+      "urgency": "sedang"
+    },
+    {
+      "text": "kebersihan toilet sangat mengecewakan dan tidak tersedia sabun cuci tangan",
+      "urgency": "sedang"
+    },
+    {
+      "text": "lapangan sangat berbau lembab seperti kurang ventilasi udara di dalam gedung",
+      "urgency": "sedang"
+    },
+    {
+      "text": "kami sudah datang tepat waktu tapi lapangan belum disiapkan petugas",
+      "urgency": "sedang"
+    },
+    {
+      "text": "karpet lapangan banyak lipatan bergelombang bikin bola tidak mengalir rata",
+      "urgency": "sedang"
+    },
+    {
+      "text": "lampu koridor menuju toilet mati gelap banget harus pakai senter HP",
+      "urgency": "sedang"
+    },
+    {
+      "text": "kursi tunggu di lobby basah karena atap dekat pintu depan bocor menetes",
+      "urgency": "sedang"
+    },
+    {
+      "text": "tadi pembagian rompi tidak lengkap cuma ada empat buah buat dua tim",
+      "urgency": "sedang"
+    },
+    {
+      "text": "jadwal kami telat mulai gara gara lapangan masih dipakai acara sebelumnya",
+      "urgency": "sedang"
+    },
+    {
+      "text": "pengelola sulit dihubungi telepon tidak diangkat saat kami tanya arah lokasi",
+      "urgency": "sedang"
+    },
+    {
+      "text": "kualitas bola yang disewakan permukaannya sudah terkelupas parah",
+      "urgency": "sedang"
+    },
+    {
+      "text": "min keluhan nih tempat sampah di pinggir lapangan meluap dan bau",
+      "urgency": "sedang"
+    },
+    {
+      "text": "dinding pengaman samping lapangan busanya sudah sobek tinggal kayunya saja",
+      "urgency": "sedang"
+    },
+    {
+      "text": "selang air di dekat pintu belakang bocor membasahi jalur jalan pemain",
+      "urgency": "sedang"
+    },
+    {
+      "text": "pelayanan meja kasir lambat melayani antrean pembayar qris malam minggu",
+      "urgency": "sedang"
+    },
+    {
+      "text": "speaker pengumuman suara cempreng pecah tidak jelas didengar di lapangan",
+      "urgency": "sedang"
+    },
+    {
+      "text": "ventilasi kamar mandi mampet pengap banget setelah dipakai beberapa orang",
+      "urgency": "sedang"
+    },
+    {
+      "text": "min rumput lapangan pinggir garis out terlepas lemnya membahayakan pemain",
+      "urgency": "sedang"
+    },
+    {
+      "text": "atap seng di sudut utara bocor pas hujan deras sehingga pojok lapangan becek",
+      "urgency": "sedang"
+    },
+    {
+      "text": "kartu akses atau kunci loker tidak dikembalikan tepat waktu oleh petugas",
+      "urgency": "sedang"
+    },
+    {
+      "text": "pencahayaan area parkir depan kurang aman karena lampu penerangan jalan mati",
+      "urgency": "sedang"
+    },
+    {
+      "text": "meja kasir tadi kosong 20 menit padahal tim kami mau konfirmasi masuk lapangan",
+      "urgency": "sedang"
+    },
+    {
+      "text": "air di kran wudhu musholla sangat pelan menetes doang tidak cukup untuk wudhu",
+      "urgency": "sedang"
+    },
+    {
+      "text": "jaring pengaman di belakang gawang banyak lubang besar bola keluar ke parkiran",
+      "urgency": "sedang"
+    },
+    {
+      "text": "kamar mandi bau got menyengat sejak kami datang sore tadi min",
+      "urgency": "sedang"
+    },
+    {
+      "text": "karpet sintetis terasa terlalu licin karena tidak pernah disapu debunya",
+      "urgency": "sedang"
+    },
+    {
+      "text": "kami komplain karena tidak ada informasi kalau dua lampu lapangan lagi rusak",
+      "urgency": "sedang"
+    },
+    {
+      "text": "papan nama dan penunjuk arah lapangan rusak jatuh tidak diperbaiki",
+      "urgency": "sedang"
+    },
+    {
+      "text": "fasilitas wifi lelet tidak bisa dibuka sama sekali buat kirim bukti transfer",
+      "urgency": "sedang"
+    },
+    {
+      "text": "pintu gerbang utama dibuka telat pagi ini bikin kami tertahan di luar",
+      "urgency": "sedang"
+    },
+    {
+      "text": "min kondisi ruang serbaguna belum disapu padahal acara kami mulai sebentar lagi",
+      "urgency": "sedang"
+    },
+    {
+      "text": "bola sering memantul aneh di titik tengah karena lapisan bawahnya mulai tipis",
+      "urgency": "sedang"
+    },
+    {
+      "text": "pendingin minuman di kantin mati semua sehingga air minum tidak ada yang dingin",
+      "urgency": "sedang"
+    },
+    {
+      "text": "petugas kurang responsif waktu kami minta tolong bersihkan genangan kecil",
+      "urgency": "sedang"
+    },
+    {
+      "text": "kran shower patah pegangannya susah diputar dan tidak nyaman dipakai",
+      "urgency": "sedang"
+    },
+    {
+      "text": "keluhan kami dari minggu lalu soal jaring gawang sobek belum juga dibetulkan",
+      "urgency": "sedang"
+    },
+    {
+      "text": "parah banget min jadwal kami bentrok sama tim lain dan kami diusir dari lapangan sekarang juga!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "saya sangat marah sudah bayar lunas qris double charge tapi dana belum dikembalikan sampai sekarang!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "kalau uang saya tidak direfund hari ini saya akan viralkan pelayanan buruk tempat ini ke media sosial!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "gila ya teman saya cedera parah keseleo karena lapangan banjir bocor dan licin sekali dibiarkan begitu saja!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "listrik dan semua lampu lapangan mati total di tengah pertandingan padahal kami sudah bayar mahal, kembalikan uang kami!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "saya batalkan semua jadwal member bulan ini kalau tidak ada pertanggungjawaban dari owner sekarang!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "penipuan nih status QRIS saya sudah lunas terpotong saldo tapi dibilang belum bayar dan slot dibatalkan sepihak!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "sangat kecewa dan kesal, pesanan kami dibatalkan sepihak tanpa pemberitahuan sama sekali!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "tolong admin respon sekarang juga! acara syukuran keluarga kami terhenti karena sound system mati total dan ruangan gelap!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "kalau masalah double transfer ini tidak diselesaikan dalam 1 jam saya laporkan ke polisi dan perlindungan konsumen!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "kapok main di sini fasilitas bobrok semua pemain kami jatuh berdarah gara gara besi pengaman tajam terbuka!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "parah sekali admin tidak bertanggung jawab, kami sudah datang jauh jauh dari luar kota slotnya dijual ke orang lain!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "segera hubungi pemilik lasdo sekarang! tim saya sudah menunggu satu jam tapi lapangan dikunci tanpa petugas!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "bikin malu saja acara gathering kantor kami hancur total ac gedung serbaguna mati dan bau got menyengat!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "kembalikan uang sewa kami penuh sekarang juga! layanan kalian benar benar mengecewakan dan merugikan tim!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "jangan harap kami mau booking lagi di sini, pelayanan paling buruk yang pernah saya temui dan tidak profesional!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "saya menuntut kompensasi penuh atau refund 100 persen karena waktu main kami dipotong paksa 45 menit!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "tolong jangan seenaknya! kode booking kami valid sudah lunas tapi masih disuruh bayar ulang lagi di tempat!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "kacau balau manajemen jadwalnya bentrok tiga tim sekaligus malam ini bikin keributan di lapangan!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "saya kasih rating bintang 1 dan ulasan buruk di Google Maps kalau dana kelebihan transfer tidak segera balik!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "darurat min ada bagian atap yang hampir roboh jatuh menimpa pinggir lapangan segera tutup dan tangani!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "benar benar tidak masuk akal sudah bayar Rp 600.000 tapi ditolak masuk tanpa alasan jelas!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "kalau dalam 30 menit ke depan tidak ada pengelola yang datang saya batalkan seluruh pesanan dan minta refund penuh!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "saya sangat kecewa staf kasir membentak bentak tamu acara kami di depan umum tidak punya sopan santun!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "keterlaluan barang berharga dompet anggota tim kami hilang di ruang ganti yang pintunya rusak dibiarkan!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "permainan terpaksa berhenti total karena lapangan tergenang air hujan sangat berbahaya bagi keselamatan pemain!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "minta penjelasan pemilik sekarang! kenapa booking yang sudah dikonfirmasi tiba tiba dihapus dari sistem!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "bohong besar promosinya indoor nyaman tapi bocor parah seperti hujan di dalam ruangan, balikin duit kami!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "saya tunggu itikad baik pengelola hari ini juga sebelum saya bawa bukti transfer ganda ini ke jalur hukum!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "ngaco banget petugas lapangan mengusir kami sebelum jam habis sambil marah marah tidak jelas!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "tolong urgent sekarang! tim sudah di venue tapi listrik padam dan tidak ada genset maupun admin yang bisa dihubungi!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "ini murni merugikan konsumen, bayar tarif malam mahal tapi tiga perempat lampu lapangan padam gelap total!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "kami tidak terima diperlakukan seperti ini! reservasi minggu depan saya batalkan semua dan tuntut refund!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "parah banget kecewa berat sepatu teman saya sobek dan kakinya luka terkena paku yang mencuat di rumput!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "siapa penanggung jawab hari ini? uang DP kami hangus sepihak gara gara kesalahan admin sendiri menginput tanggal!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "saya sangat kesal chat komplain dari kemarin diabaikan dibaca doang padahal masalah kerugian uang jutaan!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "gagal total acara pernikahan saudara kami gara gara panggung miring hampir ambruk dan sound system meledak!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "hentikan kecurangan ini kenapa harga yang ditagih petugas di lapangan jauh lebih mahal dari harga terkunci di web!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "sangat memalukan dan tidak aman, asap tebal menyengat masuk ke ruangan lapangan bikin pemain sesak napas!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "saya mau refund detik ini juga! jadwal kami ditukar seenaknya tanpa izin lalu diberikan ke tim kenalan petugas!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "tidak profesional sama sekali, staf mabuk atau tertidur sehingga venue belum buka jam 7 pagi padahal tim turnamen sudah kumpul!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "awas ya kalau keluhan serius soal pemain kami yang terpeleset parah ini tidak segera ditangani manajemen!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "kecewa maksimal uang transfer Rp 300 ribu raib tidak diakui sistem dan tidak ada admin yang mau cek mutasi!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "buruk sekali fasilitas kamar mandi listriknya nyetrum waktu menyentuh kran air! sangat membahayakan nyawa!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "kami minta pembatalan paksa dan pengembalian dana secepatnya karena kondisi venue tidak layak pakai sama sekali!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "saya akan laporkan ke yayasan lembaga konsumen kalau tagihan ganda virtual account ini tidak segera dibatalkan!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "parah gila turnamen kami kacau total karena pengelola menyewakan lapangan di jam yang sama ke dua panitia berbeda!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "tolong angkat telepon sekarang! kondisi darurat di venue ada korsleting listrik dan percikan api di panel lampu!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "benarkah kalian sengaja memanipulasi status lunas? bukti mutasi bank ada tapi tetap dibilang belum bayar!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "sangat mengecewakan dan menyebalkan sudah hujan deras atap lapangan bocor deras menimpa peralatan kamera event kami!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "kalau sampai sore ini uang pengembalian tidak masuk rekening saya akan posting semua bukti chat admin ke Twitter dan TikTok!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "mana tanggung jawabnya?! pelanggan jatuh karena rumput robek besar dibiarkan saja tanpa peringatan!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "saya marah besar staf kalian membuang tas perlengkapan tim kami sembarangan sampai rusak!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "tidak ada maaf untuk layanan seburuk ini! pesanan dibatalkan mendadak satu jam sebelum main tanpa pengganti!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "keterlaluan banget tarif dikunci 200 ribu tapi dipaksa bayar 400 ribu kalau tidak mau dilarang masuk lapangan!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "saya desak admin pusat bertindak hari ini! lapangan penuh pecahan kaca di pojok tribun sangat berbahaya!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "beneran nyesel booking gedung serbaguna di sini, mati lampu dua kali selama resepsi dan ga ada permintaan maaf!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "kembalikan seluruh uang kami karena kami menolak bermain di lapangan yang tergenang air kotor dan bau busuk!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "ini bukan keluhan biasa tapi kejadian fatal jadwal bentrok bikin adu mulut antar tim di lapangan sekarang!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "saya sudah hilang kesabaran dari pagi telepon tidak dijawab padahal acara sudah mulai dan pintu gedung masih dikunci!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "jika manajemen diam saja atas kehilangan motor di parkiran yang tidak dijaga padahal bayar parkir kami akan tuntut!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "sungguh keterlaluan admin berbohong bilang slot penuh padahal lapangan kosong dan disewakan lebih mahal ke pihak lain!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "tolong tindak tegas petugas sore tadi yang memaksa meminta uang tambahan di luar sistem QRIS resmi!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "ancur banget pelayanannya, uang kembali saja kami tidak sudi main lagi di tempat yang merugikan pelanggan seperti ini!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "keamanan venue nol besar pagar roboh menimpa kendaraan tamu event kami segera ganti rugi!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "kami menuntut pertanggungjawaban penuh atas rusaknya alat musik acara kami akibat kebocoran parah atap serbaguna!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "sangat kecewa dan muak ditagih berkali kali padahal status di aplikasi web sudah Lunas dan Terkonfirmasi!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "segera selesaikan kekacauan jadwal malam ini juga atau semua tim peserta turnamen akan walkout dan minta refund penuh!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "parah banget bau gas menyengat dari arah kantin masuk lapangan dan tidak ada petugas yang mengecek bahaya!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "kalau tidak ada balasan admin dalam 15 menit kami anggap penipuan dan langsung proses pelaporan bank!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "mengerikan sekali besi jaring atas jatuh hampir kena kepala pemain, segera hentikan sesi dan perbaiki total!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "kami merasa ditipu mentah mentah foto venue bagus tapi aslinya hancur berantakan dan lampu mati setengahnya!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "mana uang pengembalian saya dari minggu lalu?! jangan mengulur waktu terus atau saya datang langsung tuntut owner!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "gila kali ya durasi sewa 2 jam baru jalan 40 menit lampu dimatikan paksa oleh petugas tanpa pemberitahuan!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "saya tegaskan tidak akan bayar tagihan tambahan apa pun karena kesalahan input sepenuhnya dilakukan oleh staf kalian!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "keterlaluan habis hujan air got masuk merendam seluruh lapangan indoor masih disuruh main tanpa kompensasi!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "darurat min di lapangan A terjadi keributan karena ada dua kode booking valid di jam yang sama tolong selesaikan sekarang!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "saya sudah kirim somasi lewat pesan resmi terkait kerugian event kami yang batal total akibat kerusakan fasilitas kalian!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "parah sekali tidak ada empati, pemain luka akibat rumput robek malah disalahkan dan dimintai biaya tambahan!",
+      "urgency": "tinggi"
+    },
+    {
+      "text": "tolong kembalikan dana DP 100% malam ini juga karena gedung serbaguna tidak bisa digunakan akibat listrik mati total!",
+      "urgency": "tinggi"
+    }
+  ]
+}

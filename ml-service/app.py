@@ -61,6 +61,21 @@ FAQ_PASSAGES: List[Dict[str, Any]] = []
 FAQ_VECTORIZER: Optional[TfidfVectorizer] = None
 FAQ_MATRIX: Any = None
 
+SENTIMENT_PIPELINE_PATH = ARTIFACTS_DIR / "sentiment_pipeline.joblib"
+SENTIMENT_METADATA_PATH = ARTIFACTS_DIR / "sentiment_metadata.json"
+ENABLE_SENTIMENT_ENV = os.getenv("ENABLE_SENTIMENT_ENDPOINT", "true").strip().lower() not in ("0", "false", "no")
+SENTIMENT_PIPELINE: Any = None
+SENTIMENT_METADATA: Dict[str, Any] = {}
+
+if ENABLE_SENTIMENT_ENV and SENTIMENT_PIPELINE_PATH.exists() and SENTIMENT_METADATA_PATH.exists():
+    try:
+        s_meta = json.loads(SENTIMENT_METADATA_PATH.read_text(encoding="utf-8"))
+        if bool(s_meta.get("gatePassed", False)):
+            SENTIMENT_PIPELINE = joblib.load(SENTIMENT_PIPELINE_PATH)
+            SENTIMENT_METADATA = s_meta
+    except Exception as exc:
+        logger.warning("Gagal memuat model sentimen urgensi: %s", exc)
+
 if FAQ_KB_PATH.exists():
     try:
         kb_data = json.loads(FAQ_KB_PATH.read_text(encoding="utf-8"))
@@ -138,6 +153,19 @@ class RetrieveFaqResponse(BaseModel):
     grounded: bool
 
 
+class SentimentCandidateItem(BaseModel):
+    urgency: str
+    confidence: float
+
+
+class ClassifySentimentResponse(BaseModel):
+    message: str
+    urgency: str
+    confidence: float
+    candidates: List[SentimentCandidateItem]
+    modelType: str
+
+
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(_request: Request, _exc: RequestValidationError) -> JSONResponse:
     return JSONResponse(
@@ -180,6 +208,8 @@ def health() -> Dict[str, Any]:
         "perIntentThresholds": PER_INTENT_THRESHOLDS,
         "ragActive": FAQ_VECTORIZER is not None,
         "ragPassagesCount": len(FAQ_PASSAGES),
+        "sentimentActive": SENTIMENT_PIPELINE is not None,
+        "sentimentModelType": SENTIMENT_METADATA.get("modelType") if SENTIMENT_PIPELINE is not None else None,
     }
 
 
@@ -246,6 +276,51 @@ def retrieve_faq(payload: ClassifyIntentRequest):
         bestScore=best_score,
         threshold=RAG_SIMILARITY_THRESHOLD,
         grounded=best_score >= RAG_SIMILARITY_THRESHOLD,
+    )
+
+
+@app.post("/classify-sentiment", response_model=ClassifySentimentResponse)
+def classify_sentiment(payload: ClassifyIntentRequest):
+    if SENTIMENT_PIPELINE is None:
+        return JSONResponse(
+            status_code=503,
+            content={
+                "success": False,
+                "message": "Endpoint sentimen urgensi belum aktif atau gate evaluasi belum terpenuhi.",
+            },
+        )
+
+    clean_message, err_resp = _extract_valid_message(payload)
+    if err_resp is not None or clean_message is None:
+        return err_resp
+
+    preprocessed = preprocess_text(clean_message)
+    if not preprocessed:
+        return ClassifySentimentResponse(
+            message=clean_message,
+            urgency="sedang",
+            confidence=0.34,
+            candidates=[
+                SentimentCandidateItem(urgency="sedang", confidence=0.34),
+                SentimentCandidateItem(urgency="rendah", confidence=0.33),
+                SentimentCandidateItem(urgency="tinggi", confidence=0.33),
+            ],
+            modelType=str(SENTIMENT_METADATA.get("modelType", "Sentiment Classifier")),
+        )
+
+    probs = SENTIMENT_PIPELINE.predict_proba([preprocessed])[0]
+    classes = SENTIMENT_PIPELINE.classes_
+    ranked = np.argsort(probs)[::-1]
+    cands = [
+        SentimentCandidateItem(urgency=str(classes[idx]), confidence=round(float(probs[idx]), 4))
+        for idx in ranked
+    ]
+    return ClassifySentimentResponse(
+        message=clean_message,
+        urgency=cands[0].urgency,
+        confidence=cands[0].confidence,
+        candidates=cands,
+        modelType=str(SENTIMENT_METADATA.get("modelType", "Sentiment Classifier")),
     )
 
 

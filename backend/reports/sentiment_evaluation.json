@@ -1,0 +1,214 @@
+{
+  "generatedAt": "2026-12-04T10:38:14.406249+00:00",
+  "dataset": {
+    "isSyntheticData": true,
+    "totalSamples": 240,
+    "counts": {
+      "rendah": 80,
+      "sedang": 80,
+      "tinggi": 80
+    },
+    "splitCounts": {
+      "train": 168,
+      "validation": 36,
+      "test": 36
+    }
+  },
+  "labels": [
+    "rendah",
+    "sedang",
+    "tinggi"
+  ],
+  "comparison": [
+    {
+      "modelName": "Multinomial Naive Bayes",
+      "cvMacroF1Mean": 0.7818,
+      "cvMacroF1Std": 0.0502,
+      "testAccuracy": 0.8056,
+      "testMacroPrecision": 0.8253,
+      "testMacroRecall": 0.8056,
+      "testMacroF1": 0.8095,
+      "avgInferenceLatencyMs": 0.1044,
+      "perClass": {
+        "rendah": {
+          "precision": 0.9,
+          "recall": 0.75,
+          "f1": 0.8182,
+          "support": 12
+        },
+        "sedang": {
+          "precision": 0.6667,
+          "recall": 0.8333,
+          "f1": 0.7407,
+          "support": 12
+        },
+        "tinggi": {
+          "precision": 0.9091,
+          "recall": 0.8333,
+          "f1": 0.8696,
+          "support": 12
+        }
+      },
+      "confusionMatrix": [
+        [
+          9,
+          3,
+          0
+        ],
+        [
+          1,
+          10,
+          1
+        ],
+        [
+          0,
+          2,
+          10
+        ]
+      ]
+    },
+    {
+      "modelName": "Logistic Regression (Multinomial)",
+      "cvMacroF1Mean": 0.7807,
+      "cvMacroF1Std": 0.0605,
+      "testAccuracy": 0.8611,
+      "testMacroPrecision": 0.8808,
+      "testMacroRecall": 0.8611,
+      "testMacroF1": 0.8645,
+      "avgInferenceLatencyMs": 0.1129,
+      "perClass": {
+        "rendah": {
+          "precision": 0.9091,
+          "recall": 0.8333,
+          "f1": 0.8696,
+          "support": 12
+        },
+        "sedang": {
+          "precision": 0.7333,
+          "recall": 0.9167,
+          "f1": 0.8148,
+          "support": 12
+        },
+        "tinggi": {
+          "precision": 1.0,
+          "recall": 0.8333,
+          "f1": 0.9091,
+          "support": 12
+        }
+      },
+      "confusionMatrix": [
+        [
+          10,
+          2,
+          0
+        ],
+        [
+          1,
+          11,
+          0
+        ],
+        [
+          0,
+          2,
+          10
+        ]
+      ]
+    },
+    {
+      "modelName": "LinearSVC + CalibratedClassifierCV",
+      "cvMacroF1Mean": 0.7915,
+      "cvMacroF1Std": 0.0542,
+      "testAccuracy": 0.8611,
+      "testMacroPrecision": 0.8718,
+      "testMacroRecall": 0.8611,
+      "testMacroF1": 0.863,
+      "avgInferenceLatencyMs": 0.1775,
+      "perClass": {
+        "rendah": {
+          "precision": 0.8462,
+          "recall": 0.9167,
+          "f1": 0.88,
+          "support": 12
+        },
+        "sedang": {
+          "precision": 0.7692,
+          "recall": 0.8333,
+          "f1": 0.8,
+          "support": 12
+        },
+        "tinggi": {
+          "precision": 1.0,
+          "recall": 0.8333,
+          "f1": 0.9091,
+          "support": 12
+        }
+      },
+      "confusionMatrix": [
+        [
+          11,
+          1,
+          0
+        ],
+        [
+          2,
+          10,
+          0
+        ],
+        [
+          0,
+          2,
+          10
+        ]
+      ]
+    }
+  ],
+  "winner": {
+    "modelName": "Logistic Regression (Multinomial)",
+    "cvMacroF1Mean": 0.7807,
+    "cvMacroF1Std": 0.0605,
+    "testAccuracy": 0.8611,
+    "testMacroPrecision": 0.8808,
+    "testMacroRecall": 0.8611,
+    "testMacroF1": 0.8645,
+    "avgInferenceLatencyMs": 0.1129,
+    "perClass": {
+      "rendah": {
+        "precision": 0.9091,
+        "recall": 0.8333,
+        "f1": 0.8696,
+        "support": 12
+      },
+      "sedang": {
+        "precision": 0.7333,
+        "recall": 0.9167,
+        "f1": 0.8148,
+        "support": 12
+      },
+      "tinggi": {
+        "precision": 1.0,
+        "recall": 0.8333,
+        "f1": 0.9091,
+        "support": 12
+      }
+    },
+    "confusionMatrix": [
+      [
+        10,
+        2,
+        0
+      ],
+      [
+        1,
+        11,
+        0
+      ],
+      [
+        0,
+        2,
+        10
+      ]
+    ]
+  },
+  "gatePassed": true,
+  "minGateMacroF1": 0.7
+}

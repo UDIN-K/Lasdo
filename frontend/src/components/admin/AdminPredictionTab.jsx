@@ -246,21 +246,39 @@ export default function AdminPredictionTab({
                     {intentResult.intent}
                   </span>
                 </div>
-                {intentResult.route && (
-                  <span
-                    className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase ${
-                      intentResult.route === 'action'
-                        ? 'bg-blue-500/20 text-blue-300 border border-blue-500/30'
-                        : intentResult.route === 'faq'
-                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                        : intentResult.route === 'clarification'
-                        ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30'
-                        : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                    }`}
-                  >
-                    route: {intentResult.route}
-                  </span>
-                )}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {intentResult.intent === 'komplain' && (intentResult.urgency || intentResult.sentiment?.urgency) && (
+                    <span
+                      className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase ${
+                        (intentResult.urgency || intentResult.sentiment?.urgency) === 'tinggi'
+                          ? 'bg-red-500/20 text-red-300 border border-red-500/30'
+                          : (intentResult.urgency || intentResult.sentiment?.urgency) === 'sedang'
+                          ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                          : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                      }`}
+                    >
+                      urgensi: {intentResult.urgency || intentResult.sentiment?.urgency}
+                      {intentResult.sentiment?.confidence
+                        ? ` (${(Number(intentResult.sentiment.confidence) * 100).toFixed(0)}%)`
+                        : ''}
+                    </span>
+                  )}
+                  {intentResult.route && (
+                    <span
+                      className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase ${
+                        intentResult.route === 'action'
+                          ? 'bg-blue-500/20 text-blue-300 border border-blue-500/30'
+                          : intentResult.route === 'faq'
+                          ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                          : intentResult.route === 'clarification'
+                          ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30'
+                          : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                      }`}
+                    >
+                      route: {intentResult.route}
+                    </span>
+                  )}
+                </div>
               </div>
 
               <div className="space-y-1">

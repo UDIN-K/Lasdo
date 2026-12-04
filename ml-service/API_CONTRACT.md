@@ -174,6 +174,36 @@ Mengambil top-3 pasase pengetahuan resmi dari `backend/data/faq_knowledge.json` 
 
 ---
 
+### 2.4 `POST /classify-sentiment` *(Side Quest 2 — Aditif untuk Full-Stack)*
+
+Mengklasifikasikan tingkat urgensi keluhan pelanggan (`rendah` | `sedang` | `tinggi`) menggunakan model TF-IDF + Logistic Regression (`ml-service/train_sentiment.py`). Endpoint aktif otomatis hanya bila gate `testMacroF1 >= 0.70` terpenuhi dan `ENABLE_SENTIMENT_ENDPOINT != "false"` (jika nonaktif mengembalikan HTTP `503`).
+
+#### Request
+```json
+{
+  "message": "rumput lapangan B udah tipis, sering bikin jatuh min"
+}
+```
+
+#### Response `200 OK`
+```json
+{
+  "message": "rumput lapangan B udah tipis, sering bikin jatuh min",
+  "urgency": "sedang",
+  "confidence": 0.6842,
+  "candidates": [
+    { "urgency": "sedang", "confidence": 0.6842 },
+    { "urgency": "tinggi", "confidence": 0.2141 },
+    { "urgency": "rendah", "confidence": 0.1017 }
+  ],
+  "modelType": "Logistic Regression (Multinomial)"
+}
+```
+
+- Saat chatbot/admin mendeteksi `intent === "komplain"`, Node memanggil endpoint ini (timeout 3 detik) dan menyertakan `urgency` + `sentiment` di metadata respons (serta menaikkan `suggestedAction` ke `"Hubungi Admin Segera (Prioritas Tinggi)"` bila `urgency === "tinggi"`).
+
+---
+
 ## 3. Penanganan Error & Ketersediaan Layanan
 
 ### Error Validasi Input (`400 Bad Request`)

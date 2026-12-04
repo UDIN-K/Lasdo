@@ -141,3 +141,24 @@
 - **Uji Rekalibrasi Isotonic**: ECE isotonic=`0.1548`, Test Macro-F1=`0.8529`, Dipromosikan=`True`.
 
 > **Status Promotion Gate:** `True` — Macro-F1 Test Baku: 0.8529 (min 0.8312, Tahap 1=0.8412); Akurasi Set Gaya Chat: 96.00% -> 100.00% (min 90.00%); Probe Parafrase 5/5: `True`.
+
+## 10. Evaluasi Model Sentimen Urgensi Keluhan (Side Quest 2)
+
+- **Dataset Sintetik**: 240 sampel seimbang (`rendah=80`, `sedang=80`, `tinggi=80`, `isSyntheticData=True`)
+- **Skema Split**: Stratified 70% Train (168) / 15% Val (36) / 15% Test (36) + 5-Fold Stratified CV
+- **Model Terpilih**: **Logistic Regression (Multinomial)** (Test Macro-F1 = **`0.8645`**, Gate >= `0.7000`: **`True`**)
+
+| Model Sentimen | CV Macro-F1 (Train) | Accuracy (Test) | Macro-P | Macro-R | **Macro-F1 (Test)** | Latensi (ms) |
+|---|---:|---:|---:|---:|---:|---:|
+| Multinomial Naive Bayes | 0.7818 ± 0.0502 | 80.56% | 0.8253 | 0.8056 | **0.8095** | 0.1044 |
+| Logistic Regression (Multinomial) **(Terpilih)** | 0.7807 ± 0.0605 | 86.11% | 0.8808 | 0.8611 | **0.8645** | 0.1129 |
+| LinearSVC + CalibratedClassifierCV | 0.7915 ± 0.0542 | 86.11% | 0.8718 | 0.8611 | **0.8630** | 0.1775 |
+
+### Metrik Per Kelas Sentimen — Model Terpilih (Test Set)
+
+| Kelas Urgensi | Precision | Recall | F1-Score | Support |
+|---|---:|---:|---:|---:|
+| `rendah` | 0.9091 | 0.8333 | 0.8696 | 12 |
+| `sedang` | 0.7333 | 0.9167 | 0.8148 | 12 |
+| `tinggi` | 1.0000 | 0.8333 | 0.9091 | 12 |
+

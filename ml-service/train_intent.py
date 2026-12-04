@@ -1247,6 +1247,12 @@ def main() -> None:
 
     REPORT_JSON_PATH.write_text(json.dumps(eval_payload, indent=2, ensure_ascii=False), encoding="utf-8")
     REPORT_MD_PATH.write_text(build_markdown_report(eval_payload), encoding="utf-8")
+    if SENTIMENT_REPORT_JSON_PATH.exists():
+        from train_sentiment import upsert_sentiment_section_in_md
+
+        upsert_sentiment_section_in_md(
+            json.loads(SENTIMENT_REPORT_JSON_PATH.read_text(encoding="utf-8"))
+        )
     print(f"Laporan disimpan ke {REPORT_MD_PATH}")
 
 

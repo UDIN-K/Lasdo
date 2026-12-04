@@ -525,6 +525,32 @@ function buildGroundedRagTemplateReply(intent, topPassages) {
   };
 }
 
+async function classifySentimentUrgency(userMessage) {
+  const sentUrl = resolveMlServiceUrl('/classify-sentiment');
+  if (!sentUrl) {
+    return null;
+  }
+  try {
+    const res = await fetch(sentUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: userMessage }),
+      signal: AbortSignal.timeout(3000),
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (!data || !data.urgency) return null;
+    return {
+      urgency: data.urgency,
+      confidence: Number(data.confidence || 0),
+      candidates: Array.isArray(data.candidates) ? data.candidates : [],
+      modelType: data.modelType || 'Sentiment Classifier',
+    };
+  } catch (_err) {
+    return null;
+  }
+}
+
 function buildFaqTemplateReply(intent) {
   if (intent === 'sapaan') {
     return {
@@ -677,8 +703,16 @@ function buildActionReply(classification) {
   }
 
   if (intent === 'komplain') {
+    const urgency = classification.urgency || classification.sentiment?.urgency;
+    if (urgency === 'tinggi') {
+      return {
+        reply: `[PRIORITAS TINGGI] Mohon maaf sebesar-besarnya atas kendala serius yang Anda alami di ${BUSINESS_INFO.name}. Keluhan Anda ditandai sebagai urgensi **TINGGI**. Silakan segera hubungi admin/pengelola langsung via WhatsApp atau telepon darurat di ${BUSINESS_INFO.phone} (sertakan kode booking bila ada) agar ditangani prioritas sekarang.`,
+        source: 'action_complaint_handoff',
+        suggestedAction: 'Hubungi Admin Segera (Prioritas Tinggi)',
+      };
+    }
     return {
-      reply: `Mohon maaf atas ketidaknyamanan yang Anda alami di ${BUSINESS_INFO.name}. Masukan Anda sangat penting bagi kami. Silakan sampaikan detail kendala (beserta kode booking bila ada) langsung kepada pengelola di ${BUSINESS_INFO.phone} agar admin kami dapat segera menindaklanjuti.`,
+      reply: `Mohon maaf atas ketidaknyamanan yang Anda alami di ${BUSINESS_INFO.name}. Masukan Anda sangat penting bagi kami (tingkat urgensi: ${urgency || 'sedang'}). Silakan sampaikan detail kendala (beserta kode booking bila ada) langsung kepada pengelola di ${BUSINESS_INFO.phone} agar admin kami dapat segera menindaklanjuti.`,
       source: 'action_complaint_handoff',
       suggestedAction: 'Cek Status QRIS',
     };
@@ -903,6 +937,7 @@ async function _processChatbotCore(userQuestion) {
     entities: intentResult.entities || {},
     lowConfidence: Boolean(intentResult.lowConfidence),
     modelType: intentResult.modelType,
+    ...(intentResult.urgency ? { urgency: intentResult.urgency, sentiment: intentResult.sentiment } : {}),
   };
 
   if (intentResult.route === 'fallback') {
@@ -1397,6 +1432,17 @@ async function getIntentClassification(text) {
         : Math.max(0, Math.min(1, rawConf));
 
       const intent = payload.intent.trim();
+      let sentiment = null;
+      if (intent === 'komplain') {
+        sentiment = await classifySentimentUrgency(cleanText);
+      }
+      const urgency = sentiment?.urgency;
+      const baseAction = payload.suggestedAction || getSuggestedActionForIntent(intent);
+      const suggestedAction =
+        intent === 'komplain' && urgency === 'tinggi'
+          ? 'Hubungi Admin Segera (Prioritas Tinggi)'
+          : baseAction;
+
       return {
         text: cleanText,
         message: payload.message || cleanText,
@@ -1410,7 +1456,8 @@ async function getIntentClassification(text) {
         matchedKeywords: Array.isArray(payload.matchedKeywords)
           ? payload.matchedKeywords
           : fallback.matchedKeywords,
-        suggestedAction: payload.suggestedAction || getSuggestedActionForIntent(intent),
+        suggestedAction,
+        ...(urgency ? { urgency, sentiment } : {}),
         source: 'external_ml_api',
       };
     }

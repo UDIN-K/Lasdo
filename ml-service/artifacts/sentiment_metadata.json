@@ -1,0 +1,22 @@
+{
+  "modelType": "Logistic Regression (Multinomial)",
+  "trainedAt": "2026-12-04T10:38:14.406249+00:00",
+  "gatePassed": true,
+  "minGateMacroF1": 0.7,
+  "numSamples": 240,
+  "labels": [
+    "rendah",
+    "sedang",
+    "tinggi"
+  ],
+  "testMetrics": {
+    "accuracy": 0.8611,
+    "macroF1": 0.8645,
+    "macroPrecision": 0.8808,
+    "macroRecall": 0.8611
+  },
+  "preprocessing": {
+    "stemmer": "PySastrawi",
+    "slangMapSize": 326
+  }
+}

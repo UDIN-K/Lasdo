@@ -76,6 +76,14 @@ dengan aturan di atas tidak dimasukkan.
 
 - Data sintetis belum tentu mewakili distribusi kata dan typo pelanggan nyata; performa di lapangan
   bisa lebih rendah daripada metrik evaluasi offline.
-- Ukuran kecil (±400 kalimat) → metrik per kelas pada test set (±6 sampel/kelas) memiliki varians tinggi.
-- Rencana perbaikan: setelah aplikasi online, pesan ber-confidence rendah dapat dikumpulkan (dengan
-  persetujuan dan anonimisasi) untuk anotasi ulang dan pelatihan berikutnya.
+- Ukuran kecil (±455 kalimat dasar + augmentasi train-only) → metrik per kelas pada test set (±6 sampel/kelas) memiliki varians tinggi.
+- Rencana perbaikan: pesan fallback termasking yang tercatat di `backend/logs/chatbot_fallback.jsonl` ditinjau mingguan lewat `ml-service/fallback_review.py` untuk memperkaya dataset berizin dan terkurasi.
+
+## 6. Dataset Tambahan — RAG FAQ & Sentimen Urgensi Keluhan (Side Quests)
+
+1. **Basis Pengetahuan FAQ ([`faq_knowledge.json`](./faq_knowledge.json)) + Evaluasi ([`rag_test.json`](./rag_test.json)):**
+   - Berisi **27 pasase pengetahuan** yang diturunkan langsung dari fakta & template resmi repo (`constants.js`, `aiService.js`, Project Plan). Pasase yang belum ditetapkan di master sistem diberi flag `"perlu_konfirmasi_umkm": true` dan tidak dikarang angkanya.
+   - `rag_test.json` berisi **20 pertanyaan gaya FAQ independen** (0% tumpang tindih dengan `intents.json`) untuk menguji `hit@3` dan grounding.
+2. **Dataset Sentimen Urgensi Keluhan ([`sentiment_urgency.json`](./sentiment_urgency.json)):**
+   - **Data SINTETIS buatan tim (`isSyntheticData = true`)** sebanyak **240 kalimat ter-deduplikasi** seimbang dalam 3 kelas (`rendah = 80`, `sedang = 80`, `tinggi = 80`), bukan log komplain asli pelanggan.
+   - **Kriteria pelabelan sintetik:** `tinggi` (marah, mengancam batal/refund/lapor, bentrok aktif, cedera/bahaya/double charge), `sedang` (keluhan jelas fasilitas/servis bernada wajar), `rendah` (saran/masukan ringan atau pertanyaan sopan).
