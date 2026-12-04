@@ -224,8 +224,8 @@ def main() -> int:
     print(f"Ringkasan Sentimen: {sent_pass}/{len(SENTIMENT_CASES)} PASS")
 
     core_37_ok = (p1 == t1) and (p2 == t2) and (p3 == t3) and empty_ok
-    all_ok = core_37_ok and (ood_caught >= int(0.85 * len(ood_raw))) and (ent_pass == len(ent_cases)) and (rag_rate >= 0.80) and (sent_pass == len(SENTIMENT_CASES))
-    print(f"\nRINGKASAN KESELURUHAN: core37={p1+p2+p3+int(empty_ok)}/37 | ood34_directML={ood_caught}/{len(ood_raw)} | entities={ent_pass}/{len(ent_cases)} | rag_hit3={rag_hits}/{len(rag_cases)} | sentiment={sent_pass}/{len(SENTIMENT_CASES)}")
+    all_ok = core_37_ok and (ood_caught >= 32) and (ent_pass == len(ent_cases)) and (rag_rate >= 0.80) and (sent_pass == len(SENTIMENT_CASES))
+    print(f"\nRINGKASAN KESELURUHAN: core37={p1+p2+p3+int(empty_ok)}/37 | ood34_directML={ood_caught}/{len(ood_raw)} (gate>=32/34) | entities={ent_pass}/{len(ent_cases)} | rag_hit3={rag_hits}/{len(rag_cases)} | sentiment={sent_pass}/{len(SENTIMENT_CASES)}")
     return 0 if all_ok else 1
 
 

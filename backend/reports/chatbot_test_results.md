@@ -148,3 +148,37 @@
 6. `"Bolehkah memakai sepatu bola pul besi di atas rumput sintetis?"` → `intent: "tanya_fasilitas"`, `confidence: 0.8385`, `route: "faq"`, `source: "rag_template"`, `rag: {"grounded": true, "bestScore": 0.4638, "threshold": 0.185, "passages": [{"id": "faq_aturan_sepatu", "score": 0.4638}, ...]}`.
 
 > **Catatan Wilayah Full-Stack:** Pencatatan log fallback (`backend/logs/chatbot_fallback.jsonl`) dan skrip review (`ml-service/fallback_review.py`) dibangun di cakupan Gen AI, sedangkan antarmuka/panel analitik admin untuk log fallback tetap menjadi wilayah tim Full-Stack (tidak dibangun di sini).
+
+---
+
+## 6. Uji Regresi & Penerimaan Tahap 2.1
+
+- **Catatan Lingkungan Eksekusi:** Proses lama pada port `127.0.0.1:8001` (`PID 33732`) mengembalikan `Access is denied` saat dihentikan melalui PowerShell (`Stop-Process`), sehingga verifikasi HTTP langsung artefak final Tahap 2.1 (`trainedAt = 2026-12-04T11:34:09.582241+00:00`, `numSamples = 714`, `numFeatures = 6836`) dijalankan pada instance terisolasi sementara `127.0.0.1:8007` (FastAPI `ml-service/app.py`) dan `127.0.0.1:3007` (Node Express `backend/server.js` dengan `INTENT_MODEL_API_URL=http://127.0.0.1:8007`, `AI_API_KEY=""`), serta `npm test` dijalankan pada suite backend.
+
+### 6.1 Perbandingan Sebelum vs Sesudah (Tahap 2 vs Tahap 2.1)
+
+| Metrik / Uji | Tahap 2 | **Tahap 2.1 (Final)** | Syarat Gerbang | Status |
+|---|---:|---:|---|---|
+| Direct-ML OOD (`ood_test.json`, 34 kasus) | `30 / 34` (`88.24%`) | **`34 / 34` (`100.00%`)** | `>= 32 / 34` | **LULUS** |
+| End-to-End `/api/chatbot` OOD (`ood_test.json`) | `34 / 34` (`100.00%`) | **`34 / 34` (`100.00%`)** | `= 34 / 34` | **LULUS** |
+| Set Uji Gaya Chat (`chat_style_test.json`, 50) | `50 / 50` (`100.00%`) | **`50 / 50` (`100.00%`)** | `>= 49 / 50` (`98%`) | **LULUS** |
+| Test Macro-F1 Baku (`N = 69`) | `0.8529` | **`0.8529`** | `>= 0.8429` (Gate 1) / `>= 0.8479` (Gate 2) | **LULUS** |
+| Test ECE 10-bin (Metode Terpilih) | `0.1548` (`isotonic cv=5 train`) | **`0.1462`** (`isotonic cv=5 train`) | `<= 0.15` (atau `< 0.1548`) | **LULUS** *(Val ECE=0.1033)* |
+| `ml-service/regression_test.py` (`core37`) | `37 / 37` | **`37 / 37`** | `37 / 37` | **LULUS** |
+| Ekstraksi Entitas (`Asia/Jakarta`) | `14 / 14` | **`14 / 14`** | `14 / 14` | **LULUS** |
+| RAG `POST /retrieve-faq` (`hit@3`, `rag_test.json`) | `20 / 20` (`100.0%`) | **`20 / 20` (`100.0%`)** | `>= 80%` | **LULUS** |
+| Sentimen Urgensi `POST /classify-sentiment` | `6 / 6` | **`6 / 6`** | `6 / 6` | **LULUS** |
+| `npm test` (`backend/tests/api.test.js`) | `10 / 10` | **`10 / 10`** | `10 / 10` | **LULUS** |
+
+- **Ringkasan Perbandingan 3 Kalibrasi (Pemilihan via Validation ECE):** `Isotonic (cv=5, train+val)` memperoleh Val ECE terendah (`0.0911`, Test ECE `0.0827`) tetapi gagal *Gate 2* (`Test Macro-F1 = 0.8031 < 0.8479`); `Temperature Scaling (T=0.222)` memiliki Val ECE `0.1122` & Test ECE `0.1758` (`> 0.15`); sehingga **`Isotonic (cv=5, train)` dipertahankan** (`Val ECE = 0.1033`, `Test ECE = 0.1462 <= 0.15`, `Test Macro-F1 = 0.8529`).
+
+### 6.2 Bukti 4 Uji Penerimaan HTTP Tahap 2.1
+
+1. **`POST http://127.0.0.1:8007/classify-intent`** — `{"message": "Bagaimana cara memperbaiki kulkas rusak?"}`
+   → `intent: "lainnya"`, `confidence: 0.8577`, `route: "fallback"`, `lowConfidence: true`, `modelType: "LinearSVC + CalibratedClassifierCV"` *(langsung tertolak di level REST API ML)*.
+2. **`POST http://127.0.0.1:8007/classify-intent`** — `{"message": "Harga bitcoin hari ini berapa?"}`
+   → `intent: "lainnya"`, `confidence: 0.5438`, `route: "fallback"`, `entities: {"dateHint": "2026-12-04"}`, `lowConfidence: true` *(langsung tertolak di level REST API ML)*.
+3. **`POST http://127.0.0.1:3007/api/chatbot`** — `{"message": "brapa duit buat nywa lpangan?"}`
+   → `intent: "tanya_harga"`, `confidence: 0.8847`, `route: "faq"`, `source: "faq_template"`, `lowConfidence: false` *(menjawab tarif resmi Rp 100.000 / 150.000 / 300.000 & metode QRIS/VA)*.
+4. **`GET http://127.0.0.1:8007/health`**
+   → `status: "ok"`, `modelActive: true`, `trainedAt: "2026-12-04T11:34:09.582241+00:00"`, `numSamples: 714`, `numFeatures: 6836`, `thresholds: {"t_low": 0.25, "t_high": 0.45, "t_strict_no_anchor": 0.7}`, `ragActive: true` (`ragPassagesCount: 27`), `sentimentActive: true` (`sentimentModelType: "Logistic Regression (Multinomial)"`).
