@@ -580,6 +580,13 @@ export default function Navbar() {
               <span className="hidden md:block h-6 border-r border-dashed border-slate-200" />
 
               <Link
+                to="/masuk"
+                className="inline-flex items-center px-3 py-1.5 rounded-full border-2 border-[#00a223] text-[#006115] hover:bg-[#e7f7ec] text-xs font-bold transition-colors whitespace-nowrap"
+              >
+                Masuk
+              </Link>
+
+              <Link
                 to="/admin"
                 className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#1a2029] hover:bg-slate-800 text-white text-xs font-bold transition-colors whitespace-nowrap"
               >
