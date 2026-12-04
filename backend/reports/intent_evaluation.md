@@ -1,9 +1,9 @@
 # Laporan Evaluasi & Perbandingan Model Intent Classification — Lasdo Family Futsal
 
-- **Tanggal Training**: 2026-12-04T10:25:17.545145+00:00
+- **Tanggal Training**: 2026-12-04T11:34:09.582241+00:00
 - **Konfigurasi & Model Terpilih**: **LinearSVC + Calibrated(isotonic)** dengan **FeatureUnion (Word 1-2 + CharWB 3-5)**
-- **Dataset**: 455 sampel dasar unik + 186 sampel augmentasi sintetik (khusus data latih) = 706 sampel (11 intent)
-- **Skema Split**: Stratified **70% Train (318 dasar + 133 augmentasi = 516) / 15% Validation (68) / 15% Test (69)** + **5-Fold Stratified CV** pada Train
+- **Dataset**: 455 sampel dasar unik + 186 sampel augmentasi sintetik (khusus data latih) = 714 sampel (11 intent)
+- **Skema Split**: Stratified **70% Train (318 dasar + 133 augmentasi = 524) / 15% Validation (68) / 15% Test (69)** + **5-Fold Stratified CV** pada Train
 - **Ambang Routing Terpilih**: `T_low = 0.25` (fallback), `T_high = 0.45` (eksekusi langsung; di antara keduanya = `clarification`)
 
 ## 1. Konfigurasi Preprocessing & Fitur
@@ -19,12 +19,12 @@
 
 | Konfigurasi Fitur | Model | CV Macro-F1 (Train) | Accuracy | Macro-P | Macro-R | Macro-F1 | Weighted-F1 | Latensi (ms) |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
-| Word Only (1-2) | Multinomial Naive Bayes | 0.6047 ± 0.0312 | 72.46% | 0.7350 | 0.7186 | **0.7041** | 0.7055 | 0.0141 |
-| Word Only (1-2) | Logistic Regression (Multinomial) | 0.6976 ± 0.0408 | 84.06% | 0.8460 | 0.8381 | **0.8367** | 0.8385 | 0.0127 |
-| Word Only (1-2) | LinearSVC + CalibratedClassifierCV | 0.6955 ± 0.0467 | 82.61% | 0.8378 | 0.8251 | **0.8247** | 0.8251 | 0.0793 |
-| FeatureUnion (Word 1-2 + CharWB 3-5) | Multinomial Naive Bayes | 0.7345 ± 0.0554 | 73.91% | 0.7705 | 0.7281 | **0.7205** | 0.7259 | 0.0559 |
-| FeatureUnion (Word 1-2 + CharWB 3-5) | Logistic Regression (Multinomial) | 0.7837 ± 0.0374 | 82.61% | 0.8339 | 0.8199 | **0.8196** | 0.8213 | 0.0483 |
-| FeatureUnion (Word 1-2 + CharWB 3-5) | LinearSVC + CalibratedClassifierCV | 0.8050 ± 0.0448 | 84.06% | 0.8554 | 0.8381 | **0.8388** | 0.8388 | 0.1158 |
+| Word Only (1-2) | Multinomial Naive Bayes | 0.6047 ± 0.0312 | 72.46% | 0.7350 | 0.7186 | **0.7041** | 0.7055 | 0.0157 |
+| Word Only (1-2) | Logistic Regression (Multinomial) | 0.6976 ± 0.0408 | 84.06% | 0.8460 | 0.8381 | **0.8367** | 0.8385 | 0.0165 |
+| Word Only (1-2) | LinearSVC + CalibratedClassifierCV | 0.6955 ± 0.0467 | 82.61% | 0.8378 | 0.8251 | **0.8247** | 0.8251 | 0.0730 |
+| FeatureUnion (Word 1-2 + CharWB 3-5) | Multinomial Naive Bayes | 0.7421 ± 0.0476 | 73.91% | 0.7808 | 0.7281 | **0.7226** | 0.7283 | 0.0596 |
+| FeatureUnion (Word 1-2 + CharWB 3-5) | Logistic Regression (Multinomial) | 0.7856 ± 0.0280 | 79.71% | 0.8219 | 0.7896 | **0.7887** | 0.7902 | 0.0520 |
+| FeatureUnion (Word 1-2 + CharWB 3-5) | LinearSVC + CalibratedClassifierCV | 0.8097 ± 0.0332 | 82.61% | 0.8402 | 0.8251 | **0.8229** | 0.8231 | 0.1137 |
 
 ## 3. Metrik Per Kelas — Model Terpilih (Test Set Baku)
 
@@ -84,63 +84,78 @@
 ## 6. Penentuan Ambang Routing (`T_low`, `T_high`, Per-Intent, & Domain-Anchor)
 
 - **Alasan**: Dipilih global T_low=0.25 dan T_high=0.45 dari optimasi skor komposit pada validation set (N=68); ambang ketat tanpa jangkar domain T_strict_no_anchor=0.70. Ambang per intent diturunkan dari distribusi validation kelas terkait jika n_correct >= 4 (else global 0.25/0.45).
-- **Statistik Validation Set**: In-domain benar (N=46): min=0.453, p10=0.5071, median=0.7466; In-domain salah (N=16): max=0.8262.
+- **Statistik Validation Set**: In-domain benar (N=49): min=0.3584, p10=0.489, median=0.7105; In-domain salah (N=13): max=0.8618.
 
 ### Tabel Penurunan Ambang Per Intent (dari Validation Set)
 
 | Intent | `T_low` | `T_high` | Support (Val) | Benar (Val) | Min Conf | p10 Conf | Metode |
 |---|---:|---:|---:|---:|---:|---:|---|
-| `batalkan_booking` | 0.25 | 0.52 | 6 | 6 | 0.453 | 0.5184 | validation_dist (n=6) |
-| `booking` | 0.25 | 0.45 | 6 | 3 | 0.4936 | 0.5078 | global_fallback (n_correct=3 < 4) |
-| `cek_ketersediaan` | 0.25 | 0.45 | 6 | 3 | 0.5025 | 0.5032 | global_fallback (n_correct=3 < 4) |
-| `komplain` | 0.25 | 0.55 | 6 | 5 | 0.5494 | 0.5535 | validation_dist (n=5) |
-| `lainnya` | 0.25 | 0.45 | 6 | 6 | 0.5451 | 0.6671 | fallback_class |
-| `sapaan` | 0.25 | 0.54 | 6 | 5 | 0.664 | 0.6959 | validation_dist (n=5) |
-| `status_pembayaran` | 0.25 | 0.56 | 6 | 6 | 0.5508 | 0.5576 | validation_dist (n=6) |
-| `tanya_fasilitas` | 0.25 | 0.60 | 7 | 5 | 0.7255 | 0.7351 | validation_dist (n=5) |
-| `tanya_harga` | 0.25 | 0.56 | 7 | 6 | 0.5085 | 0.558 | validation_dist (n=6) |
-| `tanya_lokasi_jam` | 0.25 | 0.45 | 6 | 3 | 0.4995 | 0.533 | global_fallback (n_correct=3 < 4) |
-| `ubah_jadwal` | 0.25 | 0.60 | 6 | 4 | 0.6505 | 0.6539 | validation_dist (n=4) |
+| `batalkan_booking` | 0.25 | 0.51 | 6 | 6 | 0.4395 | 0.5139 | validation_dist (n=6) |
+| `booking` | 0.25 | 0.45 | 6 | 3 | 0.5269 | 0.5421 | global_fallback (n_correct=3 < 4) |
+| `cek_ketersediaan` | 0.25 | 0.49 | 6 | 4 | 0.4834 | 0.4855 | validation_dist (n=4) |
+| `komplain` | 0.25 | 0.54 | 6 | 5 | 0.5033 | 0.5357 | validation_dist (n=5) |
+| `lainnya` | 0.25 | 0.45 | 6 | 6 | 0.4562 | 0.6284 | fallback_class |
+| `sapaan` | 0.25 | 0.51 | 6 | 6 | 0.4735 | 0.5553 | validation_dist (n=6) |
+| `status_pembayaran` | 0.25 | 0.57 | 6 | 6 | 0.5616 | 0.5749 | validation_dist (n=6) |
+| `tanya_fasilitas` | 0.25 | 0.60 | 7 | 5 | 0.7105 | 0.7385 | validation_dist (n=5) |
+| `tanya_harga` | 0.25 | 0.45 | 7 | 7 | 0.3584 | 0.3911 | validation_dist (n=7) |
+| `tanya_lokasi_jam` | 0.25 | 0.45 | 6 | 3 | 0.5337 | 0.5564 | global_fallback (n_correct=3 < 4) |
+| `ubah_jadwal` | 0.25 | 0.56 | 6 | 4 | 0.6519 | 0.656 | validation_dist (n=4) |
 
 ## 7. Evaluasi Set Uji OOD Independen (34 Kalimat, Direct ML + Guardrail Domain-Anchor)
 
-- **Tangkapan Langsung ML (`fallback`/`clarification`)**: **30/34 (88.24%)**
-- **Sisa Lolos Direct ML (ditangani lanjutan oleh guardrail topik Node `/api/chatbot`)**:
-  - `"Jadwal penerbangan Lion Air ke Bali besok pagi masih tersedia kursi?"` → `cek_ketersediaan` (79.8%, `route=action`, anchor=False)
-  - `"Pasar tanah abang hari minggu ini ramai pengunjung tidak ya?"` → `cek_ketersediaan` (72.7%, `route=action`, anchor=False)
-  - `"Apakah besok siang di daerah Bogor diprediksi hujan deras?"` → `cek_ketersediaan` (75.7%, `route=action`, anchor=False)
-  - `"Berapa batas transfer harian rekening bank BCA tanpa ke cabang?"` → `tanya_harga` (73.8%, `route=faq`, anchor=False)
+- **Tangkapan Langsung ML (`fallback`/`clarification`)**: **34/34 (100.00%)**
 
 ## 8. Uji Probe Parafrase 5 Pola Kesalahan Gaya Chat (5/5)
 
 | Kalimat Probe | Target | Prediksi | Confidence | Route | Status |
 |---|---|---|---:|---|---|
-| `"ongkos sewa pagi lbh hemat ga kak?"` | `tanya_harga` | `tanya_harga` | 0.8502 | `faq` | **LULUS** |
-| `"bantu lock jadwal main rabu mlm jm 8 ya min"` | `booking` | `booking` | 0.8664 | `action` | **LULUS** |
-| `"sy mw pndah slot main ke jam 9 malem min"` | `ubah_jadwal` | `ubah_jadwal` | 0.9709 | `action` | **LULUS** |
-| `"gmn prosedur ngebatalin bokingan yg udah masuk?"` | `batalkan_booking` | `batalkan_booking` | 0.9400 | `action` | **LULUS** |
-| `"rumput lapangannya udah tipis banget sering bikin jatuh"` | `komplain` | `komplain` | 0.9620 | `action` | **LULUS** |
+| `"ongkos sewa pagi lbh hemat ga kak?"` | `tanya_harga` | `tanya_harga` | 0.8602 | `faq` | **LULUS** |
+| `"bantu lock jadwal main rabu mlm jm 8 ya min"` | `booking` | `booking` | 0.8641 | `action` | **LULUS** |
+| `"sy mw pndah slot main ke jam 9 malem min"` | `ubah_jadwal` | `ubah_jadwal` | 0.9718 | `action` | **LULUS** |
+| `"gmn prosedur ngebatalin bokingan yg udah masuk?"` | `batalkan_booking` | `batalkan_booking` | 0.9339 | `action` | **LULUS** |
+| `"rumput lapangannya udah tipis banget sering bikin jatuh"` | `komplain` | `komplain` | 0.9730 | `action` | **LULUS** |
 
-## 9. Bukti Kalibrasi Probabilitas — Test Set (ECE = `0.1548`)
+## 9. Bukti Kalibrasi Probabilitas — Test Set (ECE = `0.1462`)
 
-- **Metode Kalibrasi Aktif**: `isotonic` | **ECE (10-bin)**: `0.1548` (`<= 0.15` = `False`)
-- **Interpretasi**: Metode awal 'sigmoid' memiliki ECE=0.1921 (> 0.15); rekalibrasi 'isotonic' menurunkan ECE menjadi 0.1548 sekaligus menaikkan Macro-F1 test ke 0.8529.
+- **Metode Kalibrasi Aktif**: `isotonic` | **ECE (10-bin)**: `0.1462` (`<= 0.15` = `True`)
+- **Interpretasi**: Sigmoid awal ECE=0.1932; Isotonic (cv=5, train) mencapai Val ECE=0.1033 & Test ECE=0.1462 (<=0.15) dengan Macro-F1=0.8529. PERTAHANKAN KALIBRASI TAHAP 2 (`isotonic cv=5 train`) — kandidat Val ECE terendah (Isotonic (cv=5, train+val), Val ECE=0.0911) gagal syarat Macro-F1 (0.8031 < 0.8479); sementara `isotonic cv=5 train` mencapai Val ECE=0.1033, Test ECE=0.1462 (<=0.15), Macro-F1=0.8529.
 
 | Bin Confidence | Jumlah (N) | Rata-rata Confidence | Akurasi Empiris | |Acc - Conf| |
 |---|---:|---:|---:|---:|
 | `[0.0, 0.1)` | 0 | - | - | - |
 | `[0.1, 0.2)` | 0 | - | - | - |
-| `[0.2, 0.3)` | 1 | 0.2852 | 1.0000 | 0.7148 |
-| `[0.3, 0.4)` | 2 | 0.3750 | 0.5000 | 0.1250 |
-| `[0.4, 0.5)` | 3 | 0.4601 | 1.0000 | 0.5399 |
-| `[0.5, 0.6)` | 12 | 0.5601 | 0.9167 | 0.3565 |
-| `[0.6, 0.7)` | 8 | 0.6366 | 0.6250 | 0.0116 |
-| `[0.7, 0.8)` | 13 | 0.7435 | 0.9231 | 0.1796 |
-| `[0.8, 0.9)` | 13 | 0.8629 | 0.8462 | 0.0167 |
-| `[0.9, 1.0]` | 17 | 0.9515 | 0.8824 | 0.0691 |
-- **Uji Rekalibrasi Isotonic**: ECE isotonic=`0.1548`, Test Macro-F1=`0.8529`, Dipromosikan=`True`.
+| `[0.2, 0.3)` | 0 | - | - | - |
+| `[0.3, 0.4)` | 1 | 0.3693 | 1.0000 | 0.6307 |
+| `[0.4, 0.5)` | 8 | 0.4520 | 0.8750 | 0.4230 |
+| `[0.5, 0.6)` | 6 | 0.5546 | 1.0000 | 0.4454 |
+| `[0.6, 0.7)` | 14 | 0.6404 | 0.7143 | 0.0739 |
+| `[0.7, 0.8)` | 9 | 0.7403 | 0.8889 | 0.1486 |
+| `[0.8, 0.9)` | 13 | 0.8449 | 0.8462 | 0.0012 |
+| `[0.9, 1.0]` | 18 | 0.9450 | 0.8889 | 0.0562 |
+- **Uji Rekalibrasi Isotonic**: ECE isotonic=`0.1462`, Test Macro-F1=`0.8529`, Dipromosikan=`True`.
 
-> **Status Promotion Gate:** `True` — Macro-F1 Test Baku: 0.8529 (min 0.8312, Tahap 1=0.8412); Akurasi Set Gaya Chat: 96.00% -> 100.00% (min 90.00%); Probe Parafrase 5/5: `True`.
+### Perbandingan 3 Metode Kalibrasi (Tahap 2.1 — Pemilihan via Validation ECE)
+
+| Metode Kalibrasi | Val ECE | Test ECE | Test Macro-F1 | Lolos Gate 2? | Status |
+|---|---:|---:|---:|---|---|
+| Isotonic (cv=5, train) [Tahap 2] | 0.1033 | 0.1462 | 0.8529 | `True` | Dipertahankan (Lulus Gate 2: Test ECE <= 0.15 & F1=0.8529) |
+| Temperature Scaling (T=0.222) | 0.1122 | 0.1758 | 0.8655 | `False` | Tidak dipilih (Val ECE lebih tinggi / Test ECE > 0.15) |
+| Isotonic (cv=5, train+val) | 0.0911 | 0.0827 | 0.8031 | `False` | Val ECE terendah tetapi GAGAL Gate 2 (Macro-F1 turun > 0.005) |
+- **Catatan Varians Sampel:** Test ECE dihitung pada `N = 69` sampel uji sehingga memiliki noise *finite-sample* antar-bin; pemilihan metode menggunakan **Validation ECE** agar set uji tidak bocor.
+
+### Tabel Trade-off Ambang Tanpa-Jangkar (`T_strict_no_anchor` pada Validation Set)
+
+| Kandidat `T_strict` | Val OOD Tertolak | Val In-Domain Tanpa-Jangkar Ditolak | Akurasi Langsung Val | Skor |
+|---:|---:|---:|---:|---:|
+| `0.70` **(Terpilih)** | 6/6 (100.0%) | 12/18 (66.7%) | 84.4% | 0.7511 |
+| `0.75` | 6/6 (100.0%) | 13/18 (72.2%) | 84.1% | 0.7230 |
+| `0.80` | 6/6 (100.0%) | 13/18 (72.2%) | 84.1% | 0.7230 |
+| `0.85` | 6/6 (100.0%) | 13/18 (72.2%) | 84.1% | 0.7230 |
+| `0.90` | 6/6 (100.0%) | 15/18 (83.3%) | 85.7% | 0.6690 |
+
+> **Status Gerbang 1 (OOD + Akurasi):** `True` — Direct-ML OOD: 34/34 (min 32/34); Macro-F1 Test Baku: 0.8529 (min 0.8429, Tahap 2=0.8529); Set Gaya Chat: 100.00% (min 98.00%); Probe Parafrase 5/5: `True`.
+> **Status Gerbang 2 (Kalibrasi ECE):** PERTAHANKAN KALIBRASI TAHAP 2 (`isotonic cv=5 train`) — kandidat Val ECE terendah (Isotonic (cv=5, train+val), Val ECE=0.0911) gagal syarat Macro-F1 (0.8031 < 0.8479); sementara `isotonic cv=5 train` mencapai Val ECE=0.1033, Test ECE=0.1462 (<=0.15), Macro-F1=0.8529.
 
 ## 10. Evaluasi Model Sentimen Urgensi Keluhan (Side Quest 2)
 

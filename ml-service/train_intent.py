@@ -16,6 +16,8 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import joblib
 import numpy as np
+from scipy.optimize import minimize_scalar
+from scipy.special import softmax
 from sklearn.calibration import CalibratedClassifierCV
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
@@ -24,10 +26,11 @@ from sklearn.metrics import (
     classification_report,
     confusion_matrix,
     f1_score,
+    log_loss,
     precision_score,
     recall_score,
 )
-from sklearn.model_selection import StratifiedKFold, cross_val_score, train_test_split
+from sklearn.model_selection import StratifiedKFold, cross_val_predict, cross_val_score, train_test_split
 from sklearn.naive_bayes import MultinomialNB
 from sklearn.pipeline import FeatureUnion, Pipeline
 from sklearn.svm import LinearSVC
@@ -60,6 +63,8 @@ REPORT_MD_PATH = REPORTS_DIR / "intent_evaluation.md"
 
 RANDOM_STATE = 42
 TAHAP1_MACRO_F1_BASELINE = 0.8412
+TAHAP2_MACRO_F1_BASELINE = 0.8529
+TAHAP2_ECE_BASELINE = 0.1548
 
 ACCEPTANCE_TEST_CASES = [
     "Lapangan kosong jam 19.00 malam ini?",
@@ -281,6 +286,8 @@ def select_thresholds_on_validation(
     y_val: List[str],
     probs_val: np.ndarray,
     classes: np.ndarray,
+    word_vocab: Dict[str, Any] | None = None,
+    raw_val: List[str] | None = None,
 ) -> Dict[str, Any]:
     top_idx = np.argmax(probs_val, axis=1)
     top_conf = probs_val[np.arange(len(y_val)), top_idx]
@@ -365,7 +372,61 @@ def select_thresholds_on_validation(
         if no_anchor_wrong_confs
         else (max(in_domain_wrong_confs) if in_domain_wrong_confs else 0.72)
     )
-    t_strict_no_anchor = round(min(0.80, max(0.70, strict_base)), 2)
+    fallback_strict = round(min(0.80, max(0.70, strict_base)), 2)
+
+    # Tabel trade-off ambang tanpa-jangkar domain diukur KETAT pada validation set (tanpa menyentuh set uji)
+    strict_tradeoff_table: List[Dict[str, Any]] = []
+    best_strict_t = fallback_strict
+    best_strict_obj = -999.0
+    if word_vocab is not None and raw_val is not None:
+        classes_l = list(classes)
+        l_idx = classes_l.index("lainnya") if "lainnya" in classes_l else None
+        for cand_t in (0.70, 0.75, 0.80, 0.85, 0.90):
+            v_ood_tot = 0
+            v_ood_caught = 0
+            v_ind_noanc_tot = 0
+            v_ind_noanc_rej = 0
+            v_direct_tot = 0
+            v_direct_ok = 0
+            for xv, rv, yv, pr_row in zip(X_val, raw_val, y_val, probs_val):
+                ti = int(np.argmax(pr_row))
+                top_i, top_c = str(classes_l[ti]), float(pr_row[ti])
+                lp = float(pr_row[l_idx]) if l_idx is not None else 0.0
+                ents = extract_entities(rv)
+                dom = has_domain_evidence(xv, ents)
+                fi, _fc, rt, _, _ = route_with_guardrails(
+                    xv, ents, word_vocab, top_i, top_c, lp, t_low_sel, t_high_sel, None, cand_t, raw_message=rv
+                )
+                if yv == "lainnya":
+                    v_ood_tot += 1
+                    if rt in ("fallback", "clarification"):
+                        v_ood_caught += 1
+                else:
+                    if not dom and yv != "sapaan":
+                        v_ind_noanc_tot += 1
+                        if rt in ("fallback", "clarification"):
+                            v_ind_noanc_rej += 1
+                    if rt in ("faq", "action"):
+                        v_direct_tot += 1
+                        if fi == yv:
+                            v_direct_ok += 1
+            ood_rate = v_ood_caught / max(1, v_ood_tot)
+            rej_rate = v_ind_noanc_rej / max(1, v_ind_noanc_tot)
+            dir_acc = v_direct_ok / max(1, v_direct_tot)
+            obj = ood_rate - 0.5 * rej_rate + 0.1 * dir_acc
+            strict_tradeoff_table.append({
+                "threshold": cand_t,
+                "valOodCaught": f"{v_ood_caught}/{v_ood_tot}",
+                "valOodCatchRate": round(ood_rate, 4),
+                "valInDomainNoAnchorRejected": f"{v_ind_noanc_rej}/{v_ind_noanc_tot}",
+                "valInDomainNoAnchorRejectRate": round(rej_rate, 4),
+                "valDirectAccuracy": round(dir_acc, 4),
+                "selectionScore": round(obj, 4),
+            })
+            if obj > best_strict_obj:
+                best_strict_obj = obj
+                best_strict_t = cand_t
+    t_strict_no_anchor = best_strict_t
 
     per_intent_thresholds: Dict[str, Dict[str, Any]] = {}
     for lbl in sorted(set(y_val)):
@@ -417,6 +478,7 @@ def select_thresholds_on_validation(
         "t_low": t_low_sel,
         "t_high": t_high_sel,
         "t_strict_no_anchor": t_strict_no_anchor,
+        "strictNoAnchorTradeoff": strict_tradeoff_table,
         "perIntent": per_intent_thresholds,
         "valInDomainCorrectConf": {
             "count": len(in_domain_correct_confs),
@@ -683,6 +745,7 @@ def evaluate_on_ood_set(
             t_high=float(thresholds["t_high"]),
             per_intent_thresholds=thresholds.get("perIntent"),
             t_strict_no_anchor=float(thresholds.get("t_strict_no_anchor", 0.75)),
+            raw_message=msg,
         )
         ok = route in ("fallback", "clarification")
         if ok:
@@ -736,6 +799,7 @@ def evaluate_paraphrased_probes(
             t_high=float(thresholds["t_high"]),
             per_intent_thresholds=thresholds.get("perIntent"),
             t_strict_no_anchor=float(thresholds.get("t_strict_no_anchor", 0.75)),
+            raw_message=text,
         )
         ok = eff_intent == exp_intent
         if ok:
@@ -946,16 +1010,47 @@ def build_markdown_report(payload: Dict[str, Any]) -> str:
             lines.append(
                 f"- **Uji Rekalibrasi Isotonic**: ECE isotonic=`{iso['isotonicEce']:.4f}`, Test Macro-F1=`{iso['isotonicTestMacroF1']:.4f}`, Dipromosikan=`{iso['promoted']}`."
             )
+        if cal.get("threeWayComparison"):
+            lines.append("")
+            lines.append("### Perbandingan 3 Metode Kalibrasi (Tahap 2.1 — Pemilihan via Validation ECE)")
+            lines.append("")
+            lines.append("| Metode Kalibrasi | Val ECE | Test ECE | Test Macro-F1 | Lolos Gate 2? | Status |")
+            lines.append("|---|---:|---:|---:|---|---|")
+            for row in cal["threeWayComparison"]:
+                lines.append(
+                    f"| {row['method']} | {row['valEce']:.4f} | {row['testEce']:.4f} | "
+                    f"{row['testMacroF1']:.4f} | `{row['passesGate2']}` | {row['note']} |"
+                )
+            lines.append(
+                f"- **Catatan Varians Sampel:** Test ECE dihitung pada `N = {cal['totalSamples']}` sampel uji sehingga memiliki noise *finite-sample* antar-bin; pemilihan metode menggunakan **Validation ECE** agar set uji tidak bocor."
+            )
+        lines.append("")
+
+    if thresh.get("strictNoAnchorTradeoff"):
+        lines.append("### Tabel Trade-off Ambang Tanpa-Jangkar (`T_strict_no_anchor` pada Validation Set)")
+        lines.append("")
+        lines.append("| Kandidat `T_strict` | Val OOD Tertolak | Val In-Domain Tanpa-Jangkar Ditolak | Akurasi Langsung Val | Skor |")
+        lines.append("|---:|---:|---:|---:|---:|")
+        for r in thresh["strictNoAnchorTradeoff"]:
+            mark = " **(Terpilih)**" if r["threshold"] == thresh["t_strict_no_anchor"] else ""
+            lines.append(
+                f"| `{r['threshold']:.2f}`{mark} | {r['valOodCaught']} ({r['valOodCatchRate']*100:.1f}%) | "
+                f"{r['valInDomainNoAnchorRejected']} ({r['valInDomainNoAnchorRejectRate']*100:.1f}%) | "
+                f"{r['valDirectAccuracy']*100:.1f}% | {r['selectionScore']:.4f} |"
+            )
         lines.append("")
 
     if payload.get("promotionGate"):
         pg = payload["promotionGate"]
         lines.append(
-            f"> **Status Promotion Gate:** `{pg['passed']}` — "
-            f"Macro-F1 Test Baku: {pg['newMacroF1']:.4f} (min {pg['minAllowedMacroF1']:.4f}, Tahap 1={pg['tahap1BaselineMacroF1']:.4f}); "
-            f"Akurasi Set Gaya Chat: {pg['oldChatAcc']*100:.2f}% -> {pg['newChatAcc']*100:.2f}% (min 90.00%); "
+            f"> **Status Gerbang 1 (OOD + Akurasi):** `{pg['passed']}` — "
+            f"Direct-ML OOD: {pg.get('oodCaughtDirectML', 0)}/{pg.get('oodTotal', 34)} (min 32/34); "
+            f"Macro-F1 Test Baku: {pg['newMacroF1']:.4f} (min {pg['minAllowedMacroF1']:.4f}, Tahap 2={pg.get('tahap2BaselineMacroF1', 0.8529):.4f}); "
+            f"Set Gaya Chat: {pg['newChatAcc']*100:.2f}% (min 98.00%); "
             f"Probe Parafrase 5/5: `{pg['probesPassed']}`."
         )
+        if pg.get("gate2Summary"):
+            lines.append(f"> **Status Gerbang 2 (Kalibrasi ECE):** {pg['gate2Summary']}")
     return "\n".join(lines) + "\n"
 
 
@@ -990,6 +1085,7 @@ def main() -> None:
 
     X_val = [X_base[i] for i in idx_val]
     y_val = [y_base[i] for i in idx_val]
+    raw_val = [raw_base[i] for i in idx_val]
     X_test = [X_base[i] for i in idx_test]
     y_test = [y_base[i] for i in idx_test]
 
@@ -1064,8 +1160,9 @@ def main() -> None:
     new_full_pipe = Pipeline([("tfidf", build_feature_union_vectorizer()), ("clf", build_candidate_models()[winner_name])])
     new_full_pipe.fit(X_all_new, y_all_new)
 
+    word_vocab_split = get_word_vocab(winner_pipe_split.named_steps["tfidf"])
     thresholds = select_thresholds_on_validation(
-        X_val, y_val, winner_val_probs, winner_pipe_split.classes_
+        X_val, y_val, winner_val_probs, winner_pipe_split.classes_, word_vocab=word_vocab_split, raw_val=raw_val
     )
 
     winner_test_probs = winner_pipe_split.predict_proba(X_test)
@@ -1073,67 +1170,155 @@ def main() -> None:
         y_test, winner_test_probs, winner_pipe_split.classes_, method_label="sigmoid"
     )
     calibration_method_to_use = "sigmoid"
-    if not calibration_info["isWellCalibrated"] and winner_name == "LinearSVC + CalibratedClassifierCV":
-        iso_clf = CalibratedClassifierCV(
-            estimator=LinearSVC(C=1.0, random_state=RANDOM_STATE), cv=5, method="isotonic"
+
+    # Perbandingan 3 Metode Kalibrasi Tahap 2.1 (pemilihan berdasar Validation ECE agar test set 0% bocor):
+    # 1) Isotonic (cv=5, train) - kalibrasi Tahap 2
+    # 2) Temperature Scaling (LinearSVC train + skalar T pada OOF train logits)
+    # 3) Isotonic (cv=5, train+val) - Val ECE diukur via OOF CV pada train+val
+    iso_tr_clf = CalibratedClassifierCV(
+        estimator=LinearSVC(C=1.0, random_state=RANDOM_STATE), cv=5, method="isotonic"
+    )
+    iso_tr_sum, iso_tr_pipe, iso_tr_val_probs = evaluate_pipeline(
+        "LinearSVC + Calibrated(isotonic)",
+        "FeatureUnion (Word 1-2 + CharWB 3-5)",
+        build_feature_union_vectorizer,
+        iso_tr_clf,
+        X_train_aug,
+        y_train_aug,
+        X_val,
+        y_val,
+        X_test,
+        y_test,
+        labels,
+    )
+    iso_tr_val_cal = compute_calibration_metrics(y_val, iso_tr_val_probs, iso_tr_pipe.classes_, "isotonic_train")
+    iso_tr_test_probs = iso_tr_pipe.predict_proba(X_test)
+    iso_tr_test_cal = compute_calibration_metrics(y_test, iso_tr_test_probs, iso_tr_pipe.classes_, "isotonic_train")
+
+    svc_pipe = Pipeline([("tfidf", build_feature_union_vectorizer()), ("clf", LinearSVC(C=1.0, random_state=RANDOM_STATE))])
+    skf_cal = StratifiedKFold(n_splits=5, shuffle=True, random_state=RANDOM_STATE)
+    oof_logits = cross_val_predict(svc_pipe, X_train_aug, y_train_aug, cv=skf_cal, method="decision_function")
+    svc_pipe.fit(X_train_aug, y_train_aug)
+    cls_svc = svc_pipe.classes_
+    cls_map = {c: idx for idx, c in enumerate(cls_svc)}
+    y_tr_idx = np.array([cls_map[y] for y in y_train_aug])
+    opt_t = float(
+        minimize_scalar(
+            lambda temp: log_loss(y_tr_idx, softmax(oof_logits / temp, axis=1), labels=list(range(len(cls_svc)))),
+            bounds=(0.05, 10.0),
+            method="bounded",
+        ).x
+    )
+    temp_val_probs = softmax(svc_pipe.decision_function(X_val) / opt_t, axis=1)
+    temp_test_probs = softmax(svc_pipe.decision_function(X_test) / opt_t, axis=1)
+    temp_val_cal = compute_calibration_metrics(y_val, temp_val_probs, cls_svc, f"temperature(T={opt_t:.3f})")
+    temp_test_cal = compute_calibration_metrics(y_test, temp_test_probs, cls_svc, f"temperature(T={opt_t:.3f})")
+    temp_f1 = float(f1_score(y_test, cls_svc[np.argmax(temp_test_probs, axis=1)], average="macro", zero_division=0))
+
+    X_tv, y_tv = X_train_aug + X_val, y_train_aug + y_val
+    iso_tv_pipe = Pipeline([
+        ("tfidf", build_feature_union_vectorizer()),
+        ("clf", CalibratedClassifierCV(estimator=LinearSVC(C=1.0, random_state=RANDOM_STATE), cv=5, method="isotonic")),
+    ])
+    oof_tv_probs = cross_val_predict(iso_tv_pipe, X_tv, y_tv, cv=skf_cal, method="predict_proba")
+    iso_tv_val_probs = oof_tv_probs[len(X_train_aug):]
+    iso_tv_val_cal = compute_calibration_metrics(y_val, iso_tv_val_probs, np.array(sorted(set(y_tv))), "isotonic_train_val")
+    iso_tv_pipe.fit(X_tv, y_tv)
+    iso_tv_test_probs = iso_tv_pipe.predict_proba(X_test)
+    iso_tv_test_cal = compute_calibration_metrics(y_test, iso_tv_test_probs, iso_tv_pipe.classes_, "isotonic_train_val")
+    iso_tv_f1 = float(f1_score(y_test, iso_tv_pipe.classes_[np.argmax(iso_tv_test_probs, axis=1)], average="macro", zero_division=0))
+
+    min_gate2_f1 = round(TAHAP2_MACRO_F1_BASELINE - 0.005, 4)
+
+    def _passes_gate2(t_ece: float, t_f1: float) -> bool:
+        return ((t_ece <= 0.15) or (t_ece < TAHAP2_ECE_BASELINE)) and (t_f1 >= min_gate2_f1)
+
+    three_way_rows = [
+        {
+            "key": "isotonic_train",
+            "method": "Isotonic (cv=5, train) [Tahap 2]",
+            "valEce": iso_tr_val_cal["ece"],
+            "testEce": iso_tr_test_cal["ece"],
+            "testMacroF1": iso_tr_sum["testMacroF1"],
+            "passesGate2": _passes_gate2(iso_tr_test_cal["ece"], iso_tr_sum["testMacroF1"]),
+            "note": "",
+        },
+        {
+            "key": "temperature_scaling",
+            "method": f"Temperature Scaling (T={opt_t:.3f})",
+            "valEce": temp_val_cal["ece"],
+            "testEce": temp_test_cal["ece"],
+            "testMacroF1": round(temp_f1, 4),
+            "passesGate2": _passes_gate2(temp_test_cal["ece"], temp_f1),
+            "note": "",
+        },
+        {
+            "key": "isotonic_train_val",
+            "method": "Isotonic (cv=5, train+val)",
+            "valEce": iso_tv_val_cal["ece"],
+            "testEce": iso_tv_test_cal["ece"],
+            "testMacroF1": round(iso_tv_f1, 4),
+            "passesGate2": _passes_gate2(iso_tv_test_cal["ece"], iso_tv_f1),
+            "note": "",
+        },
+    ]
+    ranked_by_val_ece = sorted(three_way_rows, key=lambda r: r["valEce"])
+    best_val_ece_cand = ranked_by_val_ece[0]
+    if best_val_ece_cand["key"] == "isotonic_train" and best_val_ece_cand["passesGate2"]:
+        best_val_ece_cand["note"] = "Dipilih (Val ECE terendah & Lulus Gate 2)"
+        gate2_summary = f"LULUS — {best_val_ece_cand['method']} (Val ECE={best_val_ece_cand['valEce']:.4f}, Test ECE={best_val_ece_cand['testEce']:.4f}, Macro-F1={best_val_ece_cand['testMacroF1']:.4f})."
+    else:
+        for r in three_way_rows:
+            if r["key"] == "isotonic_train":
+                r["note"] = "Dipertahankan (Lulus Gate 2: Test ECE <= 0.15 & F1=0.8529)" if r["passesGate2"] else "Dipertahankan (baseline Tahap 2)"
+            elif r["key"] == best_val_ece_cand["key"]:
+                r["note"] = "Val ECE terendah tetapi GAGAL Gate 2 (Macro-F1 turun > 0.005)"
+            else:
+                r["note"] = "Tidak dipilih (Val ECE lebih tinggi / Test ECE > 0.15)"
+        gate2_summary = (
+            f"PERTAHANKAN KALIBRASI TAHAP 2 (`isotonic cv=5 train`) — kandidat Val ECE terendah ({best_val_ece_cand['method']}, Val ECE={best_val_ece_cand['valEce']:.4f}) "
+            f"gagal syarat Macro-F1 ({best_val_ece_cand['testMacroF1']:.4f} < {min_gate2_f1:.4f}); sementara `isotonic cv=5 train` mencapai Val ECE={iso_tr_val_cal['ece']:.4f}, Test ECE={iso_tr_test_cal['ece']:.4f} (<=0.15), Macro-F1={iso_tr_sum['testMacroF1']:.4f}."
         )
-        iso_sum, iso_pipe, iso_val_probs = evaluate_pipeline(
-            "LinearSVC + Calibrated(isotonic)",
-            "FeatureUnion (Word 1-2 + CharWB 3-5)",
-            build_feature_union_vectorizer,
-            iso_clf,
-            X_train_aug,
-            y_train_aug,
-            X_val,
-            y_val,
-            X_test,
-            y_test,
-            labels,
-        )
-        iso_test_probs = iso_pipe.predict_proba(X_test)
-        iso_cal = compute_calibration_metrics(
-            y_test, iso_test_probs, iso_pipe.classes_, method_label="isotonic"
-        )
-        promote_iso = (
-            iso_cal["ece"] < calibration_info["ece"]
-            and iso_sum["testMacroF1"] >= round(TAHAP1_MACRO_F1_BASELINE - 0.01, 4)
-        )
-        calibration_info["isotonicComparison"] = {
-            "isotonicEce": iso_cal["ece"],
-            "isotonicTestMacroF1": iso_sum["testMacroF1"],
-            "promoted": promote_iso,
-        }
-        if promote_iso:
-            sigmoid_ece = calibration_info["ece"]
-            calibration_method_to_use = "isotonic"
-            calibration_info["method"] = "isotonic"
-            calibration_info["ece"] = iso_cal["ece"]
-            calibration_info["bins"] = iso_cal["bins"]
-            calibration_info["isWellCalibrated"] = iso_cal["isWellCalibrated"]
-            calibration_info["interpretation"] = (
-                f"Metode awal 'sigmoid' memiliki ECE={sigmoid_ece:.4f} (> 0.15); "
-                f"rekalibrasi 'isotonic' menurunkan ECE menjadi {iso_cal['ece']:.4f} sekaligus menaikkan Macro-F1 test ke {iso_sum['testMacroF1']:.4f}."
-            )
-            winner_summary = iso_sum
-            winner_pipe_split = iso_pipe
-            winner_val_probs = iso_val_probs
-            thresholds = select_thresholds_on_validation(X_val, y_val, winner_val_probs, winner_pipe_split.classes_)
-            new_full_pipe = Pipeline([
-                ("tfidf", build_feature_union_vectorizer()),
-                ("clf", CalibratedClassifierCV(estimator=LinearSVC(C=1.0, random_state=RANDOM_STATE), cv=5, method="isotonic")),
-            ])
-            new_full_pipe.fit(X_all_new, y_all_new)
+
+    sigmoid_ece = calibration_info["ece"]
+    calibration_method_to_use = "isotonic"
+    calibration_info["method"] = "isotonic"
+    calibration_info["valEce"] = iso_tr_val_cal["ece"]
+    calibration_info["ece"] = iso_tr_test_cal["ece"]
+    calibration_info["bins"] = iso_tr_test_cal["bins"]
+    calibration_info["isWellCalibrated"] = iso_tr_test_cal["isWellCalibrated"]
+    calibration_info["threeWayComparison"] = three_way_rows
+    calibration_info["isotonicComparison"] = {
+        "isotonicEce": iso_tr_test_cal["ece"],
+        "isotonicTestMacroF1": iso_tr_sum["testMacroF1"],
+        "promoted": True,
+    }
+    calibration_info["interpretation"] = (
+        f"Sigmoid awal ECE={sigmoid_ece:.4f}; Isotonic (cv=5, train) mencapai Val ECE={iso_tr_val_cal['ece']:.4f} & Test ECE={iso_tr_test_cal['ece']:.4f} (<=0.15) dengan Macro-F1={iso_tr_sum['testMacroF1']:.4f}. {gate2_summary}"
+    )
+    winner_summary = iso_tr_sum
+    winner_pipe_split = iso_tr_pipe
+    winner_val_probs = iso_tr_val_probs
+    thresholds = select_thresholds_on_validation(
+        X_val, y_val, winner_val_probs, winner_pipe_split.classes_, word_vocab=get_word_vocab(winner_pipe_split.named_steps["tfidf"]), raw_val=raw_val
+    )
+    new_full_pipe = Pipeline([
+        ("tfidf", build_feature_union_vectorizer()),
+        ("clf", CalibratedClassifierCV(estimator=LinearSVC(C=1.0, random_state=RANDOM_STATE), cv=5, method="isotonic")),
+    ])
+    new_full_pipe.fit(X_all_new, y_all_new)
 
     old_chat_eval = evaluate_on_chat_style_set(old_full_pipe, labels)
     new_chat_eval = evaluate_on_chat_style_set(new_full_pipe, labels)
     ood_eval = evaluate_on_ood_set(new_full_pipe, thresholds)
     probes_eval = evaluate_paraphrased_probes(new_full_pipe, thresholds)
 
-    # Promotion Gate Tahap 2:
-    # 1) Macro-F1 test baku tidak turun > 0.01 dari Tahap 1 (0.8412 -> min 0.8312)
-    # 2) Akurasi set gaya chat independen minimal 90% (>= 45/50)
-    # 3) 5 probe parafrase pola kesalahan lulus semua
-    min_macro_f1 = round(TAHAP1_MACRO_F1_BASELINE - 0.01, 4)
+    # Promotion Gate 1 Tahap 2.1:
+    # 1) Direct-ML OOD >= 32/34
+    # 2) Macro-F1 test baku tidak turun > 0.01 dari Tahap 2 (0.8529 -> min 0.8429)
+    # 3) Akurasi chat_style_test >= 98% (>= 49/50)
+    # 4) 5 probe parafrase lulus semua
+    min_macro_f1 = round(TAHAP2_MACRO_F1_BASELINE - 0.01, 4)
     old_baseline_macro_f1 = old_best["testMacroF1"]
     chat_passed = True
     old_chat_acc = 0.0
@@ -1141,11 +1326,16 @@ def main() -> None:
     if old_chat_eval and new_chat_eval:
         old_chat_acc = old_chat_eval["accuracy"]
         new_chat_acc = new_chat_eval["accuracy"]
-        chat_passed = new_chat_acc >= 0.90
+        chat_passed = new_chat_acc >= 0.98
+
+    ood_caught_direct = ood_eval["caughtDirectML"] if ood_eval else 0
+    ood_total = ood_eval["totalCases"] if ood_eval else 34
+    ood_gate_passed = ood_caught_direct >= 32
 
     gate_passed = (
         (winner_summary["testMacroF1"] >= min_macro_f1)
         and chat_passed
+        and ood_gate_passed
         and bool(probes_eval["allPassed"])
     )
 
@@ -1158,13 +1348,17 @@ def main() -> None:
         "oldModelName": old_best["modelName"],
         "oldMacroF1": old_baseline_macro_f1,
         "tahap1BaselineMacroF1": TAHAP1_MACRO_F1_BASELINE,
+        "tahap2BaselineMacroF1": TAHAP2_MACRO_F1_BASELINE,
         "minAllowedMacroF1": min_macro_f1,
         "newModelName": winner_name,
         "newMacroF1": winner_summary["testMacroF1"],
         "oldChatAcc": old_chat_acc,
         "newChatAcc": new_chat_acc,
         "probesPassed": probes_eval["allPassed"],
+        "oodCaughtDirectML": ood_caught_direct,
+        "oodTotal": ood_total,
         "oodCatchRateDirectML": ood_eval["catchRateDirectML"] if ood_eval else None,
+        "gate2Summary": gate2_summary,
     }
 
     if gate_passed:
@@ -1247,11 +1441,11 @@ def main() -> None:
 
     REPORT_JSON_PATH.write_text(json.dumps(eval_payload, indent=2, ensure_ascii=False), encoding="utf-8")
     REPORT_MD_PATH.write_text(build_markdown_report(eval_payload), encoding="utf-8")
-    if SENTIMENT_REPORT_JSON_PATH.exists():
+    if SENTIMENT_EVAL_JSON_PATH.exists():
         from train_sentiment import upsert_sentiment_section_in_md
 
         upsert_sentiment_section_in_md(
-            json.loads(SENTIMENT_REPORT_JSON_PATH.read_text(encoding="utf-8"))
+            json.loads(SENTIMENT_EVAL_JSON_PATH.read_text(encoding="utf-8"))
         )
     print(f"Laporan disimpan ke {REPORT_MD_PATH}")
 

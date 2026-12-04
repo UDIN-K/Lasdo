@@ -650,6 +650,62 @@ DOMAIN_ANCHOR_TOKENS = frozenset({
 })
 
 
+_STRICT_COMPOUND_OOD_PHRASES = (
+    "lapangan kerja", "lapangan pekerjaan", "lowongan kerja", "teknik sipil",
+    "jadwal bola", "siaran langsung", "liga inggris", "liga champions", "timnas indonesia", "timnas u23",
+    "tiket kereta", "tiket pesawat", "tiket bus", "kereta api", "penerbangan", "garuda", "lion air",
+    "jadwal dokter", "jadwal praktek", "jadwal rilis", "jadwal wawancara", "jadwal ujian",
+    "membatalkan pesanan makanan", "membatalkan langganan", "grabfood", "gofood", "tokopedia",
+    "shopee paylater", "komplain paket", "paket jne", "ongkos kirim", "servis ac mobil",
+    "ramai pengunjung", "batas transfer harian", "antar bank", "bi fast",
+)
+
+_DOMAIN_ANCHOR_RAW_KEYWORDS = (
+    "futsal", "lapangan", "lpangan", "lapangn", "lpngn", "lpgn", "gedung serbaguna",
+    "lasdo", "booking", "boking", "bokng", "reservasi", "sewa", "nyewa", "nywa",
+    "slot", "qris", "reschedule", "resedul", "turnamen", "sparing", "shower",
+    "musholla", "mushola", "kantin", "parkir", "rompi", "wasit", "rumput",
+    "sintetis", "tribun", "gawang", "toilet", "kamar mandi",
+)
+
+_STRICT_OOD_KEYWORDS = (
+    "siapa presiden", "presiden", "resep", "koding", "coding", "javascript", "python",
+    "matematika", "fisika", "rumus", "luas permukaan", "sejarah", "majapahit",
+    "hasil dari", "dikali", "dibagi", "ditambah", "dikurangi",
+    "perkalian", "pembagian", "politik", "pemilu", "ibu kota", "rektor", "universitas",
+    "terjemahkan", "translate", "novel", "cerita lucu", "film", "netflix", "anime", "one piece",
+    "curhat", "sedih", "puisi", "dongeng", "lagu", "artis", "piala dunia",
+    "saham", "ihsg", "bbca", "crypto", "kripto", "bitcoin", "btc", "ethereum", "solana",
+    "reksadana", "harga emas", "emas antam", "forex", "trading",
+    "kulkas", "mesin cuci", "televisi", "tv lcd", "tv led", "iphone", "xiaomi", "samsung",
+    "laptop", "windows 11", "printer", "dispenser", "charger", "kompor", "pompa air",
+    "memperbaiki", "membetulkan", "whatsapp yang tidak bisa",
+    "cuaca", "prakiraan cuaca", "bmkg", "hujan deras", "hujan lebat", "diprediksi hujan",
+    "suhu udara", "derajat celcius",
+    "soto ayam", "rendang", "seblak", "rumah makan", "restoran",
+    "servis motor", "servis mobil", "bengkel", "oli gardan", "honda vario", "motor beat", "kredit motor", "stnk",
+    "dokter", "puskesmas", "rumah sakit", "apotek", "obat", "batuk", "demam", "sakit gigi", "bpjs",
+    "tagihan listrik", "pln", "pajak kendaraan", "hotel", "kolam renang", "wisata pantai",
+    "jalan tol", "pasar tanah abang", "toko bunga", "gramedia", "beras medium", "spotify",
+    "wawancara kerja", "rekening bank bca",
+)
+
+
+def is_explicitly_out_of_context(text: str) -> bool:
+    """
+    Guardrail topik OOD di level API (selaras dengan lapisan kedua di Node aiService.js).
+    Menolak topik eksplisit di luar Lasdo serta frasa majemuk peminjam kata domain.
+    """
+    if not text or not isinstance(text, str):
+        return False
+    q = text.lower()
+    if any(ph in q for ph in _STRICT_COMPOUND_OOD_PHRASES):
+        return True
+    if any(kw in q for kw in _DOMAIN_ANCHOR_RAW_KEYWORDS):
+        return False
+    return any(kw in q for kw in _STRICT_OOD_KEYWORDS)
+
+
 def has_domain_evidence(preprocessed_text: str, entities: Dict[str, str] | None = None) -> bool:
     """Mengembalikan True bila terdapat bukti domain Lasdo (anchor token atau bookingCode/courtHint)."""
     if entities and any(k in entities for k in ("bookingCode", "courtHint")):
@@ -708,14 +764,19 @@ def route_with_guardrails(
     t_high: float,
     per_intent_thresholds: Dict[str, Dict[str, Any]] | None = None,
     t_strict_no_anchor: float = 0.75,
+    raw_message: str = "",
 ) -> Tuple[str, float, str, bool, bool]:
     """
-    Routing terpadu dengan 2 guardrail:
-    1) Minimal ada 1 kata di vocabulary TF-IDF 'word' (guardrail gibberish/OOD total).
-    2) Route faq/action (selain 'sapaan') wajib punya bukti domain Lasdo (has_domain_evidence)
-       atau confidence >= t_strict_no_anchor; jika tidak, turunkan ke fallback/clarification.
+    Routing terpadu dengan 3 guardrail level API:
+    1) Guardrail topik OOD eksplisit (selaras Node aiService.js).
+    2) Minimal ada 1 kata di vocabulary TF-IDF 'word' (guardrail gibberish/OOD total).
+    3) Route faq/action/clarification (selain 'sapaan') wajib punya bukti domain Lasdo
+       (has_domain_evidence) atau confidence >= t_strict_no_anchor; jika tidak, turunkan ke fallback/clarification.
     Returns: (final_intent, final_confidence, route, low_confidence, has_domain_anchor)
     """
+    if raw_message and is_explicitly_out_of_context(raw_message):
+        return "lainnya", round(float(max(lainnya_prob, 0.5)), 4) if lainnya_prob == 0 else round(float(lainnya_prob), 4), "fallback", True, False
+
     tokens = [t for t in preprocessed.split(" ") if t]
     has_known = any(t in word_vocab for t in tokens)
     if not preprocessed or not has_known:

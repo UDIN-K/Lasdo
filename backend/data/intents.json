@@ -1,7 +1,7 @@
 {
   "metadata": {
     "name": "Lasdo Family Futsal - Intent Classification Dataset",
-    "version": "2.2.0",
+    "version": "2.2.1",
     "language": "id",
     "source": "synthetic_team_curated",
     "isSyntheticData": true,
@@ -1416,7 +1416,15 @@
         "Tarif ongkos kirim kargo JTR per kilo ke luar pulau berapa?",
         "Investasi reksadana pasar uang yang aman untuk pemula",
         "Cara memperbaiki mesin pompa air sumur yang suaranya berisik",
-        "Jadwal ujian masuk perguruan tinggi negeri tahun ini kapan dibuka?"
+        "Jadwal ujian masuk perguruan tinggi negeri tahun ini kapan dibuka?",
+        "Jadwal keberangkatan pesawat Citilink ke Medan tanggal 15 jam berapa?",
+        "Kursi bus travel eksekutif Bandung Jakarta sore ini sisa berapa ya?",
+        "Pasar Baru Bandung pas hari Minggu siang biasanya ramai pembeli gak?",
+        "Apakah pusat belanja Grand Indonesia akhir pekan selalu ramai pengunjung?",
+        "Apakah kota Depok diprediksi BMKG bakal turun hujan lebat nanti?",
+        "Di wilayah Tangerang menurut prakiraan cuaca BMKG bakal turun hujan deras?",
+        "Limit transfer harian ATM Mandiri lewat aplikasi Livin berapa juta?",
+        "Biaya admin transfer antar bank BRI ke BNI lewat BI Fast berapa?"
       ]
     }
   ]

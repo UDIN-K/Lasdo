@@ -326,25 +326,9 @@ def classify_sentiment(payload: ClassifyIntentRequest):
 
 @app.post("/classify-intent", response_model=ClassifyIntentResponse)
 def classify_intent(payload: ClassifyIntentRequest):
-    raw_input = payload.message if payload.message is not None else payload.text
-    if raw_input is None or not isinstance(raw_input, str) or not raw_input.strip():
-        return JSONResponse(
-            status_code=400,
-            content={
-                "success": False,
-                "message": "Parameter \"message\" tidak boleh kosong.",
-            },
-        )
-
-    clean_message = raw_input.strip()
-    if len(clean_message) > MAX_MESSAGE_LENGTH:
-        return JSONResponse(
-            status_code=400,
-            content={
-                "success": False,
-                "message": f"Panjang pesan maksimal {MAX_MESSAGE_LENGTH} karakter.",
-            },
-        )
+    clean_message, err_resp = _extract_valid_message(payload)
+    if err_resp is not None or clean_message is None:
+        return err_resp
 
     preprocessed = preprocess_text(clean_message)
     entities = extract_entities(clean_message)
@@ -378,6 +362,7 @@ def classify_intent(payload: ClassifyIntentRequest):
         t_high=T_HIGH,
         per_intent_thresholds=PER_INTENT_THRESHOLDS,
         t_strict_no_anchor=T_STRICT_NO_ANCHOR,
+        raw_message=clean_message,
     )
 
     return ClassifyIntentResponse(

@@ -1,7 +1,7 @@
 # Dataset Klasifikasi Maksud Pesan (Intent) — Lasdo Family Futsal
 
 **Pemilik:** Gen AI — Yovana Ibnu Sina (Tim A26-CS150, Capstone Asah 2026)
-**File:** [`intents.json`](./intents.json) · **Versi:** 2.2.0 · **Bahasa:** Indonesia
+**File:** [`intents.json`](./intents.json) · **Versi:** 2.2.1 · **Bahasa:** Indonesia
 **Set Uji Independen:** [`chat_style_test.json`](./chat_style_test.json) (50 kalimat) · [`ood_test.json`](./ood_test.json) (34 kalimat)
 
 > [!IMPORTANT]
@@ -20,7 +20,7 @@ API mengembalikan `intent` + `confidence`, lalu chatbot FAQ me-routing pesan ke:
 | `action` | `cek_ketersediaan`, `booking`, `ubah_jadwal`, `batalkan_booking`, `status_pembayaran`, `komplain` | Arahkan ke fitur/halaman terkait (jadwal, form pemesanan, cek status, kontak pengelola) |
 | `fallback` | `lainnya` | Tolak sopan (guardrail di luar konteks) |
 
-## 2. Ringkasan isi (v2.2.0)
+## 2. Ringkasan isi (v2.2.1)
 
 | Intent | Dasar (`examples`) | Latih Tambahan (`hardNegativeOOD` / `chatBoundaryTrain`) | Augmentasi (`augmentedExamples`) | Total | Cakupan |
 |---|---:|---:|---:|---:|---|
@@ -34,8 +34,8 @@ API mengembalikan `intent` + `confidence`, lalu chatbot FAQ me-routing pesan ke:
 | `batalkan_booking` | 38 | 4 (`chatBoundaryTrain`) | 20 | 62 | Pembatalan, prosedur batal pesanan masuk, refund |
 | `status_pembayaran` | 40 | 0 | 20 | 60 | Cek status pesanan/pembayaran (kode booking / WA) |
 | `komplain` | 42 | 4 (`chatBoundaryTrain`) | 20 | 66 | Keluhan eksplisit & implisit (rumput tipis/rusak) |
-| `lainnya` | 42 (dedup) | 45 (`hardNegativeOOD`) | 20 | 107 | Di luar konteks, noise/OOD, + *hard-negative* non-Lasdo |
-| **Total** | **458 mentah (455 dedup)** | **65 (train-only)** | **186** | **706** | `hardNegativeOOD`, `chatBoundaryTrain`, & `augmentedExamples` hanya masuk split `train` |
+| `lainnya` | 42 (dedup) | 53 (`hardNegativeOOD`) | 20 | 115 | Di luar konteks, noise/OOD, + *hard-negative* non-Lasdo |
+| **Total** | **458 mentah (455 dedup)** | **73 (train-only)** | **186** | **714** | `hardNegativeOOD`, `chatBoundaryTrain`, & `augmentedExamples` hanya masuk split `train` |
 
 ## 3. Metode pembuatan
 
@@ -50,7 +50,7 @@ API mengembalikan `intent` + `confidence`, lalu chatbot FAQ me-routing pesan ke:
 3. **Kurasi**: menghapus duplikat persis, menyeimbangkan jumlah per intent (34–40), dan memperbanyak
    kelas yang lemah di versi sebelumnya (`komplain` hanya 16 sampel pada v1).
 4. **Augmentasi Sintetis (`augmentedExamples`, v2.1.0)**: Dari kalimat dasar, skrip generator menghasilkan variasi salah ketik (*typo*), penghilangan vokal (*vowel drop*), dan partikel chat secara programatis agar fitur subword `char_wb (3–5)` mempelajari ketahanan gaya ketik. Setiap item menyimpan `parentRaw` dan **hanya dimasukkan ke split `train` jika induknya berada di `train`**, sehingga 0 kebocoran ke `val`/`test`.
-5. **Hard-Negative OOD & Batas Gaya Chat (v2.2.0)**: `hardNegativeOOD` (45 kalimat non-Lasdo yang meminjam kata domain seperti *harga, rusak, jadwal, bayar, lapangan, bersih, ramai* untuk bitcoin, elektronik, otomotif, cuaca, kuliner, dll.) dan `chatBoundaryTrain` (20 parafrase batas 5 pola kesalahan gaya chat) disuntikkan **hanya ke split `train`**.
+5. **Hard-Negative OOD & Batas Gaya Chat (v2.2.0–2.2.1)**: `hardNegativeOOD` (53 kalimat non-Lasdo — 45 dari v2.2.0 + 8 parafrase OOD tambahan di v2.2.1 untuk pola otomotif, elektronik rumah tangga, makanan, dan cuaca — yang meminjam kata domain seperti *harga, rusak, jadwal, bayar, lapangan, bersih, ramai*) serta `chatBoundaryTrain` (20 parafrase batas 5 pola kesalahan gaya chat) disuntikkan **hanya ke split `train`**.
 6. **Pemisahan uji**: 11 kasus uji audit + 15 kasus regresi gaya chat + 10 kasus OOD regresi + 50 kasus `chat_style_test.json` + 34 kasus `ood_test.json` + 5 probe parafrase **tidak dimasukkan** ke dataset latih; `ml-service/train_intent.py` memverifikasinya otomatis (0% tumpang tindih mentah maupun pasca-preprocessing).
 
 ## 4. Aturan anotasi
