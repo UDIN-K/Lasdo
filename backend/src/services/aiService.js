@@ -459,12 +459,12 @@ function getFallbackChatbotReply(question) {
   };
 }
 
-function resolveIntentApiUrl() {
+function resolveMlServiceUrl(endpointPath) {
+  const suffix = endpointPath.startsWith('/') ? endpointPath : `/${endpointPath}`;
   const explicitIntentUrl = (process.env.INTENT_MODEL_API_URL || '').trim().replace(/\/+$/, '');
   if (explicitIntentUrl) {
-    return /\/classify-intent$/i.test(explicitIntentUrl)
-      ? explicitIntentUrl
-      : `${explicitIntentUrl}/classify-intent`;
+    const base = explicitIntentUrl.replace(/\/(classify-intent|retrieve-faq|classify-sentiment)$/i, '');
+    return `${base}${suffix}`;
   }
 
   const crowdBase = (process.env.CROWD_MODEL_API_URL || '')
@@ -472,7 +472,57 @@ function resolveIntentApiUrl() {
     .replace(/\/+$/, '')
     .replace(/\/(predict|crowd-prediction)$/i, '');
 
-  return crowdBase ? `${crowdBase}/classify-intent` : '';
+  return crowdBase ? `${crowdBase}${suffix}` : '';
+}
+
+function resolveIntentApiUrl() {
+  return resolveMlServiceUrl('/classify-intent');
+}
+
+async function retrieveFaqPassages(userQuestion) {
+  const ragUrl = resolveMlServiceUrl('/retrieve-faq');
+  if (!ragUrl) {
+    return { ok: false, reason: 'ML_API_URL_NOT_SET' };
+  }
+  try {
+    const res = await fetch(ragUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: userQuestion }),
+      signal: AbortSignal.timeout(3000),
+    });
+    if (!res.ok) {
+      return { ok: false, reason: `HTTP_${res.status}` };
+    }
+    const data = await res.json();
+    return {
+      ok: true,
+      grounded: Boolean(data?.grounded),
+      bestScore: Number(data?.bestScore || 0),
+      threshold: Number(data?.threshold || 0.185),
+      topPassages: Array.isArray(data?.topPassages) ? data.topPassages : [],
+    };
+  } catch (err) {
+    return { ok: false, reason: err.message || 'RAG_UNAVAILABLE' };
+  }
+}
+
+function buildGroundedRagTemplateReply(intent, topPassages) {
+  if (!Array.isArray(topPassages) || topPassages.length === 0) return null;
+  const primary = topPassages[0];
+  const secondary = topPassages.length > 1 && topPassages[1].score >= primary.score * 0.65 ? topPassages[1] : null;
+  const parts = [`[${primary.title}] ${primary.content}`];
+  if (secondary && secondary.id !== primary.id) {
+    parts.push(`[${secondary.title}] ${secondary.content}`);
+  }
+  if (primary.perlu_konfirmasi_umkm || secondary?.perlu_konfirmasi_umkm) {
+    parts.push(`Catatan konfirmasi UMKM: silakan konfirmasi detail lanjutan kepada pengelola di ${BUSINESS_INFO.phone}.`);
+  }
+  return {
+    reply: `${parts.join('\n\n')}\n\n(Mode template RAG berbasis pasase FAQ: ${primary.id}${secondary ? `, ${secondary.id}` : ''}).`,
+    source: 'rag_template',
+    suggestedAction: getSuggestedActionForIntent(intent),
+  };
 }
 
 function buildFaqTemplateReply(intent) {
@@ -658,7 +708,7 @@ function buildFallbackGuardrailReply() {
   };
 }
 
-async function generateGeminiFaqReply(userQuestion, classification) {
+async function generateGeminiFaqReply(userQuestion, classification, ragPassages = []) {
   const apiKey = (process.env.AI_API_KEY || '').trim();
   if (!apiKey) {
     return { ok: false, reason: 'AI_API_KEY_NOT_SET' };
@@ -667,6 +717,13 @@ async function generateGeminiFaqReply(userQuestion, classification) {
   try {
     const modelName = process.env.AI_MODEL_NAME || 'gemini-2.5-flash';
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent`;
+
+    const ragContext =
+      Array.isArray(ragPassages) && ragPassages.length > 0
+        ? `\n\nPASASE KONTEKS RESMI (JAWAB HANYA DARI PASASE INI):\n${ragPassages
+            .map((p, idx) => `[${idx + 1}] (${p.id} | ${p.title}): ${p.content}`)
+            .join('\n')}`
+        : '';
 
     const res = await fetch(endpoint, {
       method: 'POST',
@@ -680,7 +737,7 @@ async function generateGeminiFaqReply(userQuestion, classification) {
             role: 'user',
             parts: [
               {
-                text: `${SYSTEM_PROMPT}\n\nKonteks Klasifikasi: intent=${classification.intent}, confidence=${classification.confidence}\nPertanyaan Customer: "${userQuestion}"`,
+                text: `${SYSTEM_PROMPT}${ragContext}\n\nKonteks Klasifikasi: intent=${classification.intent}, confidence=${classification.confidence}\nPertanyaan Customer: "${userQuestion}"`,
               },
             ],
           },
@@ -872,16 +929,33 @@ async function _processChatbotCore(userQuestion) {
     }
   }
 
-  // route === 'faq': coba Gemini generatif terstruktur jika AI_API_KEY aktif,
-  // bila gagal/kuota habis/kosong -> pakai jawaban FAQ template resmi yang jelas.
-  const templateFaq = buildFaqTemplateReply(intentResult.intent);
+  // route === 'faq': lakukan retrieval RAG atas faq_knowledge.json bila tersedia,
+  // suntikkan pasase ke Gemini bila AI_API_KEY aktif, atau susun jawaban template tergrounding;
+  // jika skor retrieval di bawah ambang atau gagal -> fallback ke FAQ template resmi.
+  const rag = intentResult.intent === 'sapaan' ? { ok: false } : await retrieveFaqPassages(userQuestion);
+  const useRag = Boolean(rag.ok && rag.grounded && Array.isArray(rag.topPassages) && rag.topPassages.length > 0);
+  const ragMeta = useRag
+    ? {
+        rag: {
+          grounded: true,
+          bestScore: rag.bestScore,
+          threshold: rag.threshold,
+          passages: rag.topPassages.map((p) => ({ id: p.id, title: p.title, score: p.score })),
+        },
+      }
+    : {};
+
+  const groundedTemplateFaq = useRag ? buildGroundedRagTemplateReply(intentResult.intent, rag.topPassages) : null;
+  const templateFaq = groundedTemplateFaq || buildFaqTemplateReply(intentResult.intent);
+
   if ((process.env.AI_API_KEY || '').trim()) {
-    const gemini = await generateGeminiFaqReply(userQuestion, intentResult);
+    const gemini = await generateGeminiFaqReply(userQuestion, intentResult, useRag ? rag.topPassages : []);
     if (gemini.ok) {
       return {
         reply: gemini.text,
-        source: 'gemini_api',
+        source: useRag ? 'gemini_rag_api' : 'gemini_api',
         suggestedAction: getSuggestedActionForIntent(intentResult.intent),
+        ...ragMeta,
         ...meta,
       };
     }
@@ -890,7 +964,8 @@ async function _processChatbotCore(userQuestion) {
       return {
         ...templateFaq,
         reply: `${templateFaq.reply}\n\n(Catatan: jawaban ditampilkan dari panduan FAQ resmi karena layanan asisten generatif sedang tidak tersedia.)`,
-        source: 'faq_template_after_gemini_error',
+        source: useRag ? 'rag_template_after_gemini_error' : 'faq_template_after_gemini_error',
+        ...ragMeta,
         ...meta,
       };
     }
@@ -899,6 +974,7 @@ async function _processChatbotCore(userQuestion) {
   if (templateFaq) {
     return {
       ...templateFaq,
+      ...ragMeta,
       ...meta,
     };
   }

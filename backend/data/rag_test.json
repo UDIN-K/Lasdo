@@ -1,0 +1,113 @@
+{
+  "metadata": {
+    "name": "Lasdo Family Futsal - RAG FAQ Evaluation Set (20 Pertanyaan)",
+    "version": "1.0.0",
+    "language": "id",
+    "source": "synthetic_independent_eval",
+    "isSyntheticData": true,
+    "description": "20 pertanyaan gaya FAQ independen untuk mengevaluasi hit@3 retrieval TF-IDF dan ketepatan grounding jawaban atas faq_knowledge.json. Dijaga 0% tumpang tindih dengan intents.json.",
+    "totalCases": 20
+  },
+  "cases": [
+    {
+      "id": "rag_01",
+      "question": "Kalau main futsal hari Selasa jam 11 siang tarifnya berapa?",
+      "expectedPassageIds": ["faq_tarif_futsal_siang"]
+    },
+    {
+      "id": "rag_02",
+      "question": "Sewa lapangan futsal hari Minggu malam kena harga berapa per jam?",
+      "expectedPassageIds": ["faq_tarif_futsal_malam_weekend"]
+    },
+    {
+      "id": "rag_03",
+      "question": "Berapa biaya sewa tempat acara gathering beserta sound system?",
+      "expectedPassageIds": ["faq_tarif_gedung_serbaguna", "faq_acara_grup_event"]
+    },
+    {
+      "id": "rag_04",
+      "question": "Apakah tarif pesanan saya aman tidak berubah setelah booking dibuat?",
+      "expectedPassageIds": ["faq_harga_terkunci"]
+    },
+    {
+      "id": "rag_05",
+      "question": "Pembayaran pakai scan GoPay atau OVO lewat QRIS tersedia?",
+      "expectedPassageIds": ["faq_bayar_qris"]
+    },
+    {
+      "id": "rag_06",
+      "question": "Nomor rekening BCA atau Virtual Account untuk bayar sewa ke mana?",
+      "expectedPassageIds": ["faq_bayar_transfer_bca"]
+    },
+    {
+      "id": "rag_07",
+      "question": "Bagaimana cara melihat apakah pembayaran QRIS booking saya sudah lunas?",
+      "expectedPassageIds": ["faq_cek_status_bayar"]
+    },
+    {
+      "id": "rag_08",
+      "question": "Lapangannya pakai atap indoor dan rumput sintetis ya?",
+      "expectedPassageIds": ["faq_fasilitas_lapangan_rumput"]
+    },
+    {
+      "id": "rag_09",
+      "question": "Ada tempat duduk penonton buat suporter menonton pertandingan?",
+      "expectedPassageIds": ["faq_fasilitas_tribun"]
+    },
+    {
+      "id": "rag_10",
+      "question": "Tersedia kamar mandi shower untuk bilas setelah selesai bertanding?",
+      "expectedPassageIds": ["faq_fasilitas_shower_toilet"]
+    },
+    {
+      "id": "rag_11",
+      "question": "Di area venue apakah ada tempat ibadah musholla untuk sholat?",
+      "expectedPassageIds": ["faq_fasilitas_musholla"]
+    },
+    {
+      "id": "rag_12",
+      "question": "Bisa beli air minum atau camilan ringan di sekitar lapangan?",
+      "expectedPassageIds": ["faq_fasilitas_kantin"]
+    },
+    {
+      "id": "rag_13",
+      "question": "Kendaraan roda empat mobil punya lahan parkir yang luas aman?",
+      "expectedPassageIds": ["faq_fasilitas_parkir"]
+    },
+    {
+      "id": "rag_14",
+      "question": "Alamat lengkap venue Lasdo Family Futsal dan nomor WhatsApp admin berapa?",
+      "expectedPassageIds": ["faq_lokasi_alamat"]
+    },
+    {
+      "id": "rag_15",
+      "question": "Tanggal merah libur nasional buka mulai pukul berapa sampai tutup?",
+      "expectedPassageIds": ["faq_jam_operasional"]
+    },
+    {
+      "id": "rag_16",
+      "question": "Urutan langkah memesan lapangan melalui formulir website bagaimana?",
+      "expectedPassageIds": ["faq_cara_booking"]
+    },
+    {
+      "id": "rag_17",
+      "question": "Batas waktu maksimal mengajukan pindah jadwal main berapa hari sebelumnya?",
+      "expectedPassageIds": ["faq_kebijakan_reschedule"]
+    },
+    {
+      "id": "rag_18",
+      "question": "Kalau ingin batalkan reservasi dan tanya uang kembali aturannya gimana?",
+      "expectedPassageIds": ["faq_kebijakan_batal_refund"]
+    },
+    {
+      "id": "rag_19",
+      "question": "Bolehkah memakai sepatu bola pul besi di atas rumput sintetis?",
+      "expectedPassageIds": ["faq_aturan_sepatu"]
+    },
+    {
+      "id": "rag_20",
+      "question": "Apakah pemain boleh merokok di dalam pinggir lapangan futsal?",
+      "expectedPassageIds": ["faq_aturan_rokok"]
+    }
+  ]
+}

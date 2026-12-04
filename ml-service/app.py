@@ -19,6 +19,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
 
 BASE_DIR = Path(__file__).resolve().parent
 if str(BASE_DIR) not in sys.path:
@@ -52,6 +54,30 @@ T_HIGH: float = float(metadata["thresholds"]["t_high"])
 T_STRICT_NO_ANCHOR: float = float(metadata["thresholds"].get("t_strict_no_anchor", 0.75))
 PER_INTENT_THRESHOLDS: Dict[str, Dict[str, Any]] = metadata.get("perIntentThresholds", {})
 MODEL_TYPE: str = str(metadata["modelType"])
+
+RAG_SIMILARITY_THRESHOLD = 0.185
+FAQ_KB_PATH = BASE_DIR.parent / "backend" / "data" / "faq_knowledge.json"
+FAQ_PASSAGES: List[Dict[str, Any]] = []
+FAQ_VECTORIZER: Optional[TfidfVectorizer] = None
+FAQ_MATRIX: Any = None
+
+if FAQ_KB_PATH.exists():
+    try:
+        kb_data = json.loads(FAQ_KB_PATH.read_text(encoding="utf-8"))
+        FAQ_PASSAGES = kb_data.get("passages", [])
+        if FAQ_PASSAGES:
+            faq_docs = [
+                preprocess_text(f"{p.get('title', '')} {' '.join(p.get('keywords', []))} {p.get('content', '')}")
+                for p in FAQ_PASSAGES
+            ]
+            FAQ_VECTORIZER = TfidfVectorizer(
+                ngram_range=(1, 2),
+                sublinear_tf=True,
+                token_pattern=r"(?u)\b[a-z0-9_]+\b",
+            )
+            FAQ_MATRIX = FAQ_VECTORIZER.fit_transform(faq_docs)
+    except Exception as exc:
+        logger.warning("Gagal memuat faq_knowledge.json: %s", exc)
 
 raw_origins = os.getenv("ALLOWED_ORIGINS", "*").strip()
 allowed_origins = (
@@ -95,6 +121,23 @@ class ClassifyIntentResponse(BaseModel):
     modelType: str
 
 
+class FaqPassageItem(BaseModel):
+    id: str
+    title: str
+    category: str
+    content: str
+    score: float
+    perlu_konfirmasi_umkm: bool
+
+
+class RetrieveFaqResponse(BaseModel):
+    query: str
+    topPassages: List[FaqPassageItem]
+    bestScore: float
+    threshold: float
+    grounded: bool
+
+
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(_request: Request, _exc: RequestValidationError) -> JSONResponse:
     return JSONResponse(
@@ -135,7 +178,75 @@ def health() -> Dict[str, Any]:
             "t_strict_no_anchor": T_STRICT_NO_ANCHOR,
         },
         "perIntentThresholds": PER_INTENT_THRESHOLDS,
+        "ragActive": FAQ_VECTORIZER is not None,
+        "ragPassagesCount": len(FAQ_PASSAGES),
     }
+
+
+def _extract_valid_message(payload: ClassifyIntentRequest) -> tuple[Optional[str], Optional[JSONResponse]]:
+    raw_input = payload.message if payload.message is not None else payload.text
+    if raw_input is None or not isinstance(raw_input, str) or not raw_input.strip():
+        return None, JSONResponse(
+            status_code=400,
+            content={"success": False, "message": "Parameter \"message\" tidak boleh kosong."},
+        )
+    clean_message = raw_input.strip()
+    if len(clean_message) > MAX_MESSAGE_LENGTH:
+        return None, JSONResponse(
+            status_code=400,
+            content={"success": False, "message": f"Panjang pesan maksimal {MAX_MESSAGE_LENGTH} karakter."},
+        )
+    return clean_message, None
+
+
+@app.post("/retrieve-faq", response_model=RetrieveFaqResponse)
+def retrieve_faq(payload: ClassifyIntentRequest):
+    clean_message, err_resp = _extract_valid_message(payload)
+    if err_resp is not None or clean_message is None:
+        return err_resp
+
+    if FAQ_VECTORIZER is None or FAQ_MATRIX is None or not FAQ_PASSAGES:
+        return RetrieveFaqResponse(
+            query=clean_message,
+            topPassages=[],
+            bestScore=0.0,
+            threshold=RAG_SIMILARITY_THRESHOLD,
+            grounded=False,
+        )
+
+    prep_query = preprocess_text(clean_message)
+    if not prep_query:
+        return RetrieveFaqResponse(
+            query=clean_message,
+            topPassages=[],
+            bestScore=0.0,
+            threshold=RAG_SIMILARITY_THRESHOLD,
+            grounded=False,
+        )
+
+    q_vec = FAQ_VECTORIZER.transform([prep_query])
+    sims = cosine_similarity(q_vec, FAQ_MATRIX)[0]
+    top_indices = np.argsort(sims)[::-1][:3]
+
+    top_passages = [
+        FaqPassageItem(
+            id=str(FAQ_PASSAGES[i]["id"]),
+            title=str(FAQ_PASSAGES[i]["title"]),
+            category=str(FAQ_PASSAGES[i]["category"]),
+            content=str(FAQ_PASSAGES[i]["content"]),
+            score=round(float(sims[i]), 4),
+            perlu_konfirmasi_umkm=bool(FAQ_PASSAGES[i].get("perlu_konfirmasi_umkm", False)),
+        )
+        for i in top_indices
+    ]
+    best_score = top_passages[0].score if top_passages else 0.0
+    return RetrieveFaqResponse(
+        query=clean_message,
+        topPassages=top_passages,
+        bestScore=best_score,
+        threshold=RAG_SIMILARITY_THRESHOLD,
+        grounded=best_score >= RAG_SIMILARITY_THRESHOLD,
+    )
 
 
 @app.post("/classify-intent", response_model=ClassifyIntentResponse)

@@ -139,6 +139,41 @@ Contoh response (Fallback guardrail):
 
 ---
 
+### 2.3 `POST /retrieve-faq` *(Side Quest 1 — Aditif)*
+
+Mengambil top-3 pasase pengetahuan resmi dari `backend/data/faq_knowledge.json` (27 pasase) menggunakan TF-IDF (word 1–2) + preprocessing Sastrawi (`ml-service/preprocess.py`) untuk keperluan *grounding* FAQ chatbot.
+
+#### Request
+```json
+{
+  "message": "Apakah boleh pakai sepatu bola pul besi di lapangan?"
+}
+```
+
+#### Response `200 OK`
+```json
+{
+  "query": "Apakah boleh pakai sepatu bola pul besi di lapangan?",
+  "topPassages": [
+    {
+      "id": "faq_aturan_sepatu",
+      "title": "Aturan Wajib Sepatu Futsal (Larangan Pul Besi)",
+      "category": "tanya_fasilitas",
+      "content": "Demi menjaga keawetan rumput sintetis indoor Lasdo Family Futsal...",
+      "score": 0.4638,
+      "perlu_konfirmasi_umkm": false
+    }
+  ],
+  "bestScore": 0.4638,
+  "threshold": 0.185,
+  "grounded": true
+}
+```
+
+- Jika `grounded === false` (`bestScore < 0.185`), chatbot Node otomatis kembali ke template FAQ standar `buildFaqTemplateReply`.
+
+---
+
 ## 3. Penanganan Error & Ketersediaan Layanan
 
 ### Error Validasi Input (`400 Bad Request`)

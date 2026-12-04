@@ -1,0 +1,228 @@
+{
+  "metadata": {
+    "name": "Lasdo Family Futsal - Basis Pengetahuan FAQ (RAG)",
+    "version": "1.0.0",
+    "language": "id",
+    "source": "repo_constants_and_faq_templates",
+    "description": "27 pasase pengetahuan resmi Lasdo Family Futsal yang diturunkan dari backend/src/config/constants.js, template FAQ backend/src/services/aiService.js, serta aturan Project Plan tim A26-CS150. Pasase dengan perlu_konfirmasi_umkm=true menandai detail operasional/harga tambahan yang belum ditetapkan di master sistem.",
+    "totalPassages": 27
+  },
+  "passages": [
+    {
+      "id": "faq_tarif_futsal_siang",
+      "category": "tanya_harga",
+      "title": "Tarif Sewa Futsal Siang (Hari Kerja)",
+      "keywords": ["harga", "tarif", "biaya", "ongkos", "siang", "pagi", "senin", "jumat", "murah", "futsal"],
+      "content": "Tarif sewa resmi lapangan futsal indoor rumput sintetis Lasdo Family Futsal pada sesi siang hari kerja (pukul 06:00 - 17:00 WIB, Senin sampai Jumat) adalah Rp 100.000 per jam.",
+      "perlu_konfirmasi_umkm": false
+    },
+    {
+      "id": "faq_tarif_futsal_malam_weekend",
+      "category": "tanya_harga",
+      "title": "Tarif Sewa Futsal Malam, Akhir Pekan & Hari Libur",
+      "keywords": ["harga", "tarif", "biaya", "malam", "weekend", "sabtu", "minggu", "libur", "futsal", "per jam"],
+      "content": "Tarif sewa lapangan futsal pada sesi malam hari (pukul 17:00 - 24:00 WIB) serta sepanjang akhir pekan (Sabtu dan Minggu) maupun hari libur nasional adalah Rp 150.000 per jam.",
+      "perlu_konfirmasi_umkm": false
+    },
+    {
+      "id": "faq_tarif_gedung_serbaguna",
+      "category": "tanya_harga",
+      "title": "Tarif & Paket Gedung Serbaguna (Acara/Event)",
+      "keywords": ["gedung serbaguna", "serbaguna", "aula", "acara", "event", "pernikahan", "syukuran", "gathering", "senam", "panggung", "sound system"],
+      "content": "Area Lasdo Family Futsal dapat disewa sebagai Gedung Serbaguna berkapasitas luas untuk resepsi, syukuran, senam komunitas, atau gathering perusahaan dengan tarif Rp 300.000 per jam (sudah termasuk panggung dan sound system).",
+      "perlu_konfirmasi_umkm": false
+    },
+    {
+      "id": "faq_harga_terkunci",
+      "category": "tanya_harga",
+      "title": "Kebijakan Penguncian Harga Saat Pemesanan",
+      "keywords": ["kunci harga", "terkunci", "naik", "berubah", "total harga", "tarif pesan"],
+      "content": "Setiap pesanan yang dibuat melalui formulir web Lasdo Family Futsal mengunci total tarif sewa secara otomatis saat transaksi dibuat, sehingga tidak akan berubah meskipun master tarif diperbarui kemudian.",
+      "perlu_konfirmasi_umkm": false
+    },
+    {
+      "id": "faq_bayar_qris",
+      "category": "tanya_harga",
+      "title": "Metode Pembayaran QRIS & E-Wallet",
+      "keywords": ["qris", "bayar", "ewallet", "gopay", "ovo", "dana", "shopeepay", "mbanking", "scan", "nmid"],
+      "content": "Lasdo Family Futsal menerima pembayaran resmi via QRIS (NMID: ID102026110015099) yang mendukung seluruh aplikasi mobile banking dan e-wallet seperti GoPay, OVO, Dana, serta ShopeePay.",
+      "perlu_konfirmasi_umkm": false
+    },
+    {
+      "id": "faq_bayar_transfer_bca",
+      "category": "tanya_harga",
+      "title": "Metode Pembayaran Transfer Bank BCA & Virtual Account",
+      "keywords": ["transfer", "bank", "bca", "rekening", "virtual account", "va", "tunai", "cash", "metode bayar"],
+      "content": "Selain QRIS, pembayaran sewa dapat dilakukan melalui Transfer Bank BCA ke rekening 5420881920 a.n. Lasdo Family Futsal atau melalui nomor Virtual Account 8808202611001509.",
+      "perlu_konfirmasi_umkm": false
+    },
+    {
+      "id": "faq_cek_status_bayar",
+      "category": "status_pembayaran",
+      "title": "Pelacakan Status Pembayaran & Pesanan",
+      "keywords": ["status pembayaran", "lunas", "belum bayar", "menunggu konfirmasi", "dikonfirmasi", "kode booking", "lff", "cek qris"],
+      "content": "Pelanggan dapat melacak status pesanan ('Menunggu Konfirmasi', 'Dikonfirmasi', 'Selesai', atau 'Dibatalkan') dan status pembayaran ('Belum Bayar' atau 'Lunas') melalui menu Cek Status QRIS menggunakan kode booking (mis. LFF-XXXX-XXX) atau nomor WhatsApp terdaftar.",
+      "perlu_konfirmasi_umkm": false
+    },
+    {
+      "id": "faq_fasilitas_lapangan_rumput",
+      "category": "tanya_fasilitas",
+      "title": "Lapangan Indoor Rumput Sintetis & Pencahayaan LED",
+      "keywords": ["fasilitas", "lapangan", "indoor", "outdoor", "atap", "rumput", "sintetis", "lampu", "led", "jaring"],
+      "content": "Lasdo Family Futsal menyediakan lapangan futsal indoor beratap dengan rumput sintetis standar, jaring pengaman lapangan, serta pencahayaan lampu LED yang terang agar nyaman bermain siang maupun malam tanpa terganggu hujan.",
+      "perlu_konfirmasi_umkm": false
+    },
+    {
+      "id": "faq_fasilitas_tribun",
+      "category": "tanya_fasilitas",
+      "title": "Tribun Penonton",
+      "keywords": ["tribun", "penonton", "kursi", "nonton", "suporter", "tunggu", "fasilitas"],
+      "content": "Tersedia area tribun penonton yang nyaman di sisi lapangan untuk suporter, rekan tim, maupun keluarga yang menunggu giliran bermain atau menghadiri acara.",
+      "perlu_konfirmasi_umkm": false
+    },
+    {
+      "id": "faq_fasilitas_shower_toilet",
+      "category": "tanya_fasilitas",
+      "title": "Ruang Ganti, Kamar Mandi Shower & Toilet",
+      "keywords": ["toilet", "wc", "kamar mandi", "shower", "ruang ganti", "air bersih", "bersih", "mandi"],
+      "content": "Venue dilengkapi fasilitas ruang ganti, toilet, serta kamar mandi shower dengan pasokan air bersih bagi pemain setelah selesai bertanding.",
+      "perlu_konfirmasi_umkm": false
+    },
+    {
+      "id": "faq_fasilitas_musholla",
+      "category": "tanya_fasilitas",
+      "title": "Fasilitas Musholla",
+      "keywords": ["musholla", "mushola", "sholat", "ibadah", "wudhu", "tempat ibadah"],
+      "content": "Lasdo Family Futsal menyediakan fasilitas musholla yang bersih dan tenang di area venue bagi pengunjung untuk menunaikan ibadah.",
+      "perlu_konfirmasi_umkm": false
+    },
+    {
+      "id": "faq_fasilitas_kantin",
+      "category": "tanya_fasilitas",
+      "title": "Kantin Minuman & Makanan Ringan",
+      "keywords": ["kantin", "minum", "makanan", "snack", "air mineral", "jajan", "cafe"],
+      "content": "Di dalam area venue terdapat kantin yang menyediakan berbagai minuman dingin, air mineral, dan makanan ringan bagi pemain serta penonton.",
+      "perlu_konfirmasi_umkm": false
+    },
+    {
+      "id": "faq_fasilitas_parkir",
+      "category": "tanya_fasilitas",
+      "title": "Area Parkir Motor & Mobil",
+      "keywords": ["parkir", "parkiran", "motor", "mobil", "kendaraan", "aman", "luas"],
+      "content": "Tersedia area parkir yang luas dan aman untuk kendaraan roda dua (motor) maupun roda empat (mobil) di lingkungan Lasdo Family Futsal.",
+      "perlu_konfirmasi_umkm": false
+    },
+    {
+      "id": "faq_lokasi_alamat",
+      "category": "tanya_lokasi_jam",
+      "title": "Alamat Lengkap & Kontak Pengelola",
+      "keywords": ["alamat", "lokasi", "dimana", "patokan", "shareloc", "maps", "kontak", "whatsapp", "nomor admin", "telepon"],
+      "content": "Lasdo Family Futsal beralamat di Jl. Lapangan Futsal No. 15, Area Olahraga & Komunitas. Untuk koordinasi langsung atau bantuan admin, hubungi pengelola melalui WhatsApp/telepon di 0812-3456-7890.",
+      "perlu_konfirmasi_umkm": false
+    },
+    {
+      "id": "faq_jam_operasional",
+      "category": "tanya_lokasi_jam",
+      "title": "Jam Operasional & Hari Buka Venue",
+      "keywords": ["jam buka", "jam tutup", "operasional", "buka", "tutup", "libur nasional", "minggu", "hari libur", "setiap hari"],
+      "content": "Lasdo Family Futsal buka setiap hari (Senin–Minggu, termasuk hari libur nasional) mulai pukul 06:00 hingga 24:00 WIB. Slot jam sewa per jam yang tersedia pada jadwal dimulai dari pukul 06:00 hingga slot terakhir 23:00 - 24:00 WIB.",
+      "perlu_konfirmasi_umkm": false
+    },
+    {
+      "id": "faq_cara_booking",
+      "category": "booking",
+      "title": "Alur Pemesanan Slot Jadwal via Website",
+      "keywords": ["cara booking", "cara pesan", "pesan lapangan", "reservasi", "alur", "formulir", "daftar", "step"],
+      "content": "Cara memesan lapangan sangat praktis lewat website: (1) buka bagian Ketersediaan Jadwal dan pilih tanggal sewa, (2) klik slot jam mulai berstatus Tersedia, (3) isi nama, nomor WhatsApp, email, jenis layanan (Futsal atau Gedung Serbaguna), durasi, dan metode pembayaran (QRIS / Transfer Bank), lalu (4) klik Buat Pesanan untuk mendapatkan kode booking.",
+      "perlu_konfirmasi_umkm": false
+    },
+    {
+      "id": "faq_pencegahan_bentrok",
+      "category": "cek_ketersediaan",
+      "title": "Cek Jadwal Kosong & Pencegahan Bentrok Otomatis",
+      "keywords": ["bentrok", "dobel", "slot kosong", "jadwal kosong", "real-time", "tersedia", "keramaian"],
+      "content": "Ketersediaan 18 slot jam per hari (06:00 - 23:00 WIB) ditampilkan langsung pada grid Ketersediaan Jadwal dan dilengkapi sistem pencegahan bentrok otomatis yang menolak pesanan ganda pada jam dan tanggal yang sudah terisi.",
+      "perlu_konfirmasi_umkm": false
+    },
+    {
+      "id": "faq_kebijakan_reschedule",
+      "category": "ubah_jadwal",
+      "title": "Kebijakan Perubahan Jadwal (Reschedule)",
+      "keywords": ["reschedule", "ubah jadwal", "ganti jam", "ganti hari", "pindah slot", "h-1", "undur"],
+      "content": "Permintaan perubahan jadwal (reschedule) dapat diajukan maksimal H-1 sebelum jam main dimulai dengan menyiapkan kode booking lalu menghubungi pengelola melalui WhatsApp di 0812-3456-7890.",
+      "perlu_konfirmasi_umkm": false
+    },
+    {
+      "id": "faq_kebijakan_batal_refund",
+      "category": "batalkan_booking",
+      "title": "Kebijakan Pembatalan Booking & Pengembalian Dana",
+      "keywords": ["batal", "batalkan", "cancel", "refund", "pengembalian dana", "uang kembali", "h-1", "syarat batal"],
+      "content": "Pembatalan booking dilakukan maksimal H-1 sebelum waktu bermain melalui pengelola di WhatsApp 0812-3456-7890 dengan menyertakan kode booking. Rincian nominal potongan pembatalan atau mekanisme pengembalian dana mengikuti kebijakan langsung pihak pengelola UMKM.",
+      "perlu_konfirmasi_umkm": true
+    },
+    {
+      "id": "faq_aturan_sepatu",
+      "category": "tanya_fasilitas",
+      "title": "Aturan Wajib Sepatu Futsal (Larangan Pul Besi)",
+      "keywords": ["sepatu", "pul besi", "stud", "aturan sewa", "tata tertib", "alas kaki", "wajib"],
+      "content": "Demi menjaga keawetan rumput sintetis indoor Lasdo Family Futsal, seluruh pemain wajib mengenakan sepatu futsal bersol datar/turf dan dilarang keras memakai sepatu bola ber-pul besi.",
+      "perlu_konfirmasi_umkm": false
+    },
+    {
+      "id": "faq_aturan_kedatangan",
+      "category": "tanya_fasilitas",
+      "title": "Aturan Kedatangan 10 Menit Sebelum Main & Keterlambatan",
+      "keywords": ["datang", "terlambat", "telat", "10 menit", "sebelum main", "konfirmasi"],
+      "content": "Penyewa diharapkan hadir minimal 10 menit sebelum jam main untuk persiapan lapangan dan verifikasi pesanan. Kebijakan toleransi atau kompensasi waktu apabila tim terlambat hadir perlu dikonfirmasi langsung kepada admin/pengelola di 0812-3456-7890.",
+      "perlu_konfirmasi_umkm": true
+    },
+    {
+      "id": "faq_aturan_rokok",
+      "category": "tanya_fasilitas",
+      "title": "Larangan Merokok di Area Lapangan",
+      "keywords": ["rokok", "merokok", "vape", "aturan", "dilarang", "asap", "tata tertib"],
+      "content": "Pengunjung dan pemain dilarang merokok maupun membawa rokok menyala di dalam area lapangan rumput sintetis demi keselamatan, kebersihan, dan kenyamanan bersama.",
+      "perlu_konfirmasi_umkm": false
+    },
+    {
+      "id": "faq_perlengkapan_bola_rompi_sepatu",
+      "category": "tanya_fasilitas",
+      "title": "Peminjaman Bola, Rompi & Sewa Perlengkapan",
+      "keywords": ["bola", "rompi", "sewa sepatu", "pinjam", "perlengkapan", "sarung tangan", "kiper", "gratis"],
+      "content": "Untuk ketersediaan bola, rompi tim, maupun apakah tersedia penyewaan sepatu futsal tambahan beserta biayanya, silakan konfirmasi langsung kepada petugas atau pengelola di 0812-3456-7890 karena tarif perlengkapan belum ditetapkan di daftar tarif web.",
+      "perlu_konfirmasi_umkm": true
+    },
+    {
+      "id": "faq_aturan_makanan_lapangan",
+      "category": "tanya_fasilitas",
+      "title": "Aturan Makanan & Minuman di Sekitar Lapangan",
+      "keywords": ["makan", "minum", "bawa makanan", "luar", "tumbler", "tumpah", "lapangan"],
+      "content": "Kantin tersedia untuk kebutuhan minuman dan makanan ringan di area venue; ketentuan spesifik mengenai membawa makanan berat atau minuman manis dari luar ke dekat rumput sintetis mengikuti arahan pengelola saat di lokasi.",
+      "perlu_konfirmasi_umkm": true
+    },
+    {
+      "id": "faq_acara_grup_event",
+      "category": "tanya_harga",
+      "title": "Pemesanan Grup, Turnamen & Acara Gedung Serbaguna",
+      "keywords": ["acara", "grup", "gathering", "perusahaan", "turnamen", "kapasitas", "sound system", "panggung"],
+      "content": "Untuk kegiatan kelompok seperti turnamen mini, senam komunitas, gathering perusahaan, syukuran, atau resepsi, Anda dapat memilih jenis layanan Gedung Serbaguna (Rp 300.000/jam termasuk panggung & sound system) serta mencatat kebutuhan acara pada kolom catatan di form pemesanan.",
+      "perlu_konfirmasi_umkm": false
+    },
+    {
+      "id": "faq_member_promo_diskon",
+      "category": "tanya_harga",
+      "title": "Informasi Paket Member Rutin, Promo Pelajar & Diskon",
+      "keywords": ["member", "bulanan", "rutin", "promo", "diskon", "pelajar", "mahasiswa", "potongan harga"],
+      "content": "Tarif dasar di sistem web terbagi atas Futsal Siang (Rp 100.000/jam), Futsal Malam/Weekend (Rp 150.000/jam), dan Gedung Serbaguna (Rp 300.000/jam). Informasi ketersediaan paket member bulanan rutin atau promo khusus pelajar perlu dikonfirmasi langsung dengan pengelola di 0812-3456-7890.",
+      "perlu_konfirmasi_umkm": true
+    },
+    {
+      "id": "faq_skema_dp_pelunasan",
+      "category": "tanya_harga",
+      "title": "Skema Uang Muka (DP) & Pembayaran Penuh",
+      "keywords": ["dp", "uang muka", "cicil", "bayar di tempat", "cod", "lunas", "penuh"],
+      "content": "Formulir pemesanan website menghitung total biaya penuh berdasarkan durasi dan tarif slot serta menyediakan metode QRIS dan Transfer Bank BCA/VA. Apabila penyewa membutuhkan opsi uang muka (DP) khusus untuk event/turnamen, silakan konfirmasi langsung ke admin pengelola (0812-3456-7890).",
+      "perlu_konfirmasi_umkm": true
+    }
+  ]
+}
