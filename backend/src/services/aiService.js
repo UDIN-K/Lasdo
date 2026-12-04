@@ -8,12 +8,224 @@ const { getPricing } = require('./pricingService');
 const INTENT_API_TIMEOUT_MS = 5000;
 const MAX_MESSAGE_LENGTH = 500;
 
-function getLocalDateStr() {
+function getLocalDateStr(offsetDays = 0) {
   const now = new Date();
+  now.setDate(now.getDate() + offsetDays);
   const y = now.getFullYear();
   const m = String(now.getMonth() + 1).padStart(2, '0');
   const d = String(now.getDate()).padStart(2, '0');
   return `${y}-${m}-${d}`;
+}
+
+const FAQ_INTENTS_SET = new Set(['sapaan', 'tanya_harga', 'tanya_fasilitas', 'tanya_lokasi_jam']);
+const ACTION_INTENTS_SET = new Set([
+  'cek_ketersediaan',
+  'booking',
+  'ubah_jadwal',
+  'batalkan_booking',
+  'status_pembayaran',
+  'komplain',
+]);
+
+function extractSimpleEntities(message) {
+  const entities = {};
+  if (!message || typeof message !== 'string') return entities;
+
+  const bookingMatch = message.match(/\b(LFF-\d{4}-\d{3})\b/i);
+  if (bookingMatch) {
+    entities.bookingCode = bookingMatch[1].toUpperCase();
+  }
+
+  const phoneMatch = message.match(/(?:\+?62|0)[\s-]?8[\d\s-]{7,13}/);
+  if (phoneMatch) {
+    const cleaned = phoneMatch[0].replace(/[\s-]/g, '');
+    if (cleaned.length >= 9 && cleaned.length <= 15) {
+      entities.phoneNumber = cleaned;
+    }
+  }
+
+  const isoDateMatch = message.match(/\b(\d{4}-\d{2}-\d{2})\b/);
+  if (isoDateMatch) {
+    entities.dateHint = isoDateMatch[1];
+  } else if (/\blusa\b/i.test(message)) {
+    entities.dateHint = getLocalDateStr(2);
+  } else if (/\bbesok\b|\bbsk\b/i.test(message)) {
+    entities.dateHint = getLocalDateStr(1);
+  } else if (
+    /\bhari ini\b|\bpagi ini\b|\bsiang ini\b|\bsore ini\b|\bmalam ini\b|\bsekarang\b|\bnanti malam\b|\bnanti sore\b|\bnanti\b/i.test(
+      message
+    )
+  ) {
+    entities.dateHint = getLocalDateStr(0);
+  }
+
+  const colonTimeMatch = message.match(/\b([01]?\d|2[0-3])[:.]([0-5]\d)\b/);
+  if (colonTimeMatch) {
+    const h = parseInt(colonTimeMatch[1], 10);
+    const m = parseInt(colonTimeMatch[2], 10);
+    entities.timeHint = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+  } else {
+    const wordTimeMatch = message.match(/\b(?:jam|pukul)\s+(\d{1,2})(?:\s*(pagi|siang|sore|malam|wib))?\b/i);
+    if (wordTimeMatch) {
+      let h = parseInt(wordTimeMatch[1], 10);
+      const period = (wordTimeMatch[2] || '').toLowerCase();
+      if ((period === 'sore' || period === 'malam') && h >= 1 && h <= 11) {
+        h += 12;
+      } else if (period === 'siang' && h >= 1 && h <= 4) {
+        h += 12;
+      } else if (!period && h >= 1 && h <= 5) {
+        h += 12;
+      }
+      if (h >= 0 && h <= 23) {
+        entities.timeHint = `${String(h).padStart(2, '0')}:00`;
+      }
+    }
+  }
+
+  return entities;
+}
+
+/**
+ * Fallback aturan darurat berbasis kata kunci yang selaras taksonomi 11 intent
+ * (dipakai saat FastAPI tidak tersedia, bukan model ML kedua).
+ */
+function classifyIntent11Fallback(text) {
+  const cleanText = String(text || '').trim();
+  const q = cleanText.toLowerCase();
+  const entities = extractSimpleEntities(cleanText);
+
+  const buildResult = (intent, confidence, matchedKeywords = []) => {
+    const route =
+      intent === 'lainnya'
+        ? 'fallback'
+        : ACTION_INTENTS_SET.has(intent)
+        ? 'action'
+        : FAQ_INTENTS_SET.has(intent)
+        ? 'faq'
+        : 'fallback';
+    return {
+      text: cleanText,
+      message: cleanText,
+      intent,
+      confidence,
+      candidates: [{ intent, confidence }],
+      route,
+      entities,
+      lowConfidence: true,
+      modelType: 'Keyword Fallback (API tidak tersedia)',
+      matchedKeywords,
+      suggestedAction: getSuggestedActionForIntent(intent),
+    };
+  };
+
+  if (isExplicitlyOutOfContext(cleanText)) {
+    return buildResult('lainnya', 0.30, []);
+  }
+
+  const rules = [
+    {
+      intent: 'komplain',
+      keywords: [
+        'komplain', 'keluhan', 'kecewa', 'rusak', 'kotor', 'licin', 'mati sebelah',
+        'bau', 'bolong', 'sobek', 'kempes', 'bocor', 'double charge', 'kurang ramah',
+        'barang saya hilang', 'terkelupas', 'jorok',
+      ],
+    },
+    {
+      intent: 'batalkan_booking',
+      keywords: [
+        'batal', 'batalin', 'batalkan', 'cancel', 'dicancel', 'refund',
+        'tidak jadi main', 'nggak jadi', 'gak jadi', 'hapus pesanan',
+      ],
+    },
+    {
+      intent: 'ubah_jadwal',
+      keywords: [
+        'reschedule', 'resedul', 'ubah jadwal', 'ganti jadwal', 'ganti jam',
+        'ganti hari', 'pindah jam', 'pindah tanggal', 'geser', 'undur',
+        'mundur', 'majuin', 'revisi waktu', 'ubah durasi',
+      ],
+    },
+    {
+      intent: 'status_pembayaran',
+      keywords: [
+        'status pembayaran', 'status booking', 'status pesanan', 'status qris',
+        'sudah bayar', 'sudah transfer', 'sudah scan', 'cek pembayaran',
+        'cek status', 'lunas', 'bukti bayar', 'verifikasi pembayaran',
+        'lacak booking', 'cek booking', 'cek pesanan', 'cekin booking',
+      ],
+    },
+    {
+      intent: 'cek_ketersediaan',
+      keywords: [
+        'kosong', 'tersedia', 'available', 'sisa slot', 'cek slot', 'cek jadwal',
+        'jadwal kosong', 'penuh', 'ramai', 'rame', 'sepi', 'padat',
+        'masih ada', 'bisa dipake', 'masih bisa main',
+      ],
+    },
+    {
+      intent: 'booking',
+      keywords: [
+        'booking', 'boking', 'bookingin', 'bookingkan', 'pesan lapangan',
+        'mau pesan', 'ingin pesan', 'mau sewa', 'ingin sewa', 'reservasi',
+        'keep slot', 'order lapangan', 'daftarin', 'cara pesan', 'cara booking',
+        'alur reservasi', 'bikin pesanan',
+      ],
+    },
+    {
+      intent: 'tanya_lokasi_jam',
+      keywords: [
+        'alamat', 'lokasi', 'dimana', 'di mana', 'patokan', 'rute', 'google maps',
+        'shareloc', 'jam buka', 'jam tutup', 'sampai jam berapa', 'buka sampai',
+        'buka jam berapa', 'jam operasional', 'tutupnya jam', 'buka setiap hari',
+        'hari libur', 'tanggal merah',
+      ],
+    },
+    {
+      intent: 'tanya_harga',
+      keywords: [
+        'harga', 'tarif', 'biaya', 'ongkos', 'pricelist', 'rate', 'berapa',
+        'diskon', 'qris', 'bayar pakai', 'metode bayar', 'metode pembayaran',
+        'transfer bank', 'virtual account', 'gopay', 'ovo', 'dana', 'shopeepay',
+        'tunai', 'cash', 'dp dulu',
+      ],
+    },
+    {
+      intent: 'tanya_fasilitas',
+      keywords: [
+        'fasilitas', 'shower', 'kamar mandi', 'toilet', 'musholla', 'mushola',
+        'parkir', 'kantin', 'rumput', 'sintetis', 'tribun', 'lampu', 'sound system',
+        'wifi', 'loker', 'bola', 'rompi', 'sepatu', 'aturan', 'tata tertib', 'merokok',
+      ],
+    },
+    {
+      intent: 'sapaan',
+      keywords: [
+        'halo', 'hai', 'selamat pagi', 'selamat siang', 'selamat sore',
+        'selamat malam', 'permisi', 'assalamualaikum', 'punten', 'pagi min',
+        'malam kak', 'salam kenal',
+      ],
+    },
+  ];
+
+  for (const rule of rules) {
+    const hits = rule.keywords.filter((kw) => q.includes(kw));
+    if (hits.length > 0) {
+      return buildResult(rule.intent, 0.55, hits);
+    }
+  }
+
+  // Jika ada kode booking/no HP tapi tidak cocok kata kunci reschedule/cancel/booking -> cek status
+  if (entities.bookingCode || entities.phoneNumber) {
+    return buildResult('status_pembayaran', 0.50, ['entity_ref']);
+  }
+
+  // Fallback sapaan singkat "hi"/"p"/"tes"
+  if (/^(hi|hello|p|tes|test)\b/i.test(q)) {
+    return buildResult('sapaan', 0.50, [q.split(/\s+/)[0]]);
+  }
+
+  return buildResult('lainnya', 0.25, []);
 }
 
 const INTENT_DISPLAY_LABELS = {
@@ -475,18 +687,39 @@ async function processChatbotMessage(message) {
     };
   }
 
-  // Bila FastAPI tidak terjangkau / belum disetel -> fallback template aman
+  // Bila FastAPI tidak terjangkau / belum disetel -> routing via Keyword Fallback 11 intent
   if (intentResult.source !== 'external_ml_api') {
     console.warn(
-      `[Chatbot Intent Fallback] Menggunakan fallback template aman (${intentResult.fallbackReason || 'INTENT_MODEL_API_URL_UNAVAILABLE'}).`
+      `[Chatbot Intent Fallback] Menggunakan Keyword Fallback 11-intent (${intentResult.fallbackReason || 'INTENT_MODEL_API_URL_UNAVAILABLE'}).`
     );
-    return {
-      ...getFallbackChatbotReply(userQuestion),
+    const fallbackMeta = {
       intent: intentResult.intent,
       confidence: intentResult.confidence,
+      candidates: intentResult.candidates || [{ intent: intentResult.intent, confidence: intentResult.confidence }],
       route: intentResult.route || 'fallback',
-      candidates: intentResult.candidates || [],
       entities: intentResult.entities || {},
+      lowConfidence: true,
+      modelType: intentResult.modelType || 'Keyword Fallback (API tidak tersedia)',
+      fallbackReason: intentResult.fallbackReason,
+    };
+
+    if (fallbackMeta.route === 'action') {
+      const actionResp = buildActionReply(fallbackMeta);
+      if (actionResp) {
+        return { ...actionResp, ...fallbackMeta };
+      }
+    }
+
+    if (fallbackMeta.route === 'faq') {
+      const faqResp = buildFaqTemplateReply(fallbackMeta.intent);
+      if (faqResp) {
+        return { ...faqResp, ...fallbackMeta };
+      }
+    }
+
+    return {
+      ...buildFallbackGuardrailReply(),
+      ...fallbackMeta,
     };
   }
 
@@ -937,19 +1170,13 @@ async function getIntentClassification(text) {
     err.statusCode = 400;
     throw err;
   }
-  const fallback = classifyIntent(cleanText);
+  const fallback = classifyIntent11Fallback(cleanText);
   const intentUrl = resolveIntentApiUrl();
 
   if (!intentUrl) {
-    console.warn('[Intent ML API] INTENT_MODEL_API_URL belum disetel, beralih ke fallback template lokal.');
+    console.warn('[Intent ML API] INTENT_MODEL_API_URL belum disetel, beralih ke Keyword Fallback 11-intent.');
     return {
       ...fallback,
-      message: cleanText,
-      candidates: [{ intent: fallback.intent, confidence: fallback.confidence }],
-      route: fallback.intent === 'Informasi Umum / Lainnya' ? 'fallback' : 'faq',
-      entities: {},
-      lowConfidence: false,
-      modelType: 'Safe Keyword Template Fallback',
       source: 'local_fallback',
       fallbackReason: 'INTENT_MODEL_API_URL_NOT_SET',
     };
@@ -999,16 +1226,10 @@ async function getIntentClassification(text) {
 
     throw new Error('INVALID_INTENT_PAYLOAD');
   } catch (err) {
-    console.warn('[Intent ML API Error - Switching to Safe Template Fallback]', err.message);
+    console.warn('[Intent ML API Error - Switching to Keyword Fallback 11-intent]', err.message);
     const isTimeout = err?.name === 'TimeoutError' || /timeout|aborted/i.test(err?.message || '');
     return {
       ...fallback,
-      message: cleanText,
-      candidates: [{ intent: fallback.intent, confidence: fallback.confidence }],
-      route: fallback.intent === 'Informasi Umum / Lainnya' ? 'fallback' : 'faq',
-      entities: {},
-      lowConfidence: false,
-      modelType: 'Safe Keyword Template Fallback',
       source: 'local_fallback',
       fallbackReason: isTimeout ? 'INTENT_API_TIMEOUT' : 'INTENT_API_UNAVAILABLE',
     };
