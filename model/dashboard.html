@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard Prediksi Keramaian (Second Plan) - Lasdo Futsal</title>
+<script src="chart.umd.min.js"></script>
+<link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>Dashboard Prediksi Keramaian</h1>
+    <p>Lasdo Family Futsal &mdash; estimasi otomatis berbasis data historis booking</p>
+    <div class="accent-rule"></div>
+  </header>
+
+  <div class="cards">
+    <div class="card hero">
+      <div class="label">Prediksi Hari Ini</div>
+      <div class="value" id="prediksiHariIni">Memuat...</div>
+      <div class="sub" id="prediksiHariIniSub"></div>
+    </div>
+    <div class="card">
+      <div class="label">Rata-rata Meleset</div>
+      <div class="value" id="rataRataMeleset">Memuat...</div>
+      <div class="sub" id="rataRataMelesetSub"></div>
+    </div>
+    <div class="card">
+      <div class="label">Meleset Terburuk</div>
+      <div class="value" id="melesetTerburuk">Memuat...</div>
+      <div class="sub" id="melesetTerburukSub"></div>
+    </div>
+  </div>
+
+  <div class="chart-row">
+    <div class="panel panel-harian">
+      <div class="panel-title">Prediksi 7 Hari ke Depan</div>
+      <div class="panel-sub">Jam tersewa per hari (klik hari untuk lihat tren jam)</div>
+      <div class="chart-box">
+        <canvas id="chartBar"></canvas>
+      </div>
+      <div class="day-strip" id="dayStrip"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Proporsi Mingguan</div>
+      <div class="panel-sub">Kontribusi tiap hari</div>
+      <div class="chart-box">
+        <canvas id="chartDonut"></canvas>
+      </div>
+    </div>
+
+    <div class="panel panel-hourly-line">
+      <div class="panel-title">Tren Keramaian Sepanjang Hari</div>
+      <div class="panel-sub" id="subJamRamai">Memuat tren seluruh jam operasional...</div>
+      <div class="chart-box">
+        <canvas id="chartHourlyLine"></canvas>
+      </div>
+      <div class="hourly-note" id="noteJamRamai">Pergerakan peluang terisi (%) dari jam buka hingga tutup</div>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-bottom:16px;">
+    <div class="panel-title">Rincian Prediksi Mingguan</div>
+    <div class="panel-sub">Klik baris untuk memperbarui grafik tren keramaian per jam</div>
+    <table class="tabel-mingguan">
+      <thead><tr><th>Hari</th><th>Tanggal</th><th>Prediksi</th></tr></thead>
+      <tbody id="isiTabelMingguan"><tr><td colspan="3">Memuat...</td></tr></tbody>
+    </table>
+  </div>
+
+  <p class="status-line" id="statusKoneksi"></p>
+
+</div>
+
+<script src="dashboard.js"></script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "model": "LogisticRegression",
+  "accuracy": 0.7026,
+  "brier_score": 0.1826,
+  "log_loss": 0.5396,
+  "roc_auc": 0.7579,
+  "fitur_dipakai": [
+    "slot_jam",
+    "hari_num"
+  ],
+  "jumlah_data_test": 2502
+}

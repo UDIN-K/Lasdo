@@ -175,7 +175,7 @@ cfg_final = {k: v for k, v in konfigurasi_terbaik.items() if k not in ["mae", "r
 # File ini dibaca otomatis oleh app.py (field "fitur_dipakai"), jadi fitur
 # yang dipakai saat prediksi SELALU SINKRON dengan yang dipakai saat
 # training -- tidak perlu disamakan manual tiap kali fitur berubah.
-with open("metrics_forecasting_daily.json", "w") as f:
+with open("metrics_main_model_daily.json", "w") as f:
     json.dump({
         "model": "XGBoost",
         "mae": mae,
@@ -195,7 +195,7 @@ with open("metrics_forecasting_daily.json", "w") as f:
 # tujuannya dipakai produksi, bukan dites lagi.
 model_final = XGBRegressor(**cfg_final, random_state=42)
 model_final.fit(X, y)
-model_final.save_model("model_forecasting_daily.json")
+model_final.save_model("main_model_daily.json")
 
 print(f"\nSelesai. MAE={mae:.3f}  RMSE={rmse:.3f}  (fitur: {fitur})")
 print("File dihasilkan: model_forecasting.json, metrics.json, booking_harian_agregat.csv")

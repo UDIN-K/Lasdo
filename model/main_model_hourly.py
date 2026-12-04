@@ -182,7 +182,7 @@ cfg_final = {
 # =====================================================================
 # LANGKAH 5 -- Simpan metrik & daftar fitur terpilih
 # =====================================================================
-with open("metrics_forecasting_hourly.json", "w") as f:
+with open("metrics_main_model_hourly.json", "w") as f:
     json.dump({
         "model": "XGBClassifier",
         "brier_score": konfigurasi_terbaik["brier_score"],
@@ -203,7 +203,7 @@ with open("metrics_forecasting_hourly.json", "w") as f:
 # =====================================================================
 model_final = XGBClassifier(**cfg_final, eval_metric="logloss", random_state=42)
 model_final.fit(df[fitur], y)
-model_final.save_model("model_forecasting_hourly.json")
+model_final.save_model("main_model_hourly.json")
 
 print(
     f"\nSelesai. Brier={konfigurasi_terbaik['brier_score']:.4f}  "
