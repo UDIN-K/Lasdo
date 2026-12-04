@@ -316,6 +316,12 @@ const INTENT_DISPLAY_LABELS = {
   lainnya: 'Topik di Luar Layanan Lasdo',
 };
 
+
+const WA_NUMBER = '6281234567890';
+function waLink(text) {
+  return `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(text)}`;
+}
+
 function stripMarkdown(text) {
   return String(text || '')
     .replace(/\*\*([^*]+)\*\*/g, '$1')
@@ -717,15 +723,17 @@ function buildActionReply(classification) {
     const urgency = classification.urgency || classification.sentiment?.urgency;
     if (urgency === 'tinggi') {
       return {
-        reply: `Mohon maaf sebesar-besarnya atas kendala serius yang Anda alami di ${BUSINESS_INFO.name}. Keluhan Anda kami tangani sebagai prioritas. Silakan segera hubungi admin/pengelola langsung via WhatsApp atau telepon di ${BUSINESS_INFO.phone} (sertakan kode booking bila ada) agar dapat segera kami tindaklanjuti.`,
+        reply: `Mohon maaf sebesar-besarnya atas kendala serius yang Anda alami di ${BUSINESS_INFO.name}. Keluhan Anda kami tangani sebagai prioritas. Silakan segera hubungi admin/pengelola melalui tombol WhatsApp di bawah ini (atau telepon ${BUSINESS_INFO.phone}), sertakan kode booking bila ada, agar dapat segera kami tindaklanjuti.`,
         source: 'action_complaint_handoff',
-        suggestedAction: 'Hubungi Admin Segera (Prioritas Tinggi)',
+        suggestedAction: 'Hubungi Pengelola via WhatsApp',
+        actionUrl: waLink('Halo Lasdo Family Futsal, saya mengalami kendala serius dan membutuhkan bantuan segera. Kode booking saya: '),
       };
     }
     return {
-      reply: `Mohon maaf atas ketidaknyamanan yang Anda alami di ${BUSINESS_INFO.name}. Masukan Anda sangat penting bagi kami. Silakan sampaikan detail kendala (beserta kode booking bila ada) langsung kepada pengelola di ${BUSINESS_INFO.phone} agar admin kami dapat segera menindaklanjuti.`,
+      reply: `Mohon maaf atas ketidaknyamanan yang Anda alami di ${BUSINESS_INFO.name}. Masukan Anda sangat penting bagi kami. Silakan sampaikan detail kendala (beserta kode booking bila ada) langsung kepada pengelola melalui tombol WhatsApp di bawah ini (atau hubungi ${BUSINESS_INFO.phone}) agar admin kami dapat segera menindaklanjuti.`,
       source: 'action_complaint_handoff',
-      suggestedAction: 'Cek Status QRIS',
+      suggestedAction: 'Hubungi Pengelola via WhatsApp',
+      actionUrl: waLink('Halo Lasdo Family Futsal, saya ingin menyampaikan keluhan/kendala. Kode booking saya: '),
     };
   }
 

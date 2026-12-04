@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { MessageSquare, X, Send, Calendar, CreditCard } from 'lucide-react';
+import { MessageSquare, X, Send, Calendar, CreditCard, MessageCircle } from 'lucide-react';
 import { sendChatMessage } from '../services/api';
 
 export default function ChatbotWidget() {
@@ -53,6 +53,7 @@ export default function ChatbotWidget() {
         sender: 'bot',
         text: response.reply,
         suggestedAction: response.suggestedAction,
+        actionUrl: response.actionUrl,
         time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
       };
       setMessages((prev) => [...prev, botMsg]);
@@ -131,7 +132,17 @@ export default function ChatbotWidget() {
 
                   {m.suggestedAction && (
                     <div className="pt-2 border-t border-slate-100">
-                      {m.suggestedAction.includes('Jadwal') || m.suggestedAction.includes('Pemesanan') ? (
+                      {m.actionUrl ? (
+                        <a
+                          href={m.actionUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="w-full py-1.5 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[11px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                        >
+                          <MessageCircle className="w-3.5 h-3.5" />
+                          <span>{m.suggestedAction || 'Hubungi Pengelola via WhatsApp'}</span>
+                        </a>
+                      ) : m.suggestedAction.includes('Jadwal') || m.suggestedAction.includes('Pemesanan') ? (
                         <Link
                           to="/pesan"
                           onClick={() => setIsOpen(false)}
