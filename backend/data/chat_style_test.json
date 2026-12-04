@@ -1,0 +1,73 @@
+{
+  "metadata": {
+    "name": "Lasdo Family Futsal - Independent Chat-Style Test Set",
+    "version": "1.0.0",
+    "language": "id",
+    "source": "synthetic_independent_eval",
+    "isSyntheticData": true,
+    "description": "50 kalimat uji gaya chat WhatsApp/DM Indonesia (slang, singkatan tanpa vokal, dan typo realistis) seimbang di 11 intent. Dijaga 0% tumpang tindih (baik mentah maupun setelah preprocessing) dengan intents.json, 11 kasus audit, dan 15 kasus regresi.",
+    "totalCases": 50
+  },
+  "cases": [
+    {"intent": "sapaan", "text": "met pagi kak admin"},
+    {"intent": "sapaan", "text": "halo min mw nanya bentar"},
+    {"intent": "sapaan", "text": "assalamualaikum bang admin online?"},
+    {"intent": "sapaan", "text": "selamat siang lasdo, ijin tanya"},
+
+    {"intent": "tanya_harga", "text": "brp duit sih sewa lapngan malem?"},
+    {"intent": "tanya_harga", "text": "rate hrga main sabtu sore brpaan min?"},
+    {"intent": "tanya_harga", "text": "kalo nywa 2 jam weekend kena brp duit"},
+    {"intent": "tanya_harga", "text": "ongkos main pagi lbh murah ga kak?"},
+    {"intent": "tanya_harga", "text": "min bayr dp awal minim brp duit ya"},
+
+    {"intent": "tanya_fasilitas", "text": "min kmr mndi sm shwer nya brsih ga dsitu?"},
+    {"intent": "tanya_fasilitas", "text": "rmput sintetisnya msh bgs ga kak?"},
+    {"intent": "tanya_fasilitas", "text": "disediain rmpi latihan sm bola ga min"},
+    {"intent": "tanya_fasilitas", "text": "lpgn nya indoor atw outdoor sih kak?"},
+    {"intent": "tanya_fasilitas", "text": "prkiran mobil aman ga klo malem?"},
+
+    {"intent": "tanya_lokasi_jam", "text": "serlok posisi lasdo futsal dmn ya min?"},
+    {"intent": "tanya_lokasi_jam", "text": "jam oprasional bukanya dr jam brp smpe malem?"},
+    {"intent": "tanya_lokasi_jam", "text": "ancer ancer jalan ke venue nya sblh mna kak"},
+    {"intent": "tanya_lokasi_jam", "text": "hari minggu tetep bka smpe jm 11 mlm ga?"},
+
+    {"intent": "cek_ketersediaan", "text": "ntar sore jm 5 lapngan B msh longgar ga"},
+    {"intent": "cek_ketersediaan", "text": "bsok pgi jm 9 ada slot ksong ga min?"},
+    {"intent": "cek_ketersediaan", "text": "sabtu malem jam 8 msh avail ga kak"},
+    {"intent": "cek_ketersediaan", "text": "cek jadwal yg msh free buat kamis sore dong"},
+    {"intent": "cek_ketersediaan", "text": "tgl 28 malem msh keburu masuk ga slotnya"},
+
+    {"intent": "booking", "text": "min mw psen lpgn A bsk sore jm 4 ya"},
+    {"intent": "booking", "text": "jd bookng 2 jam buat mlm minggu jam 7 kak"},
+    {"intent": "booking", "text": "sy mau nyewa lpgn sabtu pgi jam 8 dong"},
+    {"intent": "booking", "text": "tolong lock jadwal buat jumat mlm jm 9 ya min"},
+    {"intent": "booking", "text": "fix ordr lapangn B hari kamis sore 1 jam"},
+
+    {"intent": "ubah_jadwal", "text": "min bs gnti jam main bsk dr jm 7 jd jm 9 ga?"},
+    {"intent": "ubah_jadwal", "text": "mw gesr jadwl boking ke hari sabtu sore min"},
+    {"intent": "ubah_jadwal", "text": "bs rescedule pesanan LFF-2611-014 ke minggu pgi?"},
+    {"intent": "ubah_jadwal", "text": "sy minta pndah slot ke jam 10 malem aja kak"},
+
+    {"intent": "batalkan_booking", "text": "tim sy gajdi main min, mw cancl pesanannya"},
+    {"intent": "batalkan_booking", "text": "gmn cara ngebatalin boking yg udah masuk ya"},
+    {"intent": "batalkan_booking", "text": "tlong cancel kode LFF-2612-004 dong kak"},
+    {"intent": "batalkan_booking", "text": "maaf min mau btlin sewa buat bsok malem"},
+
+    {"intent": "status_pembayaran", "text": "min qris sy td udah ke verif blm ya?"},
+    {"intent": "status_pembayaran", "text": "cek status byr kode LFF-2611-007 udh msk blm"},
+    {"intent": "status_pembayaran", "text": "udh trf dp lewat qris tdi, statusnya gmn kak"},
+    {"intent": "status_pembayaran", "text": "pesanan LFF-2612-002 udah status lunas min?"},
+    {"intent": "status_pembayaran", "text": "konfrmasi pmbyaran qris boking sy dong kak"},
+
+    {"intent": "komplain", "text": "kecewa min, jaring gwangnya sobek gede bgt"},
+    {"intent": "komplain", "text": "kmr mandi nya bau pesing sm airnya mati td mlm"},
+    {"intent": "komplain", "text": "rumput lpgn B udh tipis jd bikin sering jatuh"},
+    {"intent": "komplain", "text": "min ac ruang gnti mati panas bgt td sore"},
+    {"intent": "komplain", "text": "respon admin lma bgt pas td mw konfirmasi"},
+
+    {"intent": "lainnya", "text": "siapa top skor liga inggris musim ini min"},
+    {"intent": "lainnya", "text": "ajarin bikin kodingan python buat web dong"},
+    {"intent": "lainnya", "text": "minta rekomen film horror yg seru malem ini"},
+    {"intent": "lainnya", "text": "zxcvbnm qwerty 999"}
+  ]
+}
