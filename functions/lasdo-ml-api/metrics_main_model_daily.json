@@ -1,0 +1,79 @@
+{
+  "model": "XGBoost",
+  "mae": 1.197,
+  "rmse": 1.618,
+  "konfigurasi_terbaik": {
+    "n_estimators": 200,
+    "max_depth": 3,
+    "learning_rate": 0.1
+  },
+  "jumlah_data_latih_uji": 724,
+  "fitur_dipakai": [
+    "ada_booking_event",
+    "is_weekend",
+    "lag_1",
+    "musim_bin"
+  ],
+  "histori_forward_selection": [
+    {
+      "tambah_fitur": "ada_booking_event",
+      "mae_setelah_ditambah": 1.7011
+    },
+    {
+      "tambah_fitur": "is_weekend",
+      "mae_setelah_ditambah": 1.2191
+    },
+    {
+      "tambah_fitur": "lag_1",
+      "mae_setelah_ditambah": 1.2153
+    },
+    {
+      "tambah_fitur": "musim_bin",
+      "mae_setelah_ditambah": 1.2039
+    }
+  ],
+  "semua_kandidat_konfigurasi_dicoba": [
+    {
+      "n_estimators": 200,
+      "max_depth": 3,
+      "learning_rate": 0.1,
+      "mae": 1.197,
+      "rmse": 1.618
+    },
+    {
+      "n_estimators": 100,
+      "max_depth": 3,
+      "learning_rate": 0.1,
+      "mae": 1.204,
+      "rmse": 1.634
+    },
+    {
+      "n_estimators": 50,
+      "max_depth": 2,
+      "learning_rate": 0.2,
+      "mae": 1.222,
+      "rmse": 1.667
+    },
+    {
+      "n_estimators": 300,
+      "max_depth": 4,
+      "learning_rate": 0.05,
+      "mae": 1.222,
+      "rmse": 1.636
+    },
+    {
+      "n_estimators": 20,
+      "max_depth": 1,
+      "learning_rate": 0.3,
+      "mae": 1.261,
+      "rmse": 1.682
+    },
+    {
+      "n_estimators": 10,
+      "max_depth": 1,
+      "learning_rate": 0.3,
+      "mae": 1.345,
+      "rmse": 1.752
+    }
+  ]
+}

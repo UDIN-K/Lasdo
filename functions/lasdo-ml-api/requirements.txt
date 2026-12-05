@@ -1,0 +1,4 @@
+fastapi
+xgboost
+pandas
+httpx
