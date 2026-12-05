@@ -12,7 +12,6 @@ import LoginPage from './pages/LoginPage';
 import OAuthSuccessPage from './pages/OAuthSuccessPage';
 import OAuthFailurePage from './pages/OAuthFailurePage';
 import DashboardPage from './pages/DashboardPage';
-import ProfileEditPage from './pages/ProfileEditPage';
 import ChatbotWidget from './components/ChatbotWidget';
 import Footer from './components/Footer';
 import AdminPortal from './pages/AdminPortal';
@@ -175,14 +174,6 @@ export default function App() {
           element={
             <div className="min-h-screen flex flex-col font-sans">
               <DashboardPage />
-            </div>
-          }
-        />
-        <Route
-          path="/profil"
-          element={
-            <div className="min-h-screen flex flex-col font-sans">
-              <ProfileEditPage />
             </div>
           }
         />

@@ -113,7 +113,7 @@ export default function DashboardPage() {
             </div>
             <button
               type="button"
-              onClick={() => navigate('/profil')}
+              onClick={() => navigate('/?akun=edit')}
               className="shrink-0 h-8 px-3.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 transition-colors cursor-pointer"
             >
               Edit Profil

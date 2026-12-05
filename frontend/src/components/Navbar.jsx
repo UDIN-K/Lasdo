@@ -5,6 +5,7 @@ import {
   Bell,
   UserCog,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
   LayoutGrid,
   CalendarDays,
@@ -21,10 +22,12 @@ import {
   Check,
   CheckCheck,
   LogOut,
+  Loader2,
+  Save,
 } from 'lucide-react';
 import venueCourtImg from '../assets/images/venue_futsal_court_1795716184209.jpg';
 import hallImg from '../assets/images/venue_multipurpose_hall_1795716184581.jpg';
-import { lookupBooking } from '../services/api';
+import { lookupBooking, fetchProfile, updateProfile } from '../services/api';
 
 function formatNotifTime(iso) {
   if (!iso) return '';
@@ -205,6 +208,13 @@ export default function Navbar() {
     }
   });
   const [customerMenuOpen, setCustomerMenuOpen] = useState(false);
+  const [customerView, setCustomerView] = useState('menu');
+  const [editName, setEditName] = useState('');
+  const [editPhone, setEditPhone] = useState('');
+  const [profileLoading, setProfileLoading] = useState(false);
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [profileError, setProfileError] = useState('');
+  const [profileSaved, setProfileSaved] = useState(false);
   const menuRef = useRef(null);
   const notifRef = useRef(null);
   const categoryRef = useRef(null);
@@ -281,10 +291,34 @@ export default function Navbar() {
     setMenuOpen(false);
     setCategoryOpen(false);
     setNotifOpen(false);
-    setCustomerMenuOpen(false);
+    closeCustomerMenu();
   }, [location.pathname, location.search]);
 
   // Segarkan data pelanggan kalau profil diedit di halaman lain (Edit Profil).
+  useEffect(() => {
+    const onCustomerUpdated = () => {
+      try {
+        setCustomer(JSON.parse(localStorage.getItem('lasdo_customer') || 'null'));
+      } catch {
+        setCustomer(null);
+      }
+    };
+    window.addEventListener('lasdo:customer-updated', onCustomerUpdated);
+    return () => {
+      window.removeEventListener('lasdo:customer-updated', onCustomerUpdated);
+    };
+  }, []);
+
+  // Datang dari Dashboard lewat tombol "Edit Profil" (?akun=edit):
+  // buka dropdown akun langsung di tampilan edit, lalu bersihkan query.
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    if (params.get('akun') !== 'edit' || !customer) return;
+    setCustomerMenuOpen(true);
+    openEditProfile();
+    window.history.replaceState(null, '', location.pathname);
+    // Sengaja hanya saat mount; aksi edit adalah idempoten per halaman.
+  }, []);
   useEffect(() => {
     const onCustomerUpdated = () => {
       try {
@@ -311,7 +345,7 @@ export default function Navbar() {
         setCategoryOpen(false);
       }
       if (customerRef.current && !customerRef.current.contains(e.target)) {
-        setCustomerMenuOpen(false);
+        closeCustomerMenu();
       }
     };
     const handleEsc = (e) => {
@@ -319,7 +353,7 @@ export default function Navbar() {
         setCategoryOpen(false);
         setMenuOpen(false);
         setNotifOpen(false);
-        setCustomerMenuOpen(false);
+        closeCustomerMenu();
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -344,6 +378,68 @@ export default function Navbar() {
   };
 
   const t = (key) => (NAV_STRINGS[lang] && NAV_STRINGS[lang][key]) || NAV_STRINGS.id[key] || key;
+
+  const closeCustomerMenu = () => {
+    setCustomerMenuOpen(false);
+    setCustomerView('menu');
+  };
+
+  const openEditProfile = async () => {
+    setCustomerView('edit');
+    setProfileError('');
+    setProfileSaved(false);
+    setProfileLoading(true);
+    // Isi cepat dari cache lokal, lalu segarkan dari server.
+    const cached = (() => {
+      try {
+        return JSON.parse(localStorage.getItem('lasdo_customer') || 'null');
+      } catch {
+        return null;
+      }
+    })();
+    setEditName((cached && cached.name) || '');
+    setEditPhone((cached && cached.phone) || '');
+    try {
+      const fresh = await fetchProfile();
+      setEditName(fresh.name || '');
+      setEditPhone(fresh.phone || '');
+    } catch (err) {
+      // Tetap pakai data cache kalau server gagal (mis. sesi kedaluwarsa).
+      setProfileError(err.message || 'Gagal memuat profil terbaru; memuat data tersimpan.');
+    } finally {
+      setProfileLoading(false);
+    }
+  };
+
+  const saveProfile = async (e) => {
+    e.preventDefault();
+    setProfileSaving(true);
+    setProfileError('');
+    setProfileSaved(false);
+    try {
+      const nextName = editName.trim();
+      if (!nextName) {
+        throw new Error('Nama tampilan tidak boleh kosong.');
+      }
+      const updated = await updateProfile({ name: nextName, phone: editPhone.trim() });
+      const current = (() => {
+        try {
+          return JSON.parse(localStorage.getItem('lasdo_customer') || 'null') || {};
+        } catch {
+          return {};
+        }
+      })();
+      const merged = { ...current, ...updated };
+      localStorage.setItem('lasdo_customer', JSON.stringify(merged));
+      setCustomer(merged);
+      window.dispatchEvent(new Event('lasdo:customer-updated'));
+      setProfileSaved(true);
+    } catch (err) {
+      setProfileError(err.message || 'Gagal menyimpan perubahan.');
+    } finally {
+      setProfileSaving(false);
+    }
+  };
 
   const selectLang = (code) => {
     setLang(code);
@@ -629,22 +725,107 @@ export default function Navbar() {
                   </button>
 
                   {customerMenuOpen && (
-                    <div className="absolute right-0 mt-2 w-56 bg-white border border-slate-200 rounded-xl shadow-lg py-1.5 z-50">
+                    <div className="absolute right-0 mt-2 w-[min(92vw,320px)] bg-white border border-slate-200 rounded-xl shadow-lg py-1.5 z-50">
                       <div className="px-3.5 pt-1 pb-2 border-b border-slate-100">
-                        <p className="text-xs font-extrabold text-[#1a2029] truncate">{customer.name}</p>
+                        <p className="text-xs font-extrabold text-[#1a2029] truncate">
+                          {customer.name || (customer.email || 'Pelanggan').charAt(0).toUpperCase()}
+                        </p>
                         <p className="text-[11px] text-slate-500 truncate">{customer.email}</p>
                       </div>
-                      <Link
-                        to="/profil"
-                        onClick={() => setCustomerMenuOpen(false)}
-                        className="flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-[#1a2029] hover:bg-[#f2f4f7]"
+
+                      {customerView === 'edit' ? (
+                        <form onSubmit={saveProfile} className="px-3.5 py-3 space-y-3">
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => setCustomerView('menu')}
+                              aria-label="Kembali ke menu akun"
+                              className="p-1 rounded-full text-slate-500 hover:bg-[#f2f4f7] cursor-pointer"
+                            >
+                              <ChevronLeft className="w-4 h-4" />
+                            </button>
+                            <span className="text-[11px] font-bold text-slate-500">Edit Profil</span>
+                          </div>
+
+                          <div>
+                            <label className="block text-[10px] font-bold uppercase tracking-wide text-slate-400 mb-1">
+                              Nama tampilan
+                            </label>
+                            <input
+                              type="text"
+                              value={editName}
+                              onChange={(e) => {
+                                setEditName(e.target.value);
+                                setProfileSaved(false);
+                              }}
+                              maxLength={50}
+                              required
+                              disabled={profileLoading}
+                              placeholder="Contoh: Syafri"
+                              className="w-full h-9 px-3 rounded-lg bg-[#f6f7f9] border border-slate-200 text-xs font-semibold focus:border-[#00a223] focus:bg-white focus:outline-none transition-colors disabled:text-slate-400"
+                            />
+                          </div>
+
+                          <div>
+                            <label className="block text-[10px] font-bold uppercase tracking-wide text-slate-400 mb-1">
+                              Nomor telepon (opsional)
+                            </label>
+                            <input
+                              type="tel"
+                              value={editPhone}
+                              onChange={(e) => {
+                                setEditPhone(e.target.value);
+                                setProfileSaved(false);
+                              }}
+                              maxLength={20}
+                              disabled={profileLoading}
+                              placeholder="08xxxxxxxxxx"
+                              className="w-full h-9 px-3 rounded-lg bg-[#f6f7f9] border border-slate-200 text-xs font-semibold focus:border-[#00a223] focus:bg-white focus:outline-none transition-colors disabled:text-slate-400"
+                            />
+                          </div>
+
+                          <div>
+                            <label className="block text-[10px] font-bold uppercase tracking-wide text-slate-400 mb-1">
+                              Email (tidak bisa diubah)
+                            </label>
+                            <p className="text-xs font-semibold text-slate-500 truncate">{customer.email}</p>
+                          </div>
+
+                          {profileLoading && (
+                            <p className="flex items-center gap-1.5 text-[11px] font-bold text-slate-400">
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              <span>Memuat profil...</span>
+                            </p>
+                          )}
+                          {profileError && (
+                            <p className="text-[11px] font-bold text-[#df2929] leading-snug">{profileError}</p>
+                          )}
+                          {profileSaved && (
+                            <p className="text-[11px] font-bold text-[#006115] leading-snug">Profil tersimpan.</p>
+                          )}
+
+                          <button
+                            type="submit"
+                            disabled={profileSaving || profileLoading || !editName.trim()}
+                            className="w-full h-9 rounded-full bg-[#00a223] hover:bg-[#006115] disabled:bg-slate-300 disabled:hover:bg-slate-300 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                          >
+                            {profileSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+                            <span>{profileSaving ? 'Menyimpan...' : 'Simpan Perubahan'}</span>
+                          </button>
+                        </form>
+                      ) : (
+                        <>
+                      <button
+                        type="button"
+                        onClick={openEditProfile}
+                        className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-[#1a2029] hover:bg-[#f2f4f7] cursor-pointer"
                       >
                         <UserCog className="w-4 h-4 text-slate-500" />
                         <span>Edit Profil</span>
-                      </Link>
+                      </button>
                       <Link
                         to="/qris"
-                        onClick={() => setCustomerMenuOpen(false)}
+                        onClick={closeCustomerMenu}
                         className="flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-[#1a2029] hover:bg-[#f2f4f7]"
                       >
                         <ReceiptText className="w-4 h-4 text-slate-500" />
@@ -656,13 +837,15 @@ export default function Navbar() {
                           localStorage.removeItem('lasdo_customer');
                           localStorage.removeItem('lasdo_customer_token');
                           setCustomer(null);
-                          setCustomerMenuOpen(false);
+                          closeCustomerMenu();
                         }}
                         className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-bold text-[#df2929] hover:bg-rose-50 cursor-pointer"
                       >
                         <LogOut className="w-4 h-4" />
                         <span>Keluar</span>
                       </button>
+                        </>
+                      )}
                     </div>
                   )}
                 </div>
