@@ -56,7 +56,11 @@ PER_INTENT_THRESHOLDS: Dict[str, Dict[str, Any]] = metadata.get("perIntentThresh
 MODEL_TYPE: str = str(metadata["modelType"])
 
 RAG_SIMILARITY_THRESHOLD = 0.185
-FAQ_KB_PATH = BASE_DIR.parent / "backend" / "data" / "faq_knowledge.json"
+FAQ_KB_PATH = (
+    BASE_DIR / "faq_knowledge.json"
+    if (BASE_DIR / "faq_knowledge.json").exists()
+    else BASE_DIR.parent / "backend" / "data" / "faq_knowledge.json"
+)
 FAQ_PASSAGES: List[Dict[str, Any]] = []
 FAQ_VECTORIZER: Optional[TfidfVectorizer] = None
 FAQ_MATRIX: Any = None

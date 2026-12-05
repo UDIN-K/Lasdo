@@ -10,7 +10,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir --upgrade pip && \
     pip install --no-cache-dir -r requirements.txt
 
-COPY preprocess.py app.py ./
+COPY preprocess.py app.py main.py faq_knowledge.json ./
 COPY artifacts ./artifacts
 
 EXPOSE 8001
