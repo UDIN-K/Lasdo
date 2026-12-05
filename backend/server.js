@@ -39,8 +39,10 @@ app.use((req, res, next) => {
 // API Routes
 app.use('/api', apiRoutes);
 
-// Health check (dipakai Appwrite Function domain + Uptime checks)
-app.get('/', (req, res) => {
+// Health check (dipakai Appwrite Function domain + Uptime checks).
+// Sengaja TIDAK di path '/' — Express mencocokkan route sesuai urutan
+// pendaftaran, jadi handler di '/' akan menutupi serve SPA frontend.
+app.get('/health', (req, res) => {
   res.json({ status: 'ok', service: 'lasdo-backend' });
 });
 
@@ -70,19 +72,21 @@ async function startServer() {
   const httpServer = http.createServer(app);
 
   if (isViteDev) {
-    const { createServer: createViteServer } = await import('vite');
-    const vite = await createViteServer({
-      configFile: path.resolve(__dirname, '../vite.config.mjs'),
-      server: {
-        middlewareMode: true,
-        hmr: { server: httpServer },
-      },
-      appType: 'spa',
-    });
-    app.use(vite.middlewares);
-  } else {
-    mountStaticFrontend();
-  }
+      // Mode dev: biarkan Vite yang melayani HTML/SPA dari source.
+      // mountStaticFrontend() TIDAK boleh dipanggil lebih dulu, kalau tidak
+      // fallback SPA-nya (res.sendFile ke dist/index.html) akan jalan
+      // sebelum middleware Vite sehingga HMR/live-reload tidak berfungsi.
+      const { createServer: createViteServer } = await import('vite');
+      const vite = await createViteServer({
+        configFile: path.resolve(__dirname, '../vite.config.mjs'),
+        server: {
+          middlewareMode: true,
+          hmr: { server: httpServer },
+        },
+        appType: 'spa',
+      });
+      app.use(vite.middlewares);
+    }
 
   app.use(errorHandler);
 
@@ -99,8 +103,9 @@ async function startServer() {
   });
 }
 
-// Setup langsung saat di-require (dipakai Appwrite Function adapter AND test)
-mountStaticFrontend();
+// Setup langsung saat di-require (dipakai Appwrite Function adapter AND test).
+// Di vite-dev, Vite yang melayani HTML/SPA — jangan mount static lebih dulu.
+if (!isViteDev) mountStaticFrontend();
 app.use(errorHandler);
 
 // Auto-start hanya jika dijalankan langsung (local dev / produksi),
