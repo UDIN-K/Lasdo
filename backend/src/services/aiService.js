@@ -476,9 +476,18 @@ async function getFallbackChatbotReply(question) {
   };
 }
 
+function normalizeMlApiBase(rawUrl) {
+  let base = (rawUrl || '').trim().replace(/\/+$/, '');
+  if (!base) return '';
+  if (!/^https?:\/\//i.test(base)) {
+    base = `https://${base}`;
+  }
+  return base;
+}
+
 function resolveMlServiceUrl(endpointPath) {
   const suffix = endpointPath.startsWith('/') ? endpointPath : `/${endpointPath}`;
-  const explicitIntentUrl = (process.env.INTENT_MODEL_API_URL || '').trim().replace(/\/+$/, '');
+  const explicitIntentUrl = normalizeMlApiBase(process.env.INTENT_MODEL_API_URL);
   if (explicitIntentUrl) {
     const base = explicitIntentUrl.replace(/\/(classify-intent|retrieve-faq|classify-sentiment)$/i, '');
     return `${base}${suffix}`;
@@ -1315,7 +1324,7 @@ function classifyIntent(text) {
  */
 async function getCrowdPrediction(dateStr, optionalHour = null) {
   const fallback = await predictCrowd(dateStr, optionalHour);
-  const rawUrl = (process.env.CROWD_MODEL_API_URL || '').trim().replace(/\/+$/, '');
+  const rawUrl = normalizeMlApiBase(process.env.CROWD_MODEL_API_URL);
 
   if (!rawUrl) {
     return {
@@ -1324,24 +1333,28 @@ async function getCrowdPrediction(dateStr, optionalHour = null) {
     };
   }
 
-  const predictUrl = /\/(predict|crowd-prediction)$/i.test(rawUrl) ? rawUrl : `${rawUrl}/predict`;
-  const targetHours =
-    optionalHour !== null && optionalHour !== undefined
-      ? [parseInt(optionalHour, 10)]
-      : fallback.predictions.map((p) => p.hour);
+  // Kontrak service Railway (app.py): GET /forecast-hourly?date=YYYY-MM-DD
+  // -> { top_jam_teramai: [{ slot_jam, persen, tingkat_keramaian }] }.
+  const hourlyUrl = /\/forecast-hourly$/i.test(rawUrl) ? rawUrl : `${rawUrl}/forecast-hourly`;
+
+  const mergeWithRemote = (baseItem, remoteItem) => {
+    const rawScore = remoteItem.scorePercent;
+    const normalized = normalizeScorePercent(rawScore);
+    if (normalized === null) return baseItem;
+    const finalScore = baseItem.isBooked ? Math.max(normalized, 95) : normalized;
+    const descriptor = buildScoreDescriptor(finalScore);
+    return {
+      ...baseItem,
+      scorePercent: descriptor.scorePercent,
+      level: remoteItem.level || descriptor.level,
+      color: descriptor.color,
+      recommendation: remoteItem.recommendation || descriptor.recommendation,
+    };
+  };
 
   try {
-    const res = await fetch(predictUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        date: dateStr,
-        hour: optionalHour !== null && optionalHour !== undefined ? parseInt(optionalHour, 10) : null,
-        is_weekend: fallback.isWeekend,
-        is_libur_nasional: fallback.holiday.isHoliday,
-        slots: targetHours,
-      }),
-      signal: AbortSignal.timeout(4000),
+    const res = await fetch(`${hourlyUrl}?date=${encodeURIComponent(dateStr)}`, {
+      signal: AbortSignal.timeout(5000),
     });
 
     if (!res.ok) {
@@ -1350,62 +1363,43 @@ async function getCrowdPrediction(dateStr, optionalHour = null) {
 
     const json = await res.json();
     const payload = json && typeof json === 'object' && json.data ? json.data : json;
+    const topJam = Array.isArray(payload?.top_jam_teramai) ? payload.top_jam_teramai : [];
+    if (topJam.length === 0) {
+      throw new Error('EMPTY_FORECAST_HOURLY');
+    }
+
+    const remoteMap = new Map();
+    for (const item of topJam) {
+      const h = Number(item.slot_jam);
+      if (!Number.isNaN(h)) {
+        remoteMap.set(h, {
+          hour: h,
+          scorePercent: item.persen ?? item.probabilitas ?? item.score,
+          level: item.tingkat_keramaian || item.level,
+          recommendation: item.recommendation,
+        });
+      }
+    }
 
     if (optionalHour !== null && optionalHour !== undefined) {
       const h = parseInt(optionalHour, 10);
-      const remoteItem =
-        payload?.specificHour ||
-        (Array.isArray(payload?.predictions)
-          ? payload.predictions.find((p) => Number(p.hour ?? p.slot_jam) === h)
-          : payload);
-
-      const rawScore = remoteItem?.scorePercent ?? remoteItem?.probability ?? remoteItem?.score;
-      const normalized = normalizeScorePercent(rawScore);
-
-      if (normalized !== null) {
-        const finalScore = fallback.specificHour.isBooked ? Math.max(normalized, 95) : normalized;
-        const descriptor = buildScoreDescriptor(finalScore);
+      const remoteItem = remoteMap.get(h);
+      if (remoteItem) {
         return {
           ...fallback,
-          specificHour: {
-            ...fallback.specificHour,
-            scorePercent: descriptor.scorePercent,
-            level: remoteItem?.level || descriptor.level,
-            color: descriptor.color,
-            recommendation: remoteItem?.recommendation || descriptor.recommendation,
-          },
+          specificHour: mergeWithRemote(fallback.specificHour, remoteItem),
           source: 'external_ml_api',
         };
       }
-    } else if (Array.isArray(payload?.predictions) && payload.predictions.length > 0) {
-      const remoteMap = new Map();
-      for (const item of payload.predictions) {
-        const h = Number(item.hour ?? item.slot_jam);
-        if (!Number.isNaN(h)) remoteMap.set(h, item);
-      }
-
+    } else if (remoteMap.size > 0) {
       const mergedPredictions = fallback.predictions.map((baseItem) => {
         const remoteItem = remoteMap.get(baseItem.hour);
-        if (!remoteItem) return baseItem;
-        const rawScore = remoteItem.scorePercent ?? remoteItem.probability ?? remoteItem.score;
-        const normalized = normalizeScorePercent(rawScore);
-        if (normalized === null) return baseItem;
-        const finalScore = baseItem.isBooked ? Math.max(normalized, 95) : normalized;
-        const descriptor = buildScoreDescriptor(finalScore);
-        return {
-          ...baseItem,
-          scorePercent: descriptor.scorePercent,
-          level: remoteItem.level || descriptor.level,
-          color: descriptor.color,
-          recommendation: remoteItem.recommendation || descriptor.recommendation,
-        };
+        return remoteItem ? mergeWithRemote(baseItem, remoteItem) : baseItem;
       });
 
       return {
         ...fallback,
         predictions: mergedPredictions,
-        peakHoursSummary: payload.peakHoursSummary || fallback.peakHoursSummary,
-        modelComparison: payload.modelComparison || fallback.modelComparison,
         source: 'external_ml_api',
       };
     }
