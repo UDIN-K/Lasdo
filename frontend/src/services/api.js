@@ -109,7 +109,7 @@ export async function updateAdminBookingStatus(id, updateData) {
     },
     body: JSON.stringify(updateData),
   });
-  const data = await parseResponse(res, data.message || 'Gagal memperbarui status.');
+  const data = await parseResponse(res, 'Gagal memperbarui status.');
   return data.data;
 }
 
@@ -117,7 +117,7 @@ export async function fetchPricing() {
   const res = await fetch(`${API_BASE}/admin/pricing`, {
     headers: getAuthHeader(),
   });
-  const data = await parseResponse(res, data.message || 'Gagal mengambil master tarif.');
+  const data = await parseResponse(res, 'Gagal mengambil master tarif.');
   return data.data;
 }
 
