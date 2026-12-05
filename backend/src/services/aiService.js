@@ -936,6 +936,29 @@ async function _processChatbotCore(userQuestion) {
     }
 
     if (fallbackMeta.route === 'faq') {
+      // Rhoda: meski API intent eksternal belum tersedia, tetap coba Gemini
+      // agar AI_API_KEY dari mitra terpakai; RAG opsional, SYSTEM_PROMPT
+      // sudah memuat fakta usaha sebagai grounding dasar.
+      if ((process.env.AI_API_KEY || '').trim()) {
+        const rag = await retrieveFaqPassages(userQuestion);
+        const passages =
+          rag.ok && rag.grounded && Array.isArray(rag.topPassages) && rag.topPassages.length > 0
+            ? rag.topPassages
+            : [];
+        const gemini = await generateGeminiFaqReply(userQuestion, fallbackMeta, passages);
+        if (gemini.ok) {
+          return {
+            reply: gemini.text,
+            source: 'gemini_api',
+            suggestedAction: getSuggestedActionForIntent(fallbackMeta.intent),
+            ...fallbackMeta,
+          };
+        }
+        console.warn(
+          `[Chatbot Gemini Fallback] Route FAQ fallback gagal memanggil Gemini (${gemini.reason}), memakai FAQ template.`
+        );
+      }
+
       const faqResp = await buildFaqTemplateReply(fallbackMeta.intent);
       if (faqResp) {
         return { ...faqResp, ...fallbackMeta };
