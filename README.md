@@ -15,7 +15,11 @@ Sistem ini menghadirkan:
 4. **Portal Pengelola Terpusat**: Pengelola dapat memantau keterisian slot harian, mengubah status pemesanan (`Menunggu Konfirmasi`, `Dikonfirmasi`, `Selesai`, `Dibatalkan`), memperbarui status QRIS (`Belum Bayar` / `Lunas`), dan mengatur master tarif sewa.
 5. **Dukungan AI & Analisis Data**:
    - **Widget Chatbot FAQ**: Didukung sistem *guardrail* ketat yang hanya menjawab topik seputar Lasdo Family Futsal dengan fallback cerdas berbasis template.
-   - **Prediksi Keramaian (*Crowd Prediction*)**: Model machine learning per jam (`06:00–23:00`) berbasis Random Forest vs Logistic Regression, dilengkapi validasi jam di luar jam operasional (HTTP `400`).
+   - **Prediksi Keramaian (*Crowd Prediction*)**: Dua model time series terpisah yang saling melengkapi —
+     1. **Model Harian/Mingguan** (regresi): memprediksi total jam tersewa per hari untuk 7 hari ke depan, menggunakan **XGBoost Regressor** (dibandingkan dengan **AutoARIMA** sebagai baseline statistik klasik).
+     2. **Model Per Jam** (klasifikasi): memprediksi peluang keterisian tiap slot jam operasional (`06:00–23:00`, 18 slot/hari) menggunakan **XGBoost Classifier** (dibandingkan dengan **Logistic Regression**), dilengkapi validasi jam di luar jam operasional (HTTP `400`).
+
+     Fitur kedua model dipilih otomatis lewat *forward feature selection* (bukan ditentukan manual), dan dievaluasi dengan metrik yang sesuai jenis tugasnya (MAE/RMSE untuk model harian; Accuracy, Brier Score & ROC-AUC untuk model per jam). Data pelatihan saat ini bersifat **simulasi (`dummy_simulasi`)**, karena UMKM belum memiliki pencatatan booking granular sebelumnya — detail metodologi dan hasil evaluasi lengkap tersedia di `README.md` folder model.
    - **Penguji Klasifikasi Maksud Pesan (*Intent Classification*)**: Mendeteksi maksud calon penyewa beserta tingkat keyakinan (*confidence*).
    - **Analisis Pola Penyewaan**: Ringkasan okupansi mingguan, perbandingan Futsal vs Gedung Serbaguna, dan rekomendasi bisnis dengan label transparan `isDemoData: true`.
 
@@ -27,6 +31,7 @@ Sistem ini menghadirkan:
   - Skema Warna: Neutral light (`slate-50/white`), aksen hijau arena (`emerald-700/600`), teks kontras tinggi (`slate-900`).
 - **Backend**: Node.js + Express.js REST API JSON, CORS, dotenv, JSON Web Token (JWT).
 - **Database**: SQLite terstruktur menggunakan `better-sqlite3` (lokal di `backend/src/db/lasdo.db`).
+- **Model Prediksi Keramaian (layanan terpisah, Python)**: FastAPI (REST API), XGBoost (Regressor & Classifier), scikit-learn (Logistic Regression & metrik evaluasi), Statsforecast (AutoARIMA), pandas, `holidays` (kalender libur nasional Indonesia). Dipanggil oleh backend Node.js lewat `CROWD_MODEL_API_URL`.
 - **Keamanan**: Frontend hanya berkomunikasi ke Express `/api/*`. Tidak ada API key eksternal yang terekspos ke klien.
 
 ---
@@ -36,6 +41,7 @@ Sistem ini menghadirkan:
 ### 1. Prasyarat
 - Node.js (v18+ atau v20+)
 - npm
+- Python 3.10+ (khusus untuk menjalankan layanan model prediksi keramaian)
 
 ### 2. Instalasi Dependensi
 Jalankan perintah berikut di direktori root proyek:
@@ -68,18 +74,29 @@ ADMIN_PASSWORD=lasdo2026
 JWT_SECRET=lasdo_family_futsal_secret_key_2026_capstone_a26_cs150
 AI_API_KEY=
 AI_MODEL_NAME=gemini-1.5-flash
-CROWD_MODEL_API_URL=
+CROWD_MODEL_API_URL=http://127.0.0.1:8000
 ```
-*(Catatan: `AI_API_KEY` bersifat opsional. Jika dikosongkan, chatbot otomatis menggunakan fallback template cerdas server-side).*
+*(Catatan: `AI_API_KEY` bersifat opsional. Jika dikosongkan, chatbot otomatis menggunakan fallback template cerdas server-side. `CROWD_MODEL_API_URL` menunjuk ke layanan FastAPI model prediksi keramaian yang dijalankan terpisah — lihat langkah 4.)*
 
 ### 4. Menjalankan Aplikasi (Mode Pengembangan)
-Cukup jalankan satu perintah di root:
+Jalankan backend & frontend dengan satu perintah di root:
 ```bash
 npm run dev
 ```
 Perintah ini akan menjalankan:
 - **Backend API**: `http://localhost:5000/api`
 - **Frontend Vite**: `http://localhost:5173` (dengan proxy otomatis `/api` ke backend)
+
+Jalankan layanan model prediksi keramaian secara terpisah (lihat `README.md` di dalam foldernya untuk detail lengkap):
+```bash
+cd <folder-model-prediksi-keramaian>
+pip install -r requirements.txt
+python models/main_model_daily.py
+python models/second_model_daily.py
+python models/main_model_hourly.py
+python models/second_model_hourly.py
+uvicorn app:app --reload
+```
 
 ### 5. Menjalankan Versi Production Terintegrasi
 ```bash
@@ -111,7 +128,7 @@ Hasil pengujian mencakup:
 - ✅ Pencegahan bentrok jadwal (verifikasi penolakan HTTP 409 Conflict).
 - ✅ Uji kekebalan harga lama saat master tarif sewa diubah.
 - ✅ Respons Chatbot guardrail dan klasifikasi intent pesan.
-- ✅ Prediksi keramaian 18 slot jam dan validasi penolakan jam di luar operasional (HTTP 400).
+- ✅ Prediksi keramaian **harian/mingguan** (7 hari ke depan) dan **per jam** (18 slot), termasuk validasi penolakan jam di luar jam operasional (HTTP 400).
 - ✅ Validasi integritas analitik data dummy bertanda `isDemoData: true`.
 
 ---
