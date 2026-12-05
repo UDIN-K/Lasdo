@@ -2,13 +2,14 @@ const {
   createBooking,
   lookupBooking,
   getAllBookings,
+  getRecentBookings,
   updateBookingStatus,
 } = require('../services/bookingService');
 const { sendBookingConfirmationEmail } = require('../services/emailService');
 
 async function handleCreateBooking(req, res, next) {
   try {
-    const result = createBooking(req.body);
+    const result = await createBooking(req.body);
     const emailNotification = await sendBookingConfirmationEmail(result.booking);
     const isBankTransfer = result.booking.payment_method === 'Transfer Bank';
 
@@ -27,10 +28,10 @@ async function handleCreateBooking(req, res, next) {
   }
 }
 
-function handleLookupBooking(req, res, next) {
+async function handleLookupBooking(req, res, next) {
   try {
     const { q } = req.query;
-    const booking = lookupBooking(q);
+    const booking = await lookupBooking(q);
 
     if (!booking) {
       return res.status(404).json({
@@ -48,9 +49,21 @@ function handleLookupBooking(req, res, next) {
   }
 }
 
-function handleGetAdminBookings(req, res, next) {
+async function handleGetRecentBookings(req, res, next) {
   try {
-    const result = getAllBookings(req.query);
+    const bookings = await getRecentBookings(req.query.limit);
+    res.json({
+      success: true,
+      data: { bookings },
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+async function handleGetAdminBookings(req, res, next) {
+  try {
+    const result = await getAllBookings(req.query);
     res.json({
       success: true,
       data: result,
@@ -60,10 +73,10 @@ function handleGetAdminBookings(req, res, next) {
   }
 }
 
-function handleUpdateBookingStatus(req, res, next) {
+async function handleUpdateBookingStatus(req, res, next) {
   try {
     const { id } = req.params;
-    const updated = updateBookingStatus(id, req.body);
+    const updated = await updateBookingStatus(id, req.body);
     res.json({
       success: true,
       message: 'Status pesanan berhasil diperbarui.',
@@ -77,6 +90,7 @@ function handleUpdateBookingStatus(req, res, next) {
 module.exports = {
   handleCreateBooking,
   handleLookupBooking,
+  handleGetRecentBookings,
   handleGetAdminBookings,
   handleUpdateBookingStatus,
 };

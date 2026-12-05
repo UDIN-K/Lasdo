@@ -1,26 +1,19 @@
-const db = require('../db/database');
+const { sdk, DATABASE_ID, TABLES, listAll } = require('../db/tablesdb');
 const { OPERATIONAL_HOURS } = require('../config/constants');
 const { isWeekend, getHolidayInfo } = require('../utils/holidayHelper');
 const { getPricing } = require('./pricingService');
 const { calculateRentalPrice } = require('../utils/priceCalculator');
 
-function getDailySchedule(dateStr) {
+async function getDailySchedule(dateStr) {
   // Ambil semua booking aktif di tanggal tersebut
-  const activeBookings = db
-    .prepare(
-      `SELECT id, booking_code, service_type, customer_name, phone_number, customer_email,
-              date, start_hour, duration, end_hour,
-              locked_price_per_hour, total_price,
-              booking_status, payment_status, payment_method, virtual_account_number, event_notes, created_at
-       FROM bookings
-       WHERE date = ? AND booking_status != 'Dibatalkan'
-       ORDER BY start_hour ASC`
-    )
-    .all(dateStr);
+  const activeBookings = await listAll(TABLES.bookings, [
+    sdk.Query.equal('date', dateStr),
+    sdk.Query.notEqual('booking_status', 'Dibatalkan'),
+  ]);
 
   const weekend = isWeekend(dateStr);
   const holiday = getHolidayInfo(dateStr);
-  const pricing = getPricing();
+  const pricing = await getPricing();
 
   // Susun slot jam 06:00 sampai 23:00 (18 slot 1-jam)
   const slots = [];

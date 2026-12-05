@@ -48,7 +48,7 @@ aktual = test['y'].values
 mae = mean_absolute_error(aktual, pred)
 rmse = mean_squared_error(aktual, pred) ** 0.5
 
-with open('metrics_autoarima.json', 'w') as f:
+with open('metrics_second_model_daily.json', 'w') as f:
     json.dump({
         "model": "AutoARIMA",
         "mae": round(float(mae), 2),
@@ -57,4 +57,4 @@ with open('metrics_autoarima.json', 'w') as f:
     }, f, indent=2)
 
 print(f"AutoARIMA -> MAE={mae:.2f}  RMSE={rmse:.2f}  (diuji di {len(test)} hari data test)")
-print("File dihasilkan: metrics_autoarima.json")
+print("File dihasilkan: metrics_second_model_daily.json")

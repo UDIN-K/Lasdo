@@ -1,4 +1,4 @@
-const db = require('../db/database');
+const { tablesDB, sdk, DATABASE_ID, TABLES, listAll, listOne } = require('../db/tablesdb');
 const {
   OPERATIONAL_HOURS,
   BOOKING_STATUSES,
@@ -71,7 +71,7 @@ function cleanPhoneNumber(phone) {
 /**
  * Buat Pesanan Baru dengan Validasi & Pencegahan Bentrok
  */
-function createBooking(payload) {
+async function createBooking(payload) {
   const {
     customer_name,
     phone_number,
@@ -155,16 +155,12 @@ function createBooking(payload) {
 
   // 6. Pencegahan Bentrok Jadwal (Schedule Clash Prevention)
   // Bentrok jika: existing.start_hour < newEnd && existing.end_hour > newStart
-  const conflictingBooking = db
-    .prepare(
-      `SELECT id, booking_code, customer_name, service_type, start_hour, end_hour
-       FROM bookings
-       WHERE date = ? 
-         AND booking_status != 'Dibatalkan'
-         AND (start_hour < ? AND end_hour > ?)
-       LIMIT 1`
-    )
-    .get(date, endH, startH);
+  const conflictingBooking = await listOne(TABLES.bookings, [
+    sdk.Query.equal('date', date),
+    sdk.Query.notEqual('booking_status', 'Dibatalkan'),
+    sdk.Query.lessThan('start_hour', endH),
+    sdk.Query.greaterThan('end_hour', startH),
+  ]);
 
   if (conflictingBooking) {
     const clashService = conflictingBooking.service_type === 'futsal' ? 'Futsal' : 'Gedung Serbaguna';
@@ -177,7 +173,7 @@ function createBooking(payload) {
   }
 
   // 7. Penguncian Harga Server-Side (Price Locking)
-  const currentPricing = getPricing();
+  const currentPricing = await getPricing();
   const priceResult = calculateRentalPrice({
     serviceType: validService,
     date,
@@ -187,50 +183,38 @@ function createBooking(payload) {
   });
 
   // 8. Generate Booking Code & Simpan ke DB
-  const bookingCode = generateBookingCode(db);
+  const bookingCode = await generateBookingCode();
   const cleanedPhone = cleanPhoneNumber(phone_number);
   const virtualAccountNumber =
     normalizedPaymentMethod === 'Transfer Bank' ? BANK_TRANSFER_INFO.virtualAccount : '';
   const now = new Date().toISOString();
 
-  const insertStmt = db.prepare(`
-    INSERT INTO bookings (
-      booking_code, service_type, customer_name, phone_number, customer_email,
-      date, start_hour, duration, end_hour,
-      locked_price_per_hour, total_price,
-      booking_status, payment_status, payment_method, virtual_account_number, event_notes,
-      created_at, updated_at
-    ) VALUES (
-      ?, ?, ?, ?, ?,
-      ?, ?, ?, ?,
-      ?, ?,
-      'Menunggu Konfirmasi', 'Belum Bayar', ?, ?, ?,
-      ?, ?
-    )
-  `);
-
-  const result = insertStmt.run(
-    bookingCode,
-    validService,
-    customer_name.trim(),
-    cleanedPhone,
-    cleanedEmail,
+  const createdRow = await tablesDB.createRow(DATABASE_ID, TABLES.bookings, sdk.ID.unique(), {
+    booking_code: bookingCode,
+    service_type: validService,
+    customer_name: customer_name.trim(),
+    phone_number: cleanedPhone,
+    customer_email: cleanedEmail,
     date,
-    startH,
-    dur,
-    endH,
-    priceResult.lockedPricePerHour,
-    priceResult.totalPrice,
-    normalizedPaymentMethod,
-    virtualAccountNumber,
-    event_notes ? event_notes.trim() : '',
-    now,
-    now
-  );
+    start_hour: startH,
+    duration: dur,
+    end_hour: endH,
+    locked_price_per_hour: priceResult.lockedPricePerHour,
+    total_price: priceResult.totalPrice,
+    booking_status: 'Menunggu Konfirmasi',
+    payment_status: 'Belum Bayar',
+    payment_method: normalizedPaymentMethod,
+    virtual_account_number: virtualAccountNumber,
+    event_notes: event_notes ? event_notes.trim() : '',
+    created_at: now,
+    updated_at: now,
+  });
 
-  const createdBooking = db
-    .prepare('SELECT * FROM bookings WHERE id = ?')
-    .get(result.lastInsertRowid);
+  const createdBooking = {
+    ...createdRow,
+    id: createdRow.$id,
+  };
+  delete createdBooking.$id;
 
   return {
     booking: createdBooking,
@@ -249,7 +233,7 @@ function createBooking(payload) {
 /**
  * Pencarian Status Pesanan & Pembayaran (QRIS / Transfer Bank) untuk Customer
  */
-function lookupBooking(query) {
+async function lookupBooking(query) {
   if (!query || typeof query !== 'string' || query.trim().length === 0) {
     const err = new Error('Masukkan kode booking atau nomor telepon.');
     err.statusCode = 400;
@@ -259,15 +243,23 @@ function lookupBooking(query) {
   const cleanQ = query.trim();
   const cleanPhone = cleanQ.replace(/[\s\-]/g, '');
 
-  const matches = db
-    .prepare(
-      `SELECT * FROM bookings 
-       WHERE booking_code = ? 
-          OR phone_number = ? 
-          OR phone_number = ?
-       ORDER BY date DESC, start_hour DESC, id DESC`
-    )
-    .all(cleanQ.toUpperCase(), cleanQ, cleanPhone);
+  const byCode = await listAll(TABLES.bookings, [
+    sdk.Query.equal('booking_code', cleanQ.toUpperCase()),
+  ]);
+  const byPhone = await listAll(TABLES.bookings, [sdk.Query.equal('phone_number', cleanPhone)]);
+  const byPhone2 = cleanPhone !== cleanQ
+    ? await listAll(TABLES.bookings, [sdk.Query.equal('phone_number', cleanQ)])
+    : [];
+
+  const dedupe = new Map();
+  for (const row of [...byCode, ...byPhone, ...byPhone2]) {
+    dedupe.set(row.id, row);
+  }
+  const matches = [...dedupe.values()].sort((a, b) => {
+    if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+    if (a.start_hour !== b.start_hour) return b.start_hour - a.start_hour;
+    return a.id < b.id ? 1 : -1;
+  });
 
   if (!matches || matches.length === 0) {
     return null;
@@ -304,67 +296,72 @@ function lookupBooking(query) {
 /**
  * Ambil Seluruh Pesanan untuk Portal Pengelola
  */
-function getAllBookings(filters = {}) {
+async function getAllBookings(filters = {}) {
   const { status, payment, search, date } = filters;
 
-  let query = 'SELECT * FROM bookings WHERE 1=1';
-  const params = [];
+  const queries = [];
 
   if (status && BOOKING_STATUSES.includes(status)) {
-    query += ' AND booking_status = ?';
-    params.push(status);
+    queries.push(sdk.Query.equal('booking_status', status));
   }
-
   if (payment && PAYMENT_STATUSES.includes(payment)) {
-    query += ' AND payment_status = ?';
-    params.push(payment);
+    queries.push(sdk.Query.equal('payment_status', payment));
   }
-
   if (date) {
-    query += ' AND date = ?';
-    params.push(date);
+    queries.push(sdk.Query.equal('date', date));
   }
 
-  if (search) {
-    query += ' AND (booking_code LIKE ? OR customer_name LIKE ? OR phone_number LIKE ? OR customer_email LIKE ?)';
-    const searchPattern = `%${search.trim()}%`;
-    params.push(searchPattern, searchPattern, searchPattern, searchPattern);
+  let bookings = await listAll(TABLES.bookings, queries);
+
+  if (search && search.trim()) {
+    const term = search.trim();
+    const needle = term.toLowerCase();
+    bookings = bookings.filter((b) => {
+      return (
+        String(b.booking_code || '').toLowerCase().includes(needle) ||
+        String(b.customer_name || '').toLowerCase().includes(needle) ||
+        String(b.phone_number || '').toLowerCase().includes(needle) ||
+        String(b.customer_email || '').toLowerCase().includes(needle)
+      );
+    });
   }
 
-  query += ' ORDER BY date DESC, start_hour DESC, id DESC';
+  // Urutkan: tanggal terbaru, lalu jam mulai terbesar, lalu id terbaru
+  bookings.sort((a, b) => {
+    if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+    if (a.start_hour !== b.start_hour) return b.start_hour - a.start_hour;
+    return a.id < b.id ? 1 : -1;
+  });
 
-  const bookings = db.prepare(query).all(...params);
-
-  // Hitung Metrik Ringkasan
-  const totalBookings = db.prepare('SELECT COUNT(*) as count FROM bookings').get().count;
-  const pendingCount = db.prepare("SELECT COUNT(*) as count FROM bookings WHERE booking_status = 'Menunggu Konfirmasi'").get().count;
-  const confirmedCount = db.prepare("SELECT COUNT(*) as count FROM bookings WHERE booking_status = 'Dikonfirmasi'").get().count;
-  const completedCount = db.prepare("SELECT COUNT(*) as count FROM bookings WHERE booking_status = 'Selesai'").get().count;
-  const cancelledCount = db.prepare("SELECT COUNT(*) as count FROM bookings WHERE booking_status = 'Dibatalkan'").get().count;
-  const unpaidCount = db.prepare("SELECT COUNT(*) as count FROM bookings WHERE payment_status = 'Belum Bayar' AND booking_status != 'Dibatalkan'").get().count;
-  
-  const revenueRow = db.prepare("SELECT SUM(total_price) as sum FROM bookings WHERE payment_status = 'Lunas' AND booking_status != 'Dibatalkan'").get();
-  const totalRevenue = revenueRow && revenueRow.sum ? revenueRow.sum : 0;
-
-  return {
-    bookings,
-    metrics: {
-      totalBookings,
-      pendingCount,
-      confirmedCount,
-      completedCount,
-      cancelledCount,
-      unpaidCount,
-      totalRevenue,
-    },
+  // Metrik ringkasan dihitung di atas seluruh booking
+  const allBookings = await listAll(TABLES.bookings, []);
+  const metrics = {
+    totalBookings: allBookings.length,
+    pendingCount: allBookings.filter((b) => b.booking_status === 'Menunggu Konfirmasi').length,
+    confirmedCount: allBookings.filter((b) => b.booking_status === 'Dikonfirmasi').length,
+    completedCount: allBookings.filter((b) => b.booking_status === 'Selesai').length,
+    cancelledCount: allBookings.filter((b) => b.booking_status === 'Dibatalkan').length,
+    unpaidCount: allBookings.filter(
+      (b) => b.payment_status === 'Belum Bayar' && b.booking_status !== 'Dibatalkan'
+    ).length,
+    totalRevenue: allBookings
+      .filter((b) => b.payment_status === 'Lunas' && b.booking_status !== 'Dibatalkan')
+      .reduce((sum, b) => sum + (Number(b.total_price) || 0), 0),
   };
+
+  return { bookings, metrics };
 }
 
 /**
  * Update Status Pemesanan atau Pembayaran oleh Pengelola
  */
-function updateBookingStatus(id, updateData) {
-  const booking = db.prepare('SELECT * FROM bookings WHERE id = ?').get(id);
+async function updateBookingStatus(id, updateData) {
+  let booking;
+  try {
+    booking = await tablesDB.getRow(DATABASE_ID, TABLES.bookings, id);
+  } catch (err) {
+    booking = null;
+  }
   if (!booking) {
     const err = new Error(`Pesanan dengan ID ${id} tidak ditemukan.`);
     err.statusCode = 404;
@@ -395,19 +392,47 @@ function updateBookingStatus(id, updateData) {
   }
 
   const now = new Date().toISOString();
-  db.prepare(`
-    UPDATE bookings 
-    SET booking_status = ?, payment_status = ?, updated_at = ?
-    WHERE id = ?
-  `).run(newBookingStatus, newPaymentStatus, now, id);
+  const updated = await tablesDB.updateRow(DATABASE_ID, TABLES.bookings, id, {
+    booking_status: newBookingStatus,
+    payment_status: newPaymentStatus,
+    updated_at: now,
+  });
 
-  return db.prepare('SELECT * FROM bookings WHERE id = ?').get(id);
+  return { ...updated, id: updated.$id };
+}
+
+// Pesanan terbaru untuk tampilan publik (nama & data pribadi disamarkan)
+async function getRecentBookings(limit = 8) {
+  const safeLimit = Math.min(Math.max(parseInt(limit, 10) || 8, 1), 20);
+  const rows = (
+    await listAll(TABLES.bookings, [sdk.Query.notEqual('booking_status', 'Dibatalkan')])
+  )
+    .sort((a, b) => {
+      if (a.created_at !== b.created_at) return a.created_at < b.created_at ? 1 : -1;
+      return a.id < b.id ? 1 : -1;
+    })
+    .slice(0, safeLimit);
+
+  return rows.map((row) => {
+    const nameParts = String(row.customer_name || '')
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean);
+    let maskedName = 'Pelanggan';
+    if (nameParts.length === 1) {
+      maskedName = nameParts[0];
+    } else if (nameParts.length > 1) {
+      maskedName = `${nameParts[0]} ${nameParts[nameParts.length - 1].charAt(0)}.`;
+    }
+    return { ...row, customer_name: maskedName };
+  });
 }
 
 module.exports = {
   createBooking,
   lookupBooking,
   getAllBookings,
+  getRecentBookings,
   updateBookingStatus,
   isValidIndonesianPhone,
   isValidEmail,

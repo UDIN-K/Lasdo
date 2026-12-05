@@ -6,7 +6,9 @@ import PackageStripSection from './components/PackageStripSection';
 import ScheduleSection from './components/ScheduleSection';
 import QrisLookupSection from './components/QrisLookupSection';
 import FacilitiesSection from './components/FacilitiesSection';
+import RecentBookingsSection from './components/RecentBookingsSection';
 import HelpCenterPage from './pages/HelpCenterPage';
+import LoginPage from './pages/LoginPage';
 import ChatbotWidget from './components/ChatbotWidget';
 import Footer from './components/Footer';
 import AdminPortal from './pages/AdminPortal';
@@ -74,6 +76,7 @@ export default function App() {
                   scheduleError={scheduleError}
                   onReloadSchedule={loadSchedule}
                 />
+                <RecentBookingsSection />
                 <PackageStripSection />
               </main>
               <ChatbotWidget />
@@ -136,6 +139,14 @@ export default function App() {
               </main>
               <ChatbotWidget />
               <Footer onSwitchToAdmin={() => goTo('/admin')} />
+            </div>
+          }
+        />
+        <Route
+          path="/masuk"
+          element={
+            <div className="min-h-screen flex flex-col font-sans">
+              <LoginPage />
             </div>
           }
         />

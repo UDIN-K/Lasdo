@@ -1,15 +1,8 @@
 """
-=====================================================================
-APP.PY -- Backend FastAPI (REST API)
-=====================================================================
-Tugasnya: "membungkus" model yang sudah dilatih (train_model.py dan
-train_model_hourly.py) supaya bisa dipanggil dari website (index.html)
-lewat HTTP, bukan cuma lewat Python di komputer yang sama.
-
-VERSI DINAMIS: app.py TIDAK menulis ulang daftar fitur secara manual.
-Semua fitur yang dipakai, dibaca langsung dari metrics.json (harian)
-dan metrics_hourly.json (per jam) -- jadi app.py OTOMATIS menyesuaikan
-diri, apa pun fitur yang akhirnya terpilih oleh model.
+Backend FastAPI untuk Dashboard Prediksi Keramaian.
+Membungkus model terlatih (main_model_daily / main_model_hourly) jadi
+endpoint HTTP yang dipanggil dashboard.js. Fitur yang dipakai tiap model
+dibaca otomatis dari file metrics-nya, bukan ditulis manual di sini.
 """
 
 from fastapi import FastAPI, HTTPException, Query
@@ -21,8 +14,7 @@ from datetime import timedelta
 
 app = FastAPI(title="Dashboard Prediksi Keramaian Lasdo Futsal")
 
-# CORS: mengizinkan browser (index.html, dibuka di port lain lewat Live
-# Server) memanggil API ini (port 8000) tanpa diblokir browser.
+# Izinkan frontend (dibuka dari port/Live Server lain) memanggil API ini
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -31,35 +23,21 @@ app.add_middleware(
 )
 
 # =====================================================================
-# Load model HARIAN, data historis, dan metrik -- SEKALI SAJA saat
-# server nyala (supaya lebih cepat)
+# Model harian: prediksi total jam tersewa per hari
 # =====================================================================
 model = XGBRegressor()
-model.load_model("model_forecasting_daily.json")
+model.load_model("main_model_daily.json")
 
-# data harian hasil agregasi (dibuat oleh train_model.py), berisi SEMUA
-# kandidat kolom (bukan cuma yang akhirnya terpilih), supaya fungsi di
-# bawah bisa menghitung fitur apa pun yang ternyata dibutuhkan model
 df_historis = pd.read_csv("booking_harian_agregat.csv", parse_dates=["tanggal"])
 
-with open("metrics_forecasting_daily.json") as f:
+with open("metrics_main_model_daily.json") as f:
     metrik_xgboost = json.load(f)
 
-# daftar fitur yang BENERAN dipakai model harian, dibaca otomatis
 FITUR_DIPAKAI = metrik_xgboost["fitur_dipakai"]
 
-# metrics_autoarima.json bersifat opsional: kalau belum pernah dijalankan,
-# dashboard tetap bisa jalan, cuma kartu perbandingannya kosong
-try:
-    with open("metrics_autoarima.json") as f:
-        metrik_autoarima = json.load(f)
-except FileNotFoundError:
-    metrik_autoarima = None
-
 # =====================================================================
-# Load model PER JAM (dibuat oleh train_model_hourly.py)
-# Bersifat opsional saat startup: kalau belum pernah dilatih, endpoint
-# harian tetap jalan normal dan /forecast-hourly memberi pesan jelas.
+# Model per jam: prediksi peluang terisi tiap slot jam (opsional saat
+# startup -- kalau belum dilatih, /forecast-hourly akan menolak dengan jelas)
 # =====================================================================
 model_hourly = None
 metrik_hourly = None
@@ -67,44 +45,39 @@ FITUR_HOURLY_DIPAKAI = []
 SLOT_JAM_OPERASIONAL = list(range(6, 24))
 
 try:
-    with open("metrics_forecasting_hourly.json") as f:
+    with open("metrics_main_model_hourly.json") as f:
         metrik_hourly = json.load(f)
     FITUR_HOURLY_DIPAKAI = metrik_hourly["fitur_dipakai"]
     SLOT_JAM_OPERASIONAL = metrik_hourly.get("slot_jam_operasional", list(range(6, 24)))
     model_hourly = XGBClassifier()
-    model_hourly.load_model("model_forecasting_hourly.json")
+    model_hourly.load_model("main_model_hourly.json")
 except FileNotFoundError:
     model_hourly = None
     metrik_hourly = None
 
 SEMUA_FITUR_AKTIF = set(FITUR_DIPAKAI) | set(FITUR_HOURLY_DIPAKAI)
 
-# kalender hari libur nasional, HANYA diimpor kalau benar-benar dipakai
-# oleh model harian atau model per jam
+# Kalender libur & lookup musim hanya dibangun kalau benar-benar dipakai
 kalender_libur_id = None
 if "is_libur_nasional" in SEMUA_FITUR_AKTIF:
     import holidays
     kalender_libur_id = holidays.Indonesia()
 
-# lookup bulan -> musim, dibangun otomatis dari data historis itu sendiri
 lookup_musim_per_bulan = None
 if "musim_bin" in SEMUA_FITUR_AKTIF:
     df_historis["_bulan"] = df_historis["tanggal"].dt.month
     lookup_musim_per_bulan = df_historis.groupby("_bulan")["musim_bin"].agg(
-        lambda x: x.mode()[0]  # musim yang paling sering muncul di bulan itu
+        lambda x: x.mode()[0]
     ).to_dict()
 
 
 def hitung_fitur_eksogen_masa_depan(tanggal_berikutnya, daftar_fitur):
-    """
-    Menghitung nilai fitur DI LUAR lag untuk 1 tanggal di masa depan.
-    Hanya menghitung fitur yang benar-benar ada di daftar_fitur.
-    """
+    """Hitung nilai fitur non-lag untuk 1 tanggal di masa depan."""
     nilai = {}
     if "is_weekend" in daftar_fitur:
         nilai["is_weekend"] = 1 if tanggal_berikutnya.weekday() >= 5 else 0
     if "hari_num" in daftar_fitur:
-        nilai["hari_num"] = tanggal_berikutnya.weekday()  # 0=Senin .. 6=Minggu
+        nilai["hari_num"] = tanggal_berikutnya.weekday()
     if "is_libur_nasional" in daftar_fitur:
         nilai["is_libur_nasional"] = 1 if tanggal_berikutnya.date() in kalender_libur_id else 0
     if "musim_bin" in daftar_fitur:
@@ -115,11 +88,7 @@ def hitung_fitur_eksogen_masa_depan(tanggal_berikutnya, daftar_fitur):
 
 
 def prediksi_n_hari_kedepan(n: int = 7):
-    """
-    Prediksi berantai (recursive): hasil prediksi hari ke-1 dipakai sebagai
-    bahan (lag) untuk menebak hari ke-2, dan seterusnya -- HANYA kalau
-    model memang memakai fitur lag.
-    """
+    """Prediksi berantai: hasil hari ke-1 jadi lag untuk hari ke-2, dst."""
     tanggal_list = df_historis["tanggal"].tolist()
     nilai_list = df_historis["jam_tersewa"].tolist()
 
@@ -136,8 +105,7 @@ def prediksi_n_hari_kedepan(n: int = 7):
             nilai_fitur["lag_7"] = nilai_list[-7]
         nilai_fitur.update(hitung_fitur_eksogen_masa_depan(tanggal_berikutnya, FITUR_DIPAKAI))
 
-        # susun kolom PERSIS urutan FITUR_DIPAKAI (urutan kolom wajib
-        # sama dengan saat training)
+        # Urutan kolom harus persis sama dengan urutan saat training
         fitur = pd.DataFrame([[nilai_fitur[k] for k in FITUR_DIPAKAI]], columns=FITUR_DIPAKAI)
         pred = max(0, round(float(model.predict(fitur)[0]), 1))
 
@@ -153,7 +121,7 @@ def prediksi_n_hari_kedepan(n: int = 7):
 
 
 def kategori_keramaian(prob: float) -> str:
-    """Mengubah probabilitas keterisian (0..1) menjadi label ramah pengguna."""
+    """Ubah probabilitas keterisian (0..1) jadi label ramah pengguna."""
     if prob >= 0.50:
         return "Ramai"
     if prob >= 0.30:
@@ -162,22 +130,18 @@ def kategori_keramaian(prob: float) -> str:
 
 
 def prediksi_keramaian_per_jam(tanggal_target, top_n: int = 5, ada_event: int = 0):
-    """
-    Memprediksi probabilitas keterisian untuk setiap slot jam operasional
-    pada 1 tanggal target, lalu mengembalikan daftar Top-N jam teramai
-    sekaligus rincian semua jam.
-    """
+    """Prediksi probabilitas keterisian tiap slot jam untuk 1 tanggal target."""
     if model_hourly is None or metrik_hourly is None:
         raise HTTPException(
             status_code=503,
-            detail="Model per jam belum tersedia. Jalankan 'python train_model_hourly.py' terlebih dahulu."
+            detail="Model per jam belum tersedia. Jalankan 'python main_model_hourly.py' terlebih dahulu."
         )
 
     eksogen = hitung_fitur_eksogen_masa_depan(tanggal_target, FITUR_HOURLY_DIPAKAI)
     semua_jam = []
 
     if ada_event == 1:
-        # Aturan bisnis: jika ada booking event/turnamen, seluruh slot penuh
+        # Aturan bisnis: kalau ada booking event/turnamen, seluruh slot penuh
         for jam in SLOT_JAM_OPERASIONAL:
             semua_jam.append({
                 "slot_jam": jam,
@@ -209,7 +173,6 @@ def prediksi_keramaian_per_jam(tanggal_target, top_n: int = 5, ada_event: int = 
                 "tingkat_keramaian": kategori_keramaian(prob_val),
             })
 
-    # Urutkan dari probabilitas tertinggi -> ambil Top-N jam paling ramai
     top_jam_teramai = sorted(
         semua_jam,
         key=lambda item: (-item["probabilitas"], item["slot_jam"])
@@ -232,11 +195,7 @@ def prediksi_keramaian_per_jam(tanggal_target, top_n: int = 5, ada_event: int = 
 
 
 def buat_penjelasan_akurasi(mae, rmse):
-    """
-    Mengubah angka MAE/RMSE menjadi kalimat yang bisa dipahami pemilik
-    UMKM tanpa latar belakang statistik -- ini yang ditampilkan di
-    dashboard, bukan angka mentahnya saja.
-    """
+    """Ubah angka MAE/RMSE jadi kalimat yang mudah dipahami di dashboard."""
     return {
         "rata_rata_meleset_jam": round(mae, 1),
         "meleset_terburuk_perkiraan_jam": round(rmse, 1),
@@ -249,12 +208,12 @@ def buat_penjelasan_akurasi(mae, rmse):
 
 
 # =====================================================================
-# ENDPOINT (pintu masuk REST API yang dipanggil dari index.html)
+# Endpoint
 # =====================================================================
 
 @app.get("/forecast")
 def forecast():
-    """GET /forecast -> kartu 'Prediksi Hari Ini' + bar chart 7 hari."""
+    """Kartu 'Prediksi Hari Ini' + bar chart 7 hari."""
     hasil_7_hari = prediksi_n_hari_kedepan(7)
     return {
         "prediksi_hari_ini": hasil_7_hari[0],
@@ -268,7 +227,7 @@ def forecast_hourly(
     top_n: int = Query(5, ge=1, le=18, description="Jumlah jam teramai teratas yang ditampilkan"),
     ada_event: int = Query(0, ge=0, le=1, description="1 jika ada jadwal acara/turnamen pada tanggal tersebut"),
 ):
-    """GET /forecast-hourly -> grafik batang potrait Top-N jam paling ramai."""
+    """Grafik tren keramaian per jam untuk 1 hari target."""
     tanggal_terakhir = df_historis["tanggal"].iloc[-1]
     tanggal_target = tanggal_terakhir + timedelta(days=hari_ke + 1)
     hasil = prediksi_keramaian_per_jam(tanggal_target, top_n=top_n, ada_event=ada_event)
@@ -278,7 +237,7 @@ def forecast_hourly(
 
 @app.get("/akurasi")
 def akurasi():
-    """GET /akurasi -> kartu 'Akurasi Model', dengan penjelasan bahasa sederhana."""
+    """Kartu 'Akurasi Model', dengan penjelasan bahasa sederhana."""
     mae, rmse = metrik_xgboost["mae"], metrik_xgboost["rmse"]
     return {
         "mae": mae,
@@ -288,18 +247,9 @@ def akurasi():
     }
 
 
-@app.get("/perbandingan")
-def perbandingan():
-    """GET /perbandingan -> tabel XGBoost vs AutoARIMA, metrik sama & data test sama."""
-    return {
-        "xgboost": {"mae": metrik_xgboost["mae"], "rmse": metrik_xgboost["rmse"]},
-        "autoarima": metrik_autoarima,
-    }
-
-
 @app.get("/")
 def home():
-    """Endpoint cek-sehat: buka manual di browser untuk mastiin server hidup."""
+    """Endpoint cek-sehat: pastikan server hidup."""
     return {
         "status": "API dashboard jalan normal",
         "model_hourly_aktif": model_hourly is not None,

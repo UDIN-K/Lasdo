@@ -3,7 +3,6 @@ import { Link, useLocation } from 'react-router-dom';
 import {
   Search,
   Bell,
-  ShoppingCart,
   ChevronDown,
   ChevronRight,
   LayoutGrid,
@@ -20,6 +19,7 @@ import {
   X,
   Check,
   CheckCheck,
+  LogOut,
 } from 'lucide-react';
 import venueCourtImg from '../assets/images/venue_futsal_court_1795716184209.jpg';
 import hallImg from '../assets/images/venue_multipurpose_hall_1795716184581.jpg';
@@ -96,7 +96,6 @@ const NAV_STRINGS = {
     navKategori: 'Kategori',
     navBooking: 'Booking Lapangan',
     navPesanan: 'Pesanan',
-    navTarifHemat: 'Tarif Hemat',
     navFasilitasTataTertib: 'Fasilitas & Tata Tertib',
     navPusatBantuan: 'Pusat Bantuan',
     notifTitle: 'Notifikasi',
@@ -126,7 +125,6 @@ const NAV_STRINGS = {
     navKategori: 'Categories',
     navBooking: 'Book Field',
     navPesanan: 'Orders',
-    navTarifHemat: 'Promo Rates',
     navFasilitasTataTertib: 'Facilities & Rules',
     navPusatBantuan: 'Help Center',
     notifTitle: 'Notifications',
@@ -198,9 +196,18 @@ export default function Navbar() {
       return 'id';
     }
   });
+  const [customer, setCustomer] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('lasdo_customer') || 'null');
+    } catch {
+      return null;
+    }
+  });
+  const [customerMenuOpen, setCustomerMenuOpen] = useState(false);
   const menuRef = useRef(null);
   const notifRef = useRef(null);
   const categoryRef = useRef(null);
+  const customerRef = useRef(null);
   const location = useLocation();
   const isAdmin = location.pathname.startsWith('/admin');
 
@@ -273,6 +280,7 @@ export default function Navbar() {
     setMenuOpen(false);
     setCategoryOpen(false);
     setNotifOpen(false);
+    setCustomerMenuOpen(false);
   }, [location.pathname, location.search]);
 
   useEffect(() => {
@@ -286,12 +294,16 @@ export default function Navbar() {
       if (categoryRef.current && !categoryRef.current.contains(e.target)) {
         setCategoryOpen(false);
       }
+      if (customerRef.current && !customerRef.current.contains(e.target)) {
+        setCustomerMenuOpen(false);
+      }
     };
     const handleEsc = (e) => {
       if (e.key === 'Escape') {
         setCategoryOpen(false);
         setMenuOpen(false);
         setNotifOpen(false);
+        setCustomerMenuOpen(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -535,14 +547,6 @@ export default function Navbar() {
                 )}
               </div>
 
-              <Link
-                to="/qris"
-                aria-label="Cek Status Pesanan & QRIS"
-                className="p-2 text-[#1a2029] hover:bg-[#f2f4f7] rounded-full transition-colors"
-              >
-                <ShoppingCart className="w-5 h-5 fill-[#1a2029]" />
-              </Link>
-
               <div className="relative" ref={menuRef}>
                 <button
                   type="button"
@@ -589,6 +593,61 @@ export default function Navbar() {
               </div>
 
               <span className="hidden md:block h-6 border-r border-dashed border-slate-200" />
+
+              {customer ? (
+                <div className="relative" ref={customerRef}>
+                  <button
+                    type="button"
+                    onClick={() => setCustomerMenuOpen((prev) => !prev)}
+                    aria-expanded={customerMenuOpen}
+                    aria-label="Akun saya"
+                    className="flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-full border border-slate-200 bg-white hover:bg-[#f2f4f7] transition-colors cursor-pointer"
+                  >
+                    <span className="w-7 h-7 rounded-full bg-[#00a223] text-white font-extrabold text-[11px] flex items-center justify-center shrink-0">
+                      {(customer.name || 'U').charAt(0).toUpperCase()}
+                    </span>
+                    <span className="text-xs font-bold text-[#1a2029] max-w-[100px] truncate">{customer.name}</span>
+                    <ChevronDown className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                  </button>
+
+                  {customerMenuOpen && (
+                    <div className="absolute right-0 mt-2 w-56 bg-white border border-slate-200 rounded-xl shadow-lg py-1.5 z-50">
+                      <div className="px-3.5 pt-1 pb-2 border-b border-slate-100">
+                        <p className="text-xs font-extrabold text-[#1a2029] truncate">{customer.name}</p>
+                        <p className="text-[11px] text-slate-500 truncate">{customer.email}</p>
+                      </div>
+                      <Link
+                        to="/qris"
+                        onClick={() => setCustomerMenuOpen(false)}
+                        className="flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-[#1a2029] hover:bg-[#f2f4f7]"
+                      >
+                        <ReceiptText className="w-4 h-4 text-slate-500" />
+                        <span>Cek Pesanan & QRIS</span>
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          localStorage.removeItem('lasdo_customer');
+                          localStorage.removeItem('lasdo_customer_token');
+                          setCustomer(null);
+                          setCustomerMenuOpen(false);
+                        }}
+                        className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-bold text-[#df2929] hover:bg-rose-50 cursor-pointer"
+                      >
+                        <LogOut className="w-4 h-4" />
+                        <span>Keluar</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <Link
+                  to="/masuk"
+                  className="inline-flex items-center px-3 py-1.5 rounded-full border-2 border-[#00a223] text-[#006115] hover:bg-[#e7f7ec] text-xs font-bold transition-colors whitespace-nowrap"
+                >
+                  Masuk
+                </Link>
+              )}
 
               <Link
                 to="/admin"
@@ -671,13 +730,6 @@ export default function Navbar() {
             </nav>
 
             <div className="flex items-center gap-12 pb-2 text-xs font-bold text-[#1a2029]">
-              <Link
-                to="/pesan?service=futsal"
-                className="flex items-center gap-1.5 hover:text-[#006115] transition-colors whitespace-nowrap"
-              >
-                <Gift className="w-4 h-4 text-[#00a223]" />
-                <span>{t('navTarifHemat')}</span>
-              </Link>
               <Link
                 to="/fasilitas"
                 className="flex items-center gap-1.5 hover:text-[#006115] transition-colors whitespace-nowrap"

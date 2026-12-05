@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const { isWeekend, getHolidayInfo } = require('../utils/holidayHelper');
 const { OPERATIONAL_HOURS, BUSINESS_INFO } = require('../config/constants');
-const db = require('../db/database');
+const { sdk, TABLES, listAll } = require('../db/tablesdb');
 const { getDailySchedule } = require('./scheduleService');
 const { lookupBooking } = require('./bookingService');
 const { getPricing } = require('./pricingService');
@@ -374,7 +374,7 @@ function getSuggestedActionForIntent(intent) {
 }
 
 // Jawaban Fallback Template Aman saat REST API Intent tidak terjangkau / timeout
-function getFallbackChatbotReply(question) {
+async function getFallbackChatbotReply(question) {
   const q = question.toLowerCase();
 
   // Pertanyaan di luar konteks
@@ -414,7 +414,7 @@ function getFallbackChatbotReply(question) {
 
   // Tanya Tarif / Harga
   if (q.includes('tarif') || q.includes('harga') || q.includes('biaya') || q.includes('berapa')) {
-    const pricing = getPricing();
+    const pricing = await getPricing();
     const fmt = (n) => Number(n).toLocaleString('id-ID');
     return {
       reply: `Tarif sewa resmi di ${BUSINESS_INFO.name}:\n• Futsal Siang (06:00 - 17:00, Senin-Jumat): Rp ${fmt(pricing.futsal_day)} / jam\n• Futsal Malam (17:00 - 24:00) & Akhir Pekan/Libur Nasional: Rp ${fmt(pricing.futsal_night_weekend)} / jam\n• Gedung Serbaguna (Acara/Event): Rp ${fmt(pricing.serbaguna)} / jam (sudah termasuk panggung & sound system).\n\nTarif otomatis terkunci saat Anda membuat pesanan dan tidak akan berubah.`,
@@ -568,7 +568,7 @@ async function classifySentimentUrgency(userMessage) {
   }
 }
 
-function buildFaqTemplateReply(intent) {
+async function buildFaqTemplateReply(intent) {
   if (intent === 'sapaan') {
     return {
       reply: `Halo! Selamat datang di ${BUSINESS_INFO.name}. Saya siap membantu informasi tarif sewa, jadwal slot kosong, fasilitas & aturan sewa, alamat & jam operasional, serta pelacakan status pembayaran QRIS. Ada yang bisa dibantu?`,
@@ -578,7 +578,7 @@ function buildFaqTemplateReply(intent) {
   }
 
   if (intent === 'tanya_harga') {
-    const pricing = getPricing();
+    const pricing = await getPricing();
     const fmt = (n) => Number(n).toLocaleString('id-ID');
     return {
       reply: `Tarif sewa resmi di ${BUSINESS_INFO.name}:\n• Futsal Siang (06:00 - 17:00, Senin-Jumat): Rp ${fmt(pricing.futsal_day)} / jam\n• Futsal Malam (17:00 - 24:00) & Akhir Pekan/Libur Nasional: Rp ${fmt(pricing.futsal_night_weekend)} / jam\n• Gedung Serbaguna (Acara/Event): Rp ${fmt(pricing.serbaguna)} / jam (termasuk panggung & sound system).\n\nMetode Pembayaran: menerima QRIS resmi ${BUSINESS_INFO.name} (m-banking & e-wallet) serta Transfer Bank / Virtual Account. Harga terkunci otomatis saat pesanan dibuat.`,
@@ -606,12 +606,12 @@ function buildFaqTemplateReply(intent) {
   return null;
 }
 
-function buildActionReply(classification) {
+async function buildActionReply(classification) {
   const { intent, entities = {} } = classification;
 
   if (intent === 'cek_ketersediaan') {
     const targetDate = entities.dateHint || getLocalDateStr();
-    const schedule = getDailySchedule(targetDate);
+    const schedule = await getDailySchedule(targetDate);
     const availableSlots = schedule.slots.filter((s) => s.isAvailable);
 
     if (entities.timeHint) {
@@ -687,7 +687,7 @@ function buildActionReply(classification) {
   if (intent === 'status_pembayaran') {
     const query = entities.bookingCode || entities.phoneNumber;
     if (query) {
-      const booking = lookupBooking(query);
+      const booking = await lookupBooking(query);
       if (booking) {
         return {
           reply: `Status Pesanan (${booking.booking_code}):\n• Nama: ${booking.customer_name}\n• Jadwal: ${booking.date} (${String(booking.start_hour).padStart(2, '0')}:00 - ${String(booking.end_hour).padStart(2, '0')}:00)\n• Status Pemesanan: ${booking.booking_status}\n• Metode / Status Pembayaran: ${booking.payment_method || 'QRIS'} — ${booking.payment_status}\n• Total: Rp ${Number(booking.total_price).toLocaleString('id-ID')}`,
@@ -929,14 +929,14 @@ async function _processChatbotCore(userQuestion) {
     };
 
     if (fallbackMeta.route === 'action') {
-      const actionResp = buildActionReply(fallbackMeta);
+      const actionResp = await buildActionReply(fallbackMeta);
       if (actionResp) {
         return { ...actionResp, ...fallbackMeta };
       }
     }
 
     if (fallbackMeta.route === 'faq') {
-      const faqResp = buildFaqTemplateReply(fallbackMeta.intent);
+      const faqResp = await buildFaqTemplateReply(fallbackMeta.intent);
       if (faqResp) {
         return { ...faqResp, ...fallbackMeta };
       }
@@ -974,7 +974,7 @@ async function _processChatbotCore(userQuestion) {
   }
 
   if (intentResult.route === 'action') {
-    const actionResp = buildActionReply(intentResult);
+    const actionResp = await buildActionReply(intentResult);
     if (actionResp) {
       return {
         ...actionResp,
@@ -1000,7 +1000,7 @@ async function _processChatbotCore(userQuestion) {
     : {};
 
   const groundedTemplateFaq = useRag ? buildGroundedRagTemplateReply(intentResult.intent, rag.topPassages) : null;
-  const templateFaq = groundedTemplateFaq || buildFaqTemplateReply(intentResult.intent);
+  const templateFaq = groundedTemplateFaq || (await buildFaqTemplateReply(intentResult.intent));
 
   if ((process.env.AI_API_KEY || '').trim()) {
     const gemini = await generateGeminiFaqReply(userQuestion, intentResult, useRag ? rag.topPassages : []);
@@ -1084,7 +1084,7 @@ function normalizeScorePercent(rawScore) {
  * Model Prediksi Keramaian (Crowd Prediction) — Local Fallback Engine
  * Jam operasional: 06:00 s/d 23:00 (tutup 24:00)
  */
-function predictCrowd(dateStr, optionalHour = null) {
+async function predictCrowd(dateStr, optionalHour = null) {
   if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
     const err = new Error('Parameter tanggal wajib berformat YYYY-MM-DD.');
     err.statusCode = 400;
@@ -1105,14 +1105,11 @@ function predictCrowd(dateStr, optionalHour = null) {
   const holiday = getHolidayInfo(dateStr);
   const weekend = isWeekend(dateStr);
 
-  // Ambil booking aktual yang sudah ada pada tanggal tersebut
-  const existingBookings = db
-    .prepare(
-      `SELECT start_hour, duration, end_hour 
-       FROM bookings 
-       WHERE date = ? AND booking_status != 'Dibatalkan'`
-    )
-    .all(dateStr);
+  // Ambil booking aktual yang sudah ada pada tanggal tersebut (Appwrite TablesDB)
+  const existingBookings = await listAll(TABLES.bookings, [
+    sdk.Query.equal('date', dateStr),
+    sdk.Query.notEqual('booking_status', 'Dibatalkan'),
+  ]);
 
   const hourlyPredictions = [];
 
@@ -1294,7 +1291,7 @@ function classifyIntent(text) {
  * Prediksi Keramaian via External ML REST API (CROWD_MODEL_API_URL) dengan fallback lokal aman.
  */
 async function getCrowdPrediction(dateStr, optionalHour = null) {
-  const fallback = predictCrowd(dateStr, optionalHour);
+  const fallback = await predictCrowd(dateStr, optionalHour);
   const rawUrl = (process.env.CROWD_MODEL_API_URL || '').trim().replace(/\/+$/, '');
 
   if (!rawUrl) {

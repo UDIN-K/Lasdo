@@ -4,7 +4,7 @@ process.env.NODE_ENV = 'test';
 process.env.PORT = '5002';
 
 const app = require('../server');
-const db = require('../src/db/database');
+const { deleteTestBookings, purgeTestBookings } = require('./dbCleanup');
 
 async function testHttpEndpoints() {
   console.log('🌐 Memulai Pengujian End-to-End HTTP Server Lasdo Family Futsal...\n');
