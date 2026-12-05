@@ -84,7 +84,10 @@ export default function DashboardPage() {
 
   if (!user) return null;
 
-  const displayName = user.name || user.email || 'Pengguna';
+  // Default: nama dari aplikasi OAuth (Google/Discord/GitHub); kalau kosong
+  // (mis. login email) pakai huruf pertama email.
+  const displayName =
+    user.name || (user.email ? user.email.charAt(0).toUpperCase() : 'Pengguna');
   const memberSince = (() => {
     const raw = user.$createdAt || user.registration;
     if (!raw) return '-';
@@ -110,10 +113,10 @@ export default function DashboardPage() {
             </div>
             <button
               type="button"
-              onClick={() => navigate('/qris')}
+              onClick={() => navigate('/profil')}
               className="shrink-0 h-8 px-3.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 transition-colors cursor-pointer"
             >
-              Pesanan
+              Edit Profil
             </button>
           </div>
         </div>

@@ -33,15 +33,12 @@ function hashOtp(email, code) {
 }
 
 function nameFromEmail(email) {
-  const prefix = String(email).split('@')[0] || 'Pelanggan';
-  const cleaned = prefix.replace(/[._-]+/g, ' ').trim();
-  return (
-    cleaned
-      .split(' ')
-      .filter(Boolean)
-      .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-      .join(' ') || 'Pelanggan'
-  );
+  // Default untuk login email: huruf pertama dari nama email (mis. "safrisam.id09@..." -> "S").
+  // Login via OAuth (Google/Discord/GitHub) memakai nama dari aplikasi OAuth
+  // (disetel di oauthService.upsertCustomerFromOAuth), bukan fallback ini.
+  const prefix = String(email).split('@')[0] || '';
+  const first = prefix.trim().charAt(0).toUpperCase();
+  return first || 'Pelanggan';
 }
 
 function normalize(row) {

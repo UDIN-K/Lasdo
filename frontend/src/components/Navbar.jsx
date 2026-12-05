@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import {
   Search,
   Bell,
+  UserCog,
   ChevronDown,
   ChevronRight,
   LayoutGrid,
@@ -282,6 +283,21 @@ export default function Navbar() {
     setNotifOpen(false);
     setCustomerMenuOpen(false);
   }, [location.pathname, location.search]);
+
+  // Segarkan data pelanggan kalau profil diedit di halaman lain (Edit Profil).
+  useEffect(() => {
+    const onCustomerUpdated = () => {
+      try {
+        setCustomer(JSON.parse(localStorage.getItem('lasdo_customer') || 'null'));
+      } catch {
+        setCustomer(null);
+      }
+    };
+    window.addEventListener('lasdo:customer-updated', onCustomerUpdated);
+    return () => {
+      window.removeEventListener('lasdo:customer-updated', onCustomerUpdated);
+    };
+  }, []);
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -604,9 +620,11 @@ export default function Navbar() {
                     className="flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-full border border-slate-200 bg-white hover:bg-[#f2f4f7] transition-colors cursor-pointer"
                   >
                     <span className="w-7 h-7 rounded-full bg-[#00a223] text-white font-extrabold text-[11px] flex items-center justify-center shrink-0">
-                      {(customer.name || 'U').charAt(0).toUpperCase()}
+                      {(customer.name || customer.email || 'U').charAt(0).toUpperCase()}
                     </span>
-                    <span className="text-xs font-bold text-[#1a2029] max-w-[100px] truncate">{customer.name}</span>
+                    <span className="text-xs font-bold text-[#1a2029] max-w-[100px] truncate">
+                      {customer.name || (customer.email || 'Pelanggan').charAt(0).toUpperCase()}
+                    </span>
                     <ChevronDown className="w-3.5 h-3.5 text-slate-500 shrink-0" />
                   </button>
 
@@ -616,6 +634,14 @@ export default function Navbar() {
                         <p className="text-xs font-extrabold text-[#1a2029] truncate">{customer.name}</p>
                         <p className="text-[11px] text-slate-500 truncate">{customer.email}</p>
                       </div>
+                      <Link
+                        to="/profil"
+                        onClick={() => setCustomerMenuOpen(false)}
+                        className="flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-[#1a2029] hover:bg-[#f2f4f7]"
+                      >
+                        <UserCog className="w-4 h-4 text-slate-500" />
+                        <span>Edit Profil</span>
+                      </Link>
                       <Link
                         to="/qris"
                         onClick={() => setCustomerMenuOpen(false)}

@@ -75,6 +75,31 @@ export async function loginWithOAuth(jwt) {
   return data.data;
 }
 
+function getCustomerAuthHeader() {
+  const token = localStorage.getItem('lasdo_customer_token');
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+// Ambil profil pelanggan terbaru dari database.
+export async function fetchProfile() {
+  const res = await fetch(`${API_BASE}/auth/me`, {
+    headers: getCustomerAuthHeader(),
+  });
+  const data = await parseResponse(res, 'Gagal memuat profil.');
+  return data.data.customer;
+}
+
+// Simpan perubahan nama tampilan & nomor telepon.
+export async function updateProfile({ name, phone }) {
+  const res = await fetch(`${API_BASE}/auth/profile`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getCustomerAuthHeader() },
+    body: JSON.stringify({ name, phone }),
+  });
+  const data = await parseResponse(res, 'Gagal memperbarui profil.');
+  return data.data.customer;
+}
+
 export async function fetchRecentBookings(limit = 8) {
   const res = await fetch(`${API_BASE}/bookings/recent?limit=${limit}`);
   const data = await parseResponse(res, 'Gagal memuat pesanan terbaru.');

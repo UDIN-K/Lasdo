@@ -26,7 +26,39 @@ function authMiddleware(req, res, next) {
   }
 }
 
+// Middleware token pelanggan (login OTP email / OAuth): role 'customer'.
+function customerAuthMiddleware(req, res, next) {
+  const authHeader = req.headers.authorization;
+
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return res.status(401).json({
+      success: false,
+      message: 'Sesi kamu telah berakhir. Silakan masuk kembali.',
+    });
+  }
+
+  const token = authHeader.split(' ')[1];
+
+  try {
+    const decoded = jwt.verify(token, JWT_SECRET);
+    if (decoded.role !== 'customer') {
+      return res.status(403).json({
+        success: false,
+        message: 'Akses ditolak. Akun pengelola tidak diperbolehkan di sini.',
+      });
+    }
+    req.customer = decoded;
+    next();
+  } catch (error) {
+    return res.status(401).json({
+      success: false,
+      message: 'Sesi kamu telah berakhir atau token tidak valid. Silakan masuk kembali.',
+    });
+  }
+}
+
 module.exports = {
   authMiddleware,
+  customerAuthMiddleware,
   JWT_SECRET,
 };

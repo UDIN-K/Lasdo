@@ -2,6 +2,7 @@ const jwt = require('jsonwebtoken');
 const { issueOtp, verifyOtp } = require('../services/otpService');
 const { upsertCustomerFromOAuth } = require('../services/oauthService');
 const { sendOtpEmail } = require('../services/emailService');
+const { tablesDB, DATABASE_ID, TABLES } = require('../db/tablesdb');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'lasdo_family_futsal_secret_key_2026_capstone_a26_cs150';
 const CUSTOMER_TOKEN_TTL = '7d';
@@ -98,8 +99,80 @@ async function handleOAuthLogin(req, res, next) {
   }
 }
 
+function publicCustomer(row) {
+  return {
+    id: row.$id,
+    email: row.email,
+    name: row.name,
+    phone: row.phone || '',
+  };
+}
+
+function notFoundError() {
+  const err = new Error('Akun pelanggan tidak ditemukan.');
+  err.statusCode = 404;
+  return err;
+}
+
+// GET /auth/me — profil terbaru pelanggan dari database.
+async function handleGetProfile(req, res, next) {
+  try {
+    const customerId = req.customer.sub;
+    const row = await tablesDB.getRow(DATABASE_ID, TABLES.customers, customerId);
+    res.json({ success: true, data: { customer: publicCustomer(row) } });
+  } catch (error) {
+    if (error && (error.code === 404 || error.type === 'document_not_found')) {
+      return next(notFoundError());
+    }
+    next(error);
+  }
+}
+
+// PUT /auth/profile — ubah nama tampilan & nomor telepon pelanggan.
+async function handleUpdateProfile(req, res, next) {
+  try {
+    const name = String((req.body && req.body.name) || '')
+      .trim()
+      .replace(/\s+/g, ' ');
+    const phone = String((req.body && req.body.phone) || '').trim();
+
+    if (name.length < 1 || name.length > 50) {
+      const err = new Error('Nama tampilan harus 1–50 karakter.');
+      err.statusCode = 400;
+      throw err;
+    }
+    if (phone && !/^[0-9+\-\s()]{8,20}$/.test(phone)) {
+      const err = new Error('Nomor telepon tidak valid (8–20 angka).');
+      err.statusCode = 400;
+      throw err;
+    }
+
+    const customerId = req.customer.sub;
+    const row = await tablesDB.getRow(DATABASE_ID, TABLES.customers, customerId);
+    if (!row || !row.$id) throw notFoundError();
+
+    const updated = await tablesDB.updateRow(DATABASE_ID, TABLES.customers, row.$id, {
+      name: name || row.name,
+      phone,
+    });
+
+    res.json({
+      success: true,
+      message: 'Profil berhasil diperbarui.',
+      data: { customer: publicCustomer(updated) },
+    });
+  } catch (error) {
+    if (error && (error.code === 404 || error.type === 'document_not_found')) {
+      return next(notFoundError());
+    }
+    next(error);
+  }
+}
+
 module.exports = {
   handleRequestOtp,
   handleVerifyOtp,
   handleOAuthLogin,
+  handleGetProfile,
+  handleUpdateProfile,
 };
