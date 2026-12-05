@@ -7,10 +7,30 @@ function getAuthHeader() {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
+// Tahan respons non-JSON / body kosong (mis. 500 dari proxy) supaya UI
+// menampilkan pesan yang jelas, bukan "JSON.parse: unexpected character".
+async function parseResponse(res, fallbackMessage) {
+  let data = null;
+  try {
+    data = await res.json();
+  } catch {
+    data = null;
+  }
+  if (!res.ok) {
+    const message =
+      (data && data.message) ||
+      `Terjadi kesalahan (HTTP ${res.status}). Coba lagi beberapa saat.`;
+    const error = new Error(message || fallbackMessage);
+    error.status = res.status;
+    error.conflictDetails = data && data.conflictDetails;
+    throw error;
+  }
+  return data;
+}
+
 export async function fetchSchedule(date) {
   const res = await fetch(`${API_BASE}/schedules?date=${encodeURIComponent(date)}`);
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message || 'Gagal memuat jadwal.');
+  const data = await parseResponse(res, 'Gagal memuat jadwal.');
   return data.data;
 }
 
@@ -20,13 +40,7 @@ export async function createBooking(payload) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   });
-  const data = await res.json();
-  if (!res.ok) {
-    const error = new Error(data.message || 'Gagal membuat pesanan.');
-    error.status = res.status;
-    error.conflictDetails = data.conflictDetails;
-    throw error;
-  }
+  const data = await parseResponse(res, 'Gagal membuat pesanan.');
   return data;
 }
 
@@ -36,8 +50,7 @@ export async function requestOtp(email) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email }),
   });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message || 'Gagal mengirim kode verifikasi.');
+  const data = await parseResponse(res, 'Gagal mengirim kode verifikasi.');
   return data.data;
 }
 
@@ -47,22 +60,19 @@ export async function verifyOtp(email, code) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email, code }),
   });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message || 'Kode verifikasi salah.');
+  const data = await parseResponse(res, 'Kode verifikasi salah.');
   return data.data;
 }
 
 export async function fetchRecentBookings(limit = 8) {
   const res = await fetch(`${API_BASE}/bookings/recent?limit=${limit}`);
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message || 'Gagal memuat pesanan terbaru.');
+  const data = await parseResponse(res, 'Gagal memuat pesanan terbaru.');
   return data.data.bookings;
 }
 
 export async function lookupBooking(query) {
   const res = await fetch(`${API_BASE}/bookings/lookup?q=${encodeURIComponent(query)}`);
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message || 'Pesanan tidak ditemukan.');
+  const data = await parseResponse(res, 'Pesanan tidak ditemukan.');
   return data.data;
 }
 
@@ -72,8 +82,7 @@ export async function adminLogin(username, password) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ username, password }),
   });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message || 'Login gagal.');
+  const data = await parseResponse(res, 'Login gagal.');
   return data.data;
 }
 
@@ -87,8 +96,7 @@ export async function fetchAdminBookings(filters = {}) {
   const res = await fetch(`${API_BASE}/admin/bookings?${params.toString()}`, {
     headers: getAuthHeader(),
   });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message || 'Gagal mengambil data pesanan.');
+  const data = await parseResponse(res, 'Gagal mengambil data pesanan.');
   return data.data;
 }
 
@@ -101,8 +109,7 @@ export async function updateAdminBookingStatus(id, updateData) {
     },
     body: JSON.stringify(updateData),
   });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message || 'Gagal memperbarui status.');
+  const data = await parseResponse(res, data.message || 'Gagal memperbarui status.');
   return data.data;
 }
 
@@ -110,8 +117,7 @@ export async function fetchPricing() {
   const res = await fetch(`${API_BASE}/admin/pricing`, {
     headers: getAuthHeader(),
   });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message || 'Gagal mengambil master tarif.');
+  const data = await parseResponse(res, data.message || 'Gagal mengambil master tarif.');
   return data.data;
 }
 
@@ -124,8 +130,7 @@ export async function updatePricing(pricingData) {
     },
     body: JSON.stringify(pricingData),
   });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message || 'Gagal memperbarui tarif.');
+  const data = await parseResponse(res, 'Gagal memperbarui tarif.');
   return data.data;
 }
 
@@ -137,8 +142,7 @@ export async function fetchCrowdPrediction(date, hour = null) {
   const res = await fetch(url, {
     headers: getAuthHeader(),
   });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message || 'Gagal memuat prediksi keramaian.');
+  const data = await parseResponse(res, 'Gagal memuat prediksi keramaian.');
   return data.data;
 }
 
@@ -151,8 +155,7 @@ export async function classifyIntent(text) {
     },
     body: JSON.stringify({ text }),
   });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message || 'Gagal mengklasifikasikan pesan.');
+  const data = await parseResponse(res, 'Gagal mengklasifikasikan pesan.');
   return data.data;
 }
 
@@ -160,8 +163,7 @@ export async function fetchAnalytics() {
   const res = await fetch(`${API_BASE}/admin/analytics`, {
     headers: getAuthHeader(),
   });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message || 'Gagal memuat analitik.');
+  const data = await parseResponse(res, 'Gagal memuat analitik.');
   return data.data;
 }
 
@@ -171,7 +173,6 @@ export async function sendChatMessage(message) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ message }),
   });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message || 'Gagal mengirim pesan.');
+  const data = await parseResponse(res, 'Gagal mengirim pesan.');
   return data.data;
 }
