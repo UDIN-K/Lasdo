@@ -207,19 +207,16 @@ export default function AdminPortal({ onBackToCustomer }) {
     setIsTestingHour(true);
     setHourValidationResult(null);
     try {
-      const res = await fetch(`/api/admin/crowd-prediction?date=${predictionDate}&hour=${testHour}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const json = await res.json();
+      const data = await fetchCrowdPrediction(predictionDate, testHour);
       setHourValidationResult({
-        status: res.status,
-        success: json.success,
-        data: json.data,
-        message: json.message,
+        status: 200,
+        success: true,
+        data,
+        message: null,
       });
     } catch (err) {
       setHourValidationResult({
-        status: 500,
+        status: err.status || 500,
         success: false,
         message: err.message,
       });
