@@ -2,6 +2,11 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, Mail, KeyRound, ArrowLeft, RefreshCw } from 'lucide-react';
 import { requestOtp, verifyOtp } from '../services/api';
+import { account } from '../services/appwrite';
+import { GithubIcon } from '../components/GithubIcon';
+
+const SUCCESS_ORIGIN =
+  typeof window !== 'undefined' ? window.location.origin : '';
 
 function GoogleIcon({ className }) {
   return (
@@ -46,6 +51,22 @@ export default function LoginPage() {
     const timer = setInterval(() => setCooldown((c) => Math.max(0, c - 1)), 1000);
     return () => clearInterval(timer);
   }, [cooldown]);
+
+  // Guard halaman auth: kalau sudah ada sesi OAuth Appwrite, lempar ke dashboard.
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        await account.get();
+        if (alive) window.location.replace('/dashboard');
+      } catch {
+        // belum login OAuth — biarkan halaman masuk tampil
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (step === 'otp' && codeInputRef.current) {
@@ -94,17 +115,29 @@ export default function LoginPage() {
     }
   };
 
-  const SOCIAL_NOTICE_TEXT = 'Login Google/Discord belum aktif di MVP — masuk pakai email dulu ya.';
-
   const notice = error ? (
     <p className="text-[11px] text-rose-700 bg-rose-50 rounded-lg px-3 py-2 text-center">{error}</p>
-  ) : info && info !== SOCIAL_NOTICE_TEXT ? (
+  ) : info ? (
     <p className="text-[11px] text-emerald-700 bg-emerald-50 rounded-lg px-3 py-2 text-center">{info}</p>
   ) : null;
 
-  const showSocialNotice = () => {
+  // Google/Discord: redirect ke halaman consent provider, lalu Appwrite
+  // mengembalikan userId & secret ke /auth/success.
+  const startOAuth = (provider) => {
     setError('');
-    setInfo(SOCIAL_NOTICE_TEXT);
+    setInfo('');
+    setLoading(true);
+    try {
+      account.createOAuth2Token(
+        provider,
+        `${SUCCESS_ORIGIN}/auth/success`,
+        `${SUCCESS_ORIGIN}/auth/failure`
+      );
+      // createOAuth2Token langsung redirect browser; halaman ini akan dibongkar.
+    } catch (err) {
+      setError(err.message || 'Gagal memulai login. Coba lagi.');
+      setLoading(false);
+    }
   };
 
   return (
@@ -187,23 +220,31 @@ export default function LoginPage() {
               <div className="space-y-2.5">
                 <button
                   type="button"
-                  onClick={showSocialNotice}
-                  className="w-full h-11 rounded-xl bg-[#f2f4f7] hover:bg-slate-200/70 flex items-center justify-center gap-2.5 text-sm font-bold text-[#1a2029] transition-colors cursor-pointer"
+                  onClick={() => startOAuth('google')}
+                  disabled={loading}
+                  className="w-full h-11 rounded-xl bg-[#f2f4f7] hover:bg-slate-200/70 disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2.5 text-sm font-bold text-[#1a2029] transition-colors cursor-pointer"
                 >
                   <GoogleIcon className="w-4.5 h-4.5" />
                   <span>Masuk dengan Google</span>
                 </button>
                 <button
                   type="button"
-                  onClick={showSocialNotice}
-                  className="w-full h-11 rounded-xl bg-[#f2f4f7] hover:bg-slate-200/70 flex items-center justify-center gap-2.5 text-sm font-bold text-[#1a2029] transition-colors cursor-pointer"
+                  onClick={() => startOAuth('discord')}
+                  disabled={loading}
+                  className="w-full h-11 rounded-xl bg-[#f2f4f7] hover:bg-slate-200/70 disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2.5 text-sm font-bold text-[#1a2029] transition-colors cursor-pointer"
                 >
                   <DiscordIcon className="w-4.5 h-4.5" />
                   <span>Masuk dengan Discord</span>
                 </button>
-                {info && info === SOCIAL_NOTICE_TEXT && (
-                  <p className="text-[11px] text-amber-700 bg-amber-50 rounded-lg px-3 py-2 text-center">{info}</p>
-                )}
+                <button
+                  type="button"
+                  onClick={() => startOAuth('github')}
+                  disabled={loading}
+                  className="w-full h-11 rounded-xl bg-[#f2f4f7] hover:bg-slate-200/70 disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2.5 text-sm font-bold text-[#1a2029] transition-colors cursor-pointer"
+                >
+                  <GithubIcon className="w-4.5 h-4.5" />
+                  <span>Masuk dengan GitHub</span>
+                </button>
               </div>
 
               <p className="text-[11px] text-slate-400 text-center mt-4">

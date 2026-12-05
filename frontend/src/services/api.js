@@ -64,6 +64,17 @@ export async function verifyOtp(email, code) {
   return data.data;
 }
 
+// Tukar JWT Appwrite (hasil login Google/Discord) jadi token pelanggan Lasdo.
+export async function loginWithOAuth(jwt) {
+  const res = await fetch(`${API_BASE}/auth/oauth`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ jwt }),
+  });
+  const data = await parseResponse(res, 'Gagal menyelesaikan login.');
+  return data.data;
+}
+
 export async function fetchRecentBookings(limit = 8) {
   const res = await fetch(`${API_BASE}/bookings/recent?limit=${limit}`);
   const data = await parseResponse(res, 'Gagal memuat pesanan terbaru.');

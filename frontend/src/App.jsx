@@ -9,6 +9,9 @@ import FacilitiesSection from './components/FacilitiesSection';
 import RecentBookingsSection from './components/RecentBookingsSection';
 import HelpCenterPage from './pages/HelpCenterPage';
 import LoginPage from './pages/LoginPage';
+import OAuthSuccessPage from './pages/OAuthSuccessPage';
+import OAuthFailurePage from './pages/OAuthFailurePage';
+import DashboardPage from './pages/DashboardPage';
 import ChatbotWidget from './components/ChatbotWidget';
 import Footer from './components/Footer';
 import AdminPortal from './pages/AdminPortal';
@@ -147,6 +150,30 @@ export default function App() {
           element={
             <div className="min-h-screen flex flex-col font-sans">
               <LoginPage />
+            </div>
+          }
+        />
+        <Route
+          path="/auth/success"
+          element={
+            <div className="min-h-screen flex flex-col font-sans">
+              <OAuthSuccessPage />
+            </div>
+          }
+        />
+        <Route
+          path="/auth/failure"
+          element={
+            <div className="min-h-screen flex flex-col font-sans">
+              <OAuthFailurePage />
+            </div>
+          }
+        />
+        <Route
+          path="/dashboard"
+          element={
+            <div className="min-h-screen flex flex-col font-sans">
+              <DashboardPage />
             </div>
           }
         />
