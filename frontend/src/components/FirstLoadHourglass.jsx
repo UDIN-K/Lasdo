@@ -11,14 +11,12 @@ export default function FirstLoadHourglass({
 }) {
   const [visible, setVisible] = useState(true);
   const [fading, setFading] = useState(false);
-  const minShownRef = useRef(false);
-  const timerRef = useRef(null);
+  // State (bukan ref) supaya perubahan memicu re-render + effect ulang.
+  const [minElapsed, setMinElapsed] = useState(false);
 
   useEffect(() => {
     // Tampil minimal sebentar supaya animasi terlihat, jangan cuma kedip.
-    const minTimer = setTimeout(() => {
-      minShownRef.current = true;
-    }, 900);
+    const minTimer = setTimeout(() => setMinElapsed(true), 800);
     // Jaring pengaman: kalau data menggantung (jaringan lambat/gagal),
     // overlay tetap hilang agar pengguna bisa memakai halaman.
     const fallbackTimer = setTimeout(() => setVisible(false), fallbackMs);
@@ -29,17 +27,17 @@ export default function FirstLoadHourglass({
   }, [fallbackMs]);
 
   useEffect(() => {
-    if (!isDone || !minShownRef.current) return;
+    if (!isDone || !minElapsed) return;
     setFading(true);
-    timerRef.current = setTimeout(() => setVisible(false), 420);
-    return () => clearTimeout(timerRef.current);
-  }, [isDone]);
+    const t = setTimeout(() => setVisible(false), 420);
+    return () => clearTimeout(t);
+  }, [isDone, minElapsed]);
 
   if (!visible && !fading) return null;
 
   return (
     <div
-      className={`fixed inset-0 z-[100] flex items-center justify-center bg-white transition-opacity duration-400 ${
+      className={`fixed inset-0 z-[100] flex items-center justify-center bg-white transition-opacity duration-500 ${
         fading ? 'opacity-0' : 'opacity-100'
       }`}
       role="status"
