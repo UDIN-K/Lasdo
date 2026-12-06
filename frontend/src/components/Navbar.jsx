@@ -28,6 +28,7 @@ import {
 import venueCourtImg from '../assets/images/venue_futsal_court_1795716184209.jpg';
 import hallImg from '../assets/images/venue_multipurpose_hall_1795716184581.jpg';
 import { lookupBooking, fetchProfile, updateProfile } from '../services/api';
+import { account } from '../services/appwrite';
 
 function formatNotifTime(iso) {
   if (!iso) return '';
@@ -215,6 +216,7 @@ export default function Navbar() {
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileError, setProfileError] = useState('');
   const [profileSaved, setProfileSaved] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const menuRef = useRef(null);
   const notifRef = useRef(null);
   const categoryRef = useRef(null);
@@ -439,6 +441,29 @@ export default function Navbar() {
     } finally {
       setProfileSaving(false);
     }
+  };
+
+  // Keluar harus benar-benar menghapus sesi Appwrite, bukan hanya cache lokal.
+  // Kalau sesi Appwrite tetap hidup, halaman /masuk akan langsung mengembalikan
+  // user ke /dashboard (auto-login) — itulah bug "keluar lalu masuk balik lagi".
+  const handleSignOut = async () => {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      await account.deleteSession({ sessionId: 'current' });
+    } catch {
+      // sesi mungkin sudah habis — lanjut bersihkan lokal
+    }
+    localStorage.removeItem('lasdo_customer');
+    localStorage.removeItem('lasdo_customer_token');
+    setCustomer(null);
+    try {
+      window.dispatchEvent(new Event('lasdo:customer-updated'));
+    } catch {
+      // abaikan
+    }
+    closeCustomerMenu();
+    window.location.replace('/');
   };
 
   const selectLang = (code) => {
@@ -833,16 +858,16 @@ export default function Navbar() {
                       </Link>
                       <button
                         type="button"
-                        onClick={() => {
-                          localStorage.removeItem('lasdo_customer');
-                          localStorage.removeItem('lasdo_customer_token');
-                          setCustomer(null);
-                          closeCustomerMenu();
-                        }}
-                        className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-bold text-[#df2929] hover:bg-rose-50 cursor-pointer"
+                        onClick={handleSignOut}
+                        disabled={signingOut}
+                        className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-bold text-[#df2929] hover:bg-rose-50 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                       >
-                        <LogOut className="w-4 h-4" />
-                        <span>Keluar</span>
+                        {signingOut ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <LogOut className="w-4 h-4" />
+                        )}
+                        <span>{signingOut ? 'Keluar...' : 'Keluar'}</span>
                       </button>
                         </>
                       )}
