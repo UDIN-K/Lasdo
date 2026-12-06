@@ -144,7 +144,9 @@ async function verifyOtp(rawEmail, rawCode) {
     throw err;
   }
 
-  await tablesDB.updateRow(DATABASE_ID, TABLES.otpCodes, otp.id, { consumed: 1 });
+  // OTP hanya boleh dipakai sekali. Hapus row segera agar tabel tidak
+  // menumpuk dan kode lama tidak bisa dipakai ulang.
+  await tablesDB.deleteRow(DATABASE_ID, TABLES.otpCodes, otp.id);
 
   // Buat/perbarui akun pelanggan (upsert)
   const now = new Date().toISOString();

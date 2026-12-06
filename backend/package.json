@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node server.js",
-    "test": "node tests/api.test.js"
+    "test": "node --test tests/otpService.test.js && node tests/api.test.js"
   },
   "keywords": [],
   "author": "",
