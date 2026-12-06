@@ -278,6 +278,10 @@ export default function QrisLookupSection({ prefillCode }) {
 
   const activeOrderDeadline = activeOrder ? getPaymentDeadlineMs(activeOrder) : null;
   const activeTimedOut = isPaymentTimedOut(activeOrder, nowTs);
+  const activeRemainingMs =
+    activeOrder && activeOrderDeadline !== null && activeOrder.payment_status === 'Belum Bayar' && !activeTimedOut
+      ? activeOrderDeadline - nowTs
+      : null;
   const activeCountdown =
     activeOrder &&
     activeOrderDeadline !== null &&
@@ -867,8 +871,44 @@ export default function QrisLookupSection({ prefillCode }) {
                           </div>
                         </div>
                       </div>
+                    ) : activeTimedOut ? (
+                      <div className="py-1">
+                        <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-left space-y-3">
+                          <div className="flex items-center gap-2 text-red-800 font-bold text-sm">
+                            <XCircle className="w-5 h-5 text-red-600 shrink-0" />
+                            <span>Waktu Pembayaran Habis</span>
+                          </div>
+                          <p className="text-xs text-red-800 leading-relaxed">
+                            Batas pembayaran 10 menit untuk pesanan{' '}
+                            <strong className="font-mono">{activeOrder.booking_code}</strong> sudah
+                            terlampaui. Pesanan otomatis dibatalkan dan slot jam{' '}
+                            {formatHour(activeOrder.start_hour)} – {formatHour(activeOrder.end_hour)}{' '}
+                            pada {activeOrder.date} dibuka kembali untuk pelanggan lain.
+                          </p>
+                          <div className="text-xs text-red-700">
+                            Total pesanan: <strong>{formatRupiah(activeOrder.total_price)}</strong>{' '}
+                            — tidak ada biaya yang terpotong karena pembayaran belum dilakukan.
+                          </div>
+                          <Link
+                            to="/pesan"
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#00a223] hover:bg-[#006115] text-white text-xs font-bold transition-colors"
+                          >
+                            <CalendarDays className="w-3.5 h-3.5" />
+                            <span>Buat Pesanan Baru →</span>
+                          </Link>
+                        </div>
+                      </div>
                     ) : (
                       <div className="py-1">
+                        {activeRemainingMs !== null && activeRemainingMs <= 120000 && (
+                          <div className="mb-3 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold flex items-center gap-2 text-left">
+                            <Clock className="w-4 h-4 text-amber-600 shrink-0" />
+                            <span>
+                              Sisa waktu {activeCountdown} — selesaikan pembayaran sekarang, slot
+                              otomatis bebas setelah batas 10 menit.
+                            </span>
+                          </div>
+                        )}
                         <div className="inline-block p-2.5 bg-white border border-slate-200 rounded-xl">
                           <svg
                             className="w-36 h-36 mx-auto"
