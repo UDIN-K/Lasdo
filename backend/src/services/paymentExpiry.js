@@ -10,9 +10,23 @@
  * pengelola), jika tidak dari `created_at` + PAYMENT_TIMEOUT_MINUTES.
  */
 const { tablesDB, DATABASE_ID, TABLES } = require('../db/tablesdb');
+const {
+  sendPaymentReminderEmail,
+  sendPaymentExpiredEmail,
+} = require('./emailService');
 
 const PAYMENT_TIMEOUT_MINUTES = 10;
 const PAYMENT_TIMEOUT_MS = PAYMENT_TIMEOUT_MINUTES * 60 * 1000;
+
+/**
+ * Kirim email reminder saat sisa waktu bayar sudah tinggal segini (default
+ * 2 menit — "menit ke-8" dari batas 10 menit). Pengiriman malas: dipicu saat
+ * data booking dibaca/ditulis, dijaga flag reminder_sent biar sekali kirim.
+ */
+const PAYMENT_REMINDER_BEFORE_MS =
+  Number(process.env.PAYMENT_REMINDER_BEFORE_MS) > 0
+    ? Number(process.env.PAYMENT_REMINDER_BEFORE_MS)
+    : 2 * 60 * 1000;
 
 /** Deadline pembayaran (epoch ms) untuk sebuah booking; null kalau tak bisa dihitung. */
 function getPaymentDeadline(booking) {
@@ -73,11 +87,50 @@ async function expireBookingIfNeeded(booking) {
 
   await tablesDB.updateRow(DATABASE_ID, TABLES.bookings, booking.id, {
     booking_status: 'Dibatalkan',
+    expired_notified: true,
     updated_at: new Date().toISOString(),
   });
   booking.booking_status = 'Dibatalkan';
   booking.payment_expired = true;
+  booking.expired_notified = true;
+
+  // Kabar hangus ke pelanggan (kalau ada email) — gagal kirim tak boleh
+  // membatalkan proses expiry slot.
+  try {
+    await sendPaymentExpiredEmail(booking);
+  } catch (err) {
+    console.warn('[Payment Expired Email Warning]', err.message);
+  }
   return true;
+}
+
+/**
+ * Kirim email reminder "sisa waktu bayar tinggal sedikit" untuk booking yang
+ * masih hidup tapi mendekati hangus. Sekali kirim per booking (flag
+ * reminder_sent). Return true kalau reminder baru terkirim.
+ */
+async function sendPaymentReminderIfNeeded(booking) {
+  if (!booking) return false;
+  if (booking.booking_status === 'Dibatalkan') return false;
+  if (booking.payment_status !== 'Belum Bayar') return false;
+  if (booking.reminder_sent === true) return false;
+  const remaining = getRemainingPaymentMs(booking);
+  if (remaining <= 0) return false; // sudah hangus, ditangani expireBookingIfNeeded
+  if (remaining > PAYMENT_REMINDER_BEFORE_MS) return false;
+  if (!booking.customer_email) return false;
+
+  try {
+    await tablesDB.updateRow(DATABASE_ID, TABLES.bookings, booking.id, {
+      reminder_sent: true,
+      updated_at: new Date().toISOString(),
+    });
+    booking.reminder_sent = true;
+    await sendPaymentReminderEmail(booking, remaining);
+    return true;
+  } catch (err) {
+    console.warn('[Payment Reminder Email Warning]', err.message);
+    return false;
+  }
 }
 
 /**
@@ -89,7 +142,11 @@ async function expireBookingIfNeeded(booking) {
 async function sweepExpiredBookings(bookings) {
   for (const booking of bookings) {
     if (booking.payment_status === 'Belum Bayar') {
-      await expireBookingIfNeeded(booking);
+      const wasExpired = await expireBookingIfNeeded(booking);
+      if (!wasExpired) {
+        // Masih hidup tapi sisa waktu tinggal sedikit → kirim reminder sekali.
+        await sendPaymentReminderIfNeeded(booking);
+      }
     }
   }
   return bookings;
@@ -98,10 +155,12 @@ async function sweepExpiredBookings(bookings) {
 module.exports = {
   PAYMENT_TIMEOUT_MINUTES,
   PAYMENT_TIMEOUT_MS,
+  PAYMENT_REMINDER_BEFORE_MS,
   getPaymentDeadline,
   isPaymentExpired,
   getRemainingPaymentMs,
   withPaymentDeadline,
   expireBookingIfNeeded,
+  sendPaymentReminderIfNeeded,
   sweepExpiredBookings,
 };

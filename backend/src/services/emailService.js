@@ -268,31 +268,28 @@ async function sendViaSmtp({ host, port, secure, user, pass, from, to, subject, 
   });
 }
 
-async function sendBookingConfirmationEmail(booking) {
-  const emailContent = buildBookingConfirmationEmail(booking);
-  const to = (booking.customer_email || '').trim();
+/**
+ * Kirim email generik (dipakai semua jenis email: konfirmasi, OTP, reminder
+ * pembayaran, kabar kedaluwarsa). Rantian fallback: mode test (pratinjau) →
+ * Resend HTTP API → SMTP → pratinjau tanpa pengiriman.
+ */
+async function sendEmailMessage({ to, subject, text, html, testMode }) {
+  const target = String(to || '').trim();
+  const base = { to: target, subject };
 
-  if (!to) {
-    return {
-      sent: false,
-      status: 'no_email',
-      to: '',
-      subject: emailContent.subject,
-      htmlPreview: emailContent.html,
-      textPreview: emailContent.text,
-    };
+  if (!target) {
+    return { ...base, sent: false, status: 'no_email' };
   }
 
   // Jangan kirim email eksternal saat menjalankan unit/E2E test otomatis
-  if (process.env.NODE_ENV === 'test') {
+  if (testMode || process.env.NODE_ENV === 'test') {
     return {
+      ...base,
       sent: false,
       status: 'preview_only',
       reason: 'Mode test: email dirender tanpa pengiriman jaringan.',
-      to,
-      subject: emailContent.subject,
-      htmlPreview: emailContent.html,
-      textPreview: emailContent.text,
+      htmlPreview: html,
+      textPreview: text,
     };
   }
 
@@ -308,13 +305,7 @@ async function sendBookingConfirmationEmail(booking) {
           Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          from,
-          to: [to],
-          subject: emailContent.subject,
-          html: emailContent.html,
-          text: emailContent.text,
-        }),
+        body: JSON.stringify({ from, to: [target], subject, html, text }),
         signal: controller.signal,
       });
       clearTimeout(timeout);
@@ -323,24 +314,22 @@ async function sendBookingConfirmationEmail(booking) {
         throw new Error(data.message || `Resend HTTP ${res.status}`);
       }
       return {
+        ...base,
         sent: true,
         status: 'sent_resend',
-        to,
-        subject: emailContent.subject,
         messageId: data.id || null,
-        htmlPreview: emailContent.html,
-        textPreview: emailContent.text,
+        htmlPreview: html,
+        textPreview: text,
       };
     } catch (err) {
       console.warn('[Email Resend Warning]', err.message);
       return {
+        ...base,
         sent: false,
         status: 'failed',
         reason: err.message,
-        to,
-        subject: emailContent.subject,
-        htmlPreview: emailContent.html,
-        textPreview: emailContent.text,
+        htmlPreview: html,
+        textPreview: text,
       };
     }
   }
@@ -368,45 +357,200 @@ async function sendBookingConfirmationEmail(booking) {
         user: smtpUser,
         pass: smtpPass,
         from,
-        to,
-        subject: emailContent.subject,
-        text: emailContent.text,
-        html: emailContent.html,
+        to: target,
+        subject,
+        text,
+        html,
       });
       return {
+        ...base,
         sent: true,
         status: 'sent_smtp',
-        to,
-        subject: emailContent.subject,
         response: info.response,
-        htmlPreview: emailContent.html,
-        textPreview: emailContent.text,
+        htmlPreview: html,
+        textPreview: text,
       };
     } catch (err) {
       console.warn('[Email SMTP Warning]', err.message);
       return {
+        ...base,
         sent: false,
         status: 'failed',
         reason: err.message,
-        to,
-        subject: emailContent.subject,
-        htmlPreview: emailContent.html,
-        textPreview: emailContent.text,
+        htmlPreview: html,
+        textPreview: text,
       };
     }
   }
 
   // Fallback jika belum ada konfigurasi SMTP/Resend di .env
   return {
+    ...base,
     sent: false,
     status: 'preview_only',
     reason: 'Konfigurasi SMTP/Resend belum diisi di .env (pratinjau email tersedia).',
-    to,
-    subject: emailContent.subject,
-    htmlPreview: emailContent.html,
-    textPreview: emailContent.text,
+    htmlPreview: html,
+    textPreview: text,
   };
 }
+
+/** Sisa waktu bayar "mm:ss" untuk reminder. */
+function formatCountdown(ms) {
+  const total = Math.max(0, Math.round(ms / 1000));
+  const m = Math.floor(total / 60);
+  const s = total % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+function bookingSlotLabel(booking) {
+  const start = String(booking.start_hour ?? '').padStart(2, '0');
+  const end = String(booking.end_hour ?? '').padStart(2, '0');
+  const service = booking.service_type === 'futsal' ? 'Futsal' : 'Gedung Serbaguna';
+  return { start, end, service };
+}
+
+function simpleEmailTemplate({ title, intro, lines, footerNote }) {
+  const rows = lines
+    .map(
+      ([label, value]) => `
+        <tr>
+          <td style="width:190px;padding:3px 12px 3px 0;font-weight:700;color:#000000;vertical-align:top;">
+            ${escapeHtml(label)}
+          </td>
+          <td style="padding:3px 0;font-weight:400;color:#222222;vertical-align:top;">
+            ${escapeHtml(value)}
+          </td>
+        </tr>`
+    )
+    .join('');
+
+  const text = [
+    title,
+    '',
+    intro,
+    '',
+    ...lines.map(([label, value]) => `${label}: ${value}`),
+    '',
+    'Salam,',
+    BUSINESS_INFO.name,
+  ].join('\n');
+
+  const html = `<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${escapeHtml(title)}</title>
+</head>
+<body style="margin:0;padding:0;background-color:#ffffff;font-family:Arial,Helvetica,sans-serif;color:#222222;">
+  <div style="max-width:680px;margin:0 auto;padding:28px 24px;background-color:#ffffff;">
+    <h1 style="margin:0 0 18px 0;font-size:21px;line-height:1.3;font-weight:700;color:#222222;">
+      ${escapeHtml(title)}
+    </h1>
+    <p style="margin:0 0 18px 0;font-size:14px;line-height:1.5;color:#333333;">
+      ${escapeHtml(intro)}
+    </p>
+    <div style="background-color:#ffffff;border:1px solid #e5e5e5;border-radius:14px;box-shadow:0 1px 4px rgba(0,0,0,0.06);padding:16px 20px;">
+      <table role="presentation" style="width:100%;border-collapse:collapse;font-size:14px;line-height:1.55;">
+        ${rows}
+      </table>
+    </div>
+    ${
+      footerNote
+        ? `<p style="margin:16px 0 0 0;font-size:13px;line-height:1.5;color:#555555;">${escapeHtml(
+            footerNote
+          )}</p>`
+        : ''
+    }
+  </div>
+</body>
+</html>`;
+
+  return { subject: title, text, html };
+}
+
+/** Reminder: sisa waktu bayar tinggal sedikit (dikirim saat pesanan mendekati hangus). */
+function buildPaymentReminderEmail(booking, remainingMs) {
+  const { start, end, service } = bookingSlotLabel(booking);
+  const left = formatCountdown(remainingMs);
+  const totalFormatted = formatRupiah(booking.total_price);
+  const paymentMethod =
+    booking.payment_method === 'Transfer Bank' ? 'Transfer Bank' : 'QRIS';
+
+  return simpleEmailTemplate({
+    title: `Segera Selesaikan Pembayaran - ${booking.booking_code || '-'}`,
+    intro: `Halo ${booking.customer_name || 'Pelanggan'}, pesanan kamu di ${
+      BUSINESS_INFO.name
+    } belum dibayar. Sisa waktu pembayaran hanya ${left} lagi. Setelah waktu habis, slot jam akan otomatis dibuka kembali untuk pelanggan lain.`,
+    lines: [
+      ['Kode Booking', booking.booking_code || '-'],
+      ['Layanan', service],
+      ['Tanggal', booking.date || '-'],
+      ['Jam', `${start}:00 - ${end}:00`],
+      ['Total Bayar', totalFormatted],
+      ['Metode Pembayaran', paymentMethod],
+      ['Sisa Waktu Bayar', left],
+    ],
+    footerNote:
+      'Segera lakukan pembayaran melalui kode QRIS atau transfer bank yang tertera pada halaman pesanan kamu.',
+  });
+}
+
+/** Kabar hangus: waktu bayar habis, slot jam dibebaskan. */
+function buildPaymentExpiredEmail(booking) {
+  const { start, end, service } = bookingSlotLabel(booking);
+  const totalFormatted = formatRupiah(booking.total_price);
+
+  return simpleEmailTemplate({
+    title: `Pesanan Kedaluwarsa - ${booking.booking_code || '-'}`,
+    intro: `Halo ${
+      booking.customer_name || 'Pelanggan'
+    }, waktu pembayaran untuk pesanan kamu di ${
+      BUSINESS_INFO.name
+    } sudah habis, sehingga pesanan dibatalkan otomatis dan slot jam dibuka kembali untuk pelanggan lain.`,
+    lines: [
+      ['Kode Booking', booking.booking_code || '-'],
+      ['Layanan', service],
+      ['Tanggal', booking.date || '-'],
+      ['Jam', `${start}:00 - ${end}:00`],
+      ['Total Bayar', totalFormatted],
+      ['Status', 'Kedaluwarsa - slot bebas dipesan ulang'],
+    ],
+    footerNote:
+      'Kamu bisa melakukan pemesanan ulang kapan saja melalui halaman utama selama slot jam masih tersedia.',
+  });
+}
+
+async function sendBookingConfirmationEmail(booking) {
+  const emailContent = buildBookingConfirmationEmail(booking);
+  return sendEmailMessage({
+    to: booking.customer_email,
+    subject: emailContent.subject,
+    text: emailContent.text,
+    html: emailContent.html,
+  });
+}
+
+async function sendPaymentReminderEmail(booking, remainingMs) {
+  const emailContent = buildPaymentReminderEmail(booking, remainingMs);
+  return sendEmailMessage({
+    to: booking.customer_email,
+    subject: emailContent.subject,
+    text: emailContent.text,
+    html: emailContent.html,
+  });
+}
+
+async function sendPaymentExpiredEmail(booking) {
+  const emailContent = buildPaymentExpiredEmail(booking);
+  return sendEmailMessage({
+    to: booking.customer_email,
+    subject: emailContent.subject,
+    text: emailContent.text,
+    html: emailContent.html,
+  });
+}
+
 
 function buildOtpEmail(email, code) {
   const subject = `Kode Verifikasi Lasdo - ${code}`;
@@ -444,143 +588,21 @@ function buildOtpEmail(email, code) {
 
 async function sendOtpEmail(email, code) {
   const emailContent = buildOtpEmail(email, code);
-  const to = String(email || '').trim();
-
-  if (!to) {
-    return {
-      sent: false,
-      status: 'no_email',
-      to: '',
-      subject: emailContent.subject,
-      htmlPreview: emailContent.html,
-      textPreview: emailContent.text,
-    };
-  }
-
-  // Jangan kirim email eksternal saat menjalankan unit/E2E test otomatis
-  if (process.env.NODE_ENV === 'test') {
-    return {
-      sent: false,
-      status: 'preview_only',
-      reason: 'Mode test: email dirender tanpa pengiriman jaringan.',
-      to,
-      subject: emailContent.subject,
-      htmlPreview: emailContent.html,
-      textPreview: emailContent.text,
-    };
-  }
-
-  // Opsi 1: Resend HTTP API
-  if (process.env.RESEND_API_KEY) {
-    try {
-      const from = process.env.SMTP_FROM || 'Lasdo Family Futsal <onboarding@resend.dev>';
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 6000);
-      const res = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          from,
-          to: [to],
-          subject: emailContent.subject,
-          html: emailContent.html,
-          text: emailContent.text,
-        }),
-        signal: controller.signal,
-      });
-      clearTimeout(timeout);
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(data.message || `Resend HTTP ${res.status}`);
-      }
-      return {
-        sent: true,
-        status: 'sent_resend',
-        to,
-        subject: emailContent.subject,
-        messageId: data.id || null,
-        htmlPreview: emailContent.html,
-        textPreview: emailContent.text,
-      };
-    } catch (err) {
-      console.warn('[Email Resend Warning]', err.message);
-      return {
-        sent: false,
-        status: 'failed',
-        reason: err.message,
-        to,
-        subject: emailContent.subject,
-        htmlPreview: emailContent.html,
-        textPreview: emailContent.text,
-      };
-    }
-  }
-
-  // Opsi 2: SMTP (Gmail / Custom SMTP)
-  const smtpService = (process.env.SMTP_SERVICE || '').toLowerCase();
-  const smtpHost =
-    process.env.SMTP_HOST || (smtpService === 'gmail' ? 'smtp.gmail.com' : '');
-  const smtpUser = process.env.SMTP_USER || '';
-  const smtpPass = process.env.SMTP_PASS || '';
-
-  if (smtpHost && smtpUser && smtpPass) {
-    const from = process.env.SMTP_FROM || `Lasdo Family Futsal <${smtpUser}>`;
-    try {
-      await sendViaSmtp({
-        host: smtpHost,
-        port: parseInt(process.env.SMTP_PORT || '465', 10),
-        secure:
-          process.env.SMTP_SECURE !== undefined
-            ? process.env.SMTP_SECURE === 'true'
-            : true,
-        user: smtpUser,
-        pass: smtpPass,
-        from,
-        to,
-        subject: emailContent.subject,
-        text: emailContent.text,
-        html: emailContent.html,
-      });
-      return {
-        sent: true,
-        status: 'sent_smtp',
-        to,
-        subject: emailContent.subject,
-        htmlPreview: emailContent.html,
-        textPreview: emailContent.text,
-      };
-    } catch (err) {
-      console.warn('[Email SMTP Warning]', err.message);
-      return {
-        sent: false,
-        status: 'failed',
-        reason: err.message,
-        to,
-        subject: emailContent.subject,
-        htmlPreview: emailContent.html,
-        textPreview: emailContent.text,
-      };
-    }
-  }
-
-  // Fallback jika belum ada konfigurasi SMTP/Resend di .env
-  return {
-    sent: false,
-    status: 'preview_only',
-    reason: 'Konfigurasi SMTP/Resend belum diisi di .env (pratinjau email tersedia).',
-    to,
+  return sendEmailMessage({
+    to: email,
     subject: emailContent.subject,
-    htmlPreview: emailContent.html,
-    textPreview: emailContent.text,
-  };
+    text: emailContent.text,
+    html: emailContent.html,
+  });
 }
 
 module.exports = {
   buildBookingConfirmationEmail,
   sendBookingConfirmationEmail,
+  buildPaymentReminderEmail,
+  sendPaymentReminderEmail,
+  buildPaymentExpiredEmail,
+  sendPaymentExpiredEmail,
   buildOtpEmail,
   sendOtpEmail,
 };
