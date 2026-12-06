@@ -393,6 +393,10 @@ async function getAllBookings(filters = {}) {
     return a.id < b.id ? 1 : -1;
   });
 
+  // Sertakan deadline kedaluwarsa pembayaran supaya pengelola bisa melihat
+  // mana pesanan yang tinggal sedikit waktunya / sudah hangus otomatis.
+  bookings = bookings.map(withPaymentDeadline);
+
   // Metrik ringkasan dihitung di atas seluruh booking
   const allBookings = await listAll(TABLES.bookings, []);
   const metrics = {

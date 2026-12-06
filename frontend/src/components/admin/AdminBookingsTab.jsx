@@ -34,6 +34,46 @@ export default function AdminBookingsTab({
       })
     : null;
 
+  // Badge deadline pembayaran 10 menit: tampil hanya untuk pesanan belum bayar
+  // yang belum dibatalkan — "Kedaluwarsa" (slot bebas otomatis) atau sisa waktu.
+  function renderPaymentDeadlineBadge(booking) {
+    if (booking.payment_status !== 'Belum Bayar') return null;
+    if (booking.booking_status === 'Dibatalkan') return null;
+    if (booking.payment_expires_at && booking.payment_expired) {
+      return (
+        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-red-50 text-red-700 border border-red-200">
+          Kedaluwarsa · slot bebas
+        </span>
+      );
+    }
+    if (!booking.payment_expires_at) return null;
+    const remainingMs = Date.parse(booking.payment_expires_at) - Date.now();
+    if (!Number.isFinite(remainingMs)) return null;
+    if (remainingMs <= 0) {
+      return (
+        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-red-50 text-red-700 border border-red-200">
+          Kedaluwarsa · slot bebas
+        </span>
+      );
+    }
+    const total = Math.ceil(remainingMs / 1000);
+    const mm = String(Math.floor(total / 60)).padStart(2, '0');
+    const ss = String(total % 60).padStart(2, '0');
+    const urgent = remainingMs <= 120000;
+    return (
+      <span
+        className={`text-[10px] font-bold px-2 py-0.5 rounded border ${
+          urgent
+            ? 'bg-amber-50 text-amber-700 border-amber-200'
+            : 'bg-slate-100 text-slate-600 border-slate-200'
+        }`}
+        title="Batas pembayaran 10 menit sejak pesanan dibuat"
+      >
+        Bayar dalam {mm}:{ss}
+      </span>
+    );
+  }
+
   return (
     <div className="space-y-6">
       {/* KPI Metrics Row */}
@@ -260,6 +300,7 @@ export default function AdminBookingsTab({
                         <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700">
                           {b.payment_method || 'QRIS'}
                         </span>
+                        {renderPaymentDeadlineBadge(b)}
                         <button
                           type="button"
                           disabled={updatingBookingId === b.id}
