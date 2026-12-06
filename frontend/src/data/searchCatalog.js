@@ -19,12 +19,13 @@ export const CATEGORY_ITEMS = {
   serbaguna: {
     heading: 'Kategori Gedung Serbaguna',
     items: [
-      { label: 'Acara Keluarga & Syukuran', sub: 'Rp 300.000/jam', to: '/pesan?service=serbaguna&hour=9', badge: 'AC' },
-      { label: 'Senam Pagi Komunitas', sub: '06:00 – 10:00 WIB', to: '/pesan?service=serbaguna&hour=7', badge: 'SN' },
-      { label: 'Gathering & Rapat Warga', sub: 'Sound system siap', to: '/pesan?service=serbaguna&hour=13', badge: 'GT' },
-      { label: 'Resepsi / Hajatan Indoor', sub: 'Kapasitas luas', to: '/pesan?service=serbaguna&hour=10', badge: 'RS' },
-      { label: 'Bazar & Kegiatan Sekolah', sub: 'Parkir berpagar', to: '/pesan?service=serbaguna&hour=8', badge: 'BZ' },
-      { label: 'Latihan Ekskul & Pensi', sub: 'Panggung & mic', to: '/pesan?service=serbaguna&hour=15', badge: 'EX' },
+      { label: 'Gedung Serbaguna', sub: 'Lihat semua jadwal & tarif', to: '/pesan?service=serbaguna', badge: 'GS', keywords: 'gedung serbaguna acara hajatan' },
+      { label: 'Acara Keluarga & Syukuran', sub: 'Rp 300.000/jam', to: '/pesan?service=serbaguna&hour=9', badge: 'AC', keywords: 'hajatan syukuran keluarga gedung' },
+      { label: 'Senam Pagi Komunitas', sub: '06:00 – 10:00 WIB', to: '/pesan?service=serbaguna&hour=7', badge: 'SN', keywords: 'senam pagi lansia komunitas' },
+      { label: 'Gathering & Rapat Warga', sub: 'Sound system siap', to: '/pesan?service=serbaguna&hour=13', badge: 'GT', keywords: 'rapat rt rw sound system gedung' },
+      { label: 'Resepsi / Hajatan Indoor', sub: 'Kapasitas luas', to: '/pesan?service=serbaguna&hour=10', badge: 'RS', keywords: 'resepsi pernikahan indoor gedung' },
+      { label: 'Bazar & Kegiatan Sekolah', sub: 'Parkir berpagar', to: '/pesan?service=serbaguna&hour=8', badge: 'BZ', keywords: 'bazar pentas senam sekolah' },
+      { label: 'Latihan Ekskul & Pensi', sub: 'Panggung & mic', to: '/pesan?service=serbaguna&hour=15', badge: 'EX', keywords: 'ekskul pramuka pensi latihan' },
     ],
   },
 };

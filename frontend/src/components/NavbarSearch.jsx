@@ -81,16 +81,17 @@ export default function NavbarSearch({ t, variant = 'desktop' }) {
       const q = raw.trim();
       const requestId = (requestIdRef.current += 1);
 
-      const categories = q
-        ? Object.values(CATEGORY_ITEMS)
-            .flatMap((cat) => cat.items)
-            .filter((item) =>
-              `${item.label} ${item.sub}`.toLowerCase().includes(q.toLowerCase())
-            )
-            .slice(0, 6)
-        : Object.values(CATEGORY_ITEMS)
-            .flatMap((cat) => cat.items)
-            .slice(0, 4);
+      const allItems = Object.values(CATEGORY_ITEMS).flatMap((cat) =>
+        cat.items.map((item) => ({ ...item, heading: cat.heading }))
+      );
+      const categories = (q
+        ? allItems.filter((item) =>
+            `${item.label} ${item.sub} ${item.keywords || ''} ${item.heading}`
+              .toLowerCase()
+              .includes(q.toLowerCase())
+          )
+        : allItems
+      ).slice(0, 6);
 
       const links = SEARCH_NAV_LINKS.filter((l) =>
         q ? `${l.label} ${l.sub}`.toLowerCase().includes(q.toLowerCase()) : true
