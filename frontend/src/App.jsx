@@ -115,7 +115,7 @@ function CustomerShell({
 }
 
 export default function App() {
-  const [qrisPrefillCode, setQrisPrefillCode] = useState('LFF-2611-001');
+  const [qrisPrefillCode, setQrisPrefillCode] = useState('');
 
   const [selectedDate, setSelectedDate] = useState(getTodayDateString);
   const [serviceType, setServiceType] = useState('futsal');

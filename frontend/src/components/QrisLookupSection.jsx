@@ -70,7 +70,14 @@ function buildDeterministicQrMatrix(seedText) {
   return grid;
 }
 
-const DEMO_CODES = ['LFF-2611-001', 'LFF-2611-003', 'LFF-2611-004'];
+function readRecentBookingCodes() {
+  try {
+    const stored = JSON.parse(localStorage.getItem('lasdo_recent_bookings') || '[]');
+    return Array.isArray(stored) ? stored.filter((c) => typeof c === 'string' && c.trim()) : [];
+  } catch {
+    return [];
+  }
+}
 
 function isBankTransferMethod(method) {
   return String(method || '').toLowerCase().includes('transfer');
@@ -109,11 +116,22 @@ export default function QrisLookupSection({ prefillCode }) {
   const [accountPhone, setAccountPhone] = useState('');
   const [myOrder, setMyOrder] = useState(null);
   const [myOrderLoading, setMyOrderLoading] = useState(false);
+  const [recentCodes, setRecentCodes] = useState(() => readRecentBookingCodes());
   const [nowTs, setNowTs] = useState(() => Date.now());
 
   useEffect(() => {
     const id = setInterval(() => setNowTs(Date.now()), 1000);
     return () => clearInterval(id);
+  }, []);
+
+  useEffect(() => {
+    const syncRecent = () => setRecentCodes(readRecentBookingCodes());
+    window.addEventListener('lasdo:booking-updated', syncRecent);
+    window.addEventListener('storage', syncRecent);
+    return () => {
+      window.removeEventListener('lasdo:booking-updated', syncRecent);
+      window.removeEventListener('storage', syncRecent);
+    };
   }, []);
 
   useEffect(() => {
@@ -163,7 +181,7 @@ export default function QrisLookupSection({ prefillCode }) {
   }, [accountPhone]);
   const urlQuery = searchParams.get('q') || '';
 
-  const [query, setQuery] = useState(urlQuery || prefillCode || 'LFF-2611-001');
+  const [query, setQuery] = useState(urlQuery || prefillCode || '');
   const [orders, setOrders] = useState([]);
   const [selectedOrderCode, setSelectedOrderCode] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -203,20 +221,22 @@ export default function QrisLookupSection({ prefillCode }) {
       return;
     }
 
-    let recentCodes = [];
-    try {
-      recentCodes = JSON.parse(localStorage.getItem('lasdo_recent_bookings') || '[]');
-    } catch {
-      recentCodes = [];
-    }
-
-    const initialCodes = [...new Set([...recentCodes, ...DEMO_CODES])].slice(0, 4);
+    // Hanya pesanan milik user di browser ini — tanpa kode contoh publik.
     let cancelled = false;
+    const localCodes = readRecentBookingCodes().slice(0, 6);
+    if (localCodes.length === 0) {
+      setOrders([]);
+      setSelectedOrderCode(null);
+      setIsLoading(false);
+      return () => {
+        cancelled = true;
+      };
+    }
 
     (async () => {
       setIsLoading(true);
       setError(null);
-      const results = await Promise.allSettled(initialCodes.map((c) => lookupBooking(c)));
+      const results = await Promise.allSettled(localCodes.map((c) => lookupBooking(c)));
       if (cancelled) return;
       const loaded = [];
       const seen = new Set();
@@ -252,7 +272,7 @@ export default function QrisLookupSection({ prefillCode }) {
     filteredOrders.find((o) => o.booking_code === selectedOrderCode) || filteredOrders[0] || null;
 
   const qrMatrix = useMemo(
-    () => buildDeterministicQrMatrix(activeOrder?.booking_code || 'LFF-2611-001'),
+    () => buildDeterministicQrMatrix(activeOrder?.booking_code || 'lasdo-default'),
     [activeOrder?.booking_code]
   );
 
@@ -387,8 +407,9 @@ export default function QrisLookupSection({ prefillCode }) {
                   </div>
                 )}
 
-                <div className="rounded-2xl border border-slate-200 p-3.5 space-y-3">
-                  <div className="flex items-center justify-between gap-2">
+                {(accountPhone || recentCodes.length > 0) && (
+                  <div className="rounded-2xl border border-slate-200 p-3.5 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#1a2029] text-white text-[11px] font-bold">
                       <Sparkles className="w-3 h-3 text-[#00a223]" />
                       <span>Cek Cepat</span>
@@ -402,29 +423,39 @@ export default function QrisLookupSection({ prefillCode }) {
                   </div>
 
                   <div className="text-[11px] text-slate-500">
-                    Pilih kode contoh untuk menguji status &amp; QRIS:
+                    Pesanan terakhir yang dibuat di perangkat ini:
                   </div>
 
-                  <div className="flex flex-wrap gap-1.5">
-                    {DEMO_CODES.map((code) => (
-                      <button
-                        key={code}
-                        type="button"
-                        onClick={() => {
-                          setQuery(code);
-                          loadByQuery(code, true);
-                        }}
-                        className={`px-2.5 py-1 rounded-full font-mono text-[11px] font-bold border transition-colors cursor-pointer ${
-                          selectedOrderCode === code
-                            ? 'bg-[#e7f7ec] border-[#00a223] text-[#006115]'
-                            : 'bg-[#f2f4f7] border-slate-200 text-slate-700 hover:bg-slate-200'
-                        }`}
-                      >
-                        {code}
-                      </button>
-                    ))}
-                  </div>
+                  {recentCodes.length === 0 ? (
+                    <div className="rounded-xl bg-[#f2f4f7] px-3 py-2.5 text-[11px] text-slate-500 leading-relaxed">
+                      Ups, belum ada riwayat pesanan terakhir :( {' '}
+                      <Link to="/pesan" className="font-bold text-[#006115] hover:underline">
+                        Bisa pesan di sini
+                      </Link>
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap gap-1.5">
+                      {recentCodes.slice(0, 6).map((code) => (
+                        <button
+                          key={code}
+                          type="button"
+                          onClick={() => {
+                            setQuery(code);
+                            loadByQuery(code, true);
+                          }}
+                          className={`px-2.5 py-1 rounded-full font-mono text-[11px] font-bold border transition-colors cursor-pointer ${
+                            selectedOrderCode === code
+                              ? 'bg-[#e7f7ec] border-[#00a223] text-[#006115]'
+                              : 'bg-[#f2f4f7] border-slate-200 text-slate-700 hover:bg-slate-200'
+                          }`}
+                        >
+                          {code}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
+                )}
               </div>
 
               <nav aria-label="Menu Pesanan" className="border-t border-slate-200 py-2">
@@ -486,8 +517,7 @@ export default function QrisLookupSection({ prefillCode }) {
                 !
               </span>
               <span>
-                Tidak dapat menemukan pesanan? Masukkan kode booking (misal{' '}
-                <strong className="font-mono">LFF-2611-001</strong>) atau nomor WhatsApp pemesan.
+                Tidak dapat menemukan pesanan? Masukkan kode booking pesanan kamu atau nomor WhatsApp pemesan.
               </span>
             </div>
 
@@ -609,11 +639,26 @@ export default function QrisLookupSection({ prefillCode }) {
             )}
 
             {filteredOrders.length === 0 && !isLoading && !error ? (
-              <div className="bg-[#f2f4f7] rounded-2xl border border-slate-200 p-8 text-center">
-                <p className="text-sm font-bold text-[#1a2029]">Tidak ada pesanan pada filter ini.</p>
-                <p className="text-xs text-slate-500 mt-1">
-                  Coba reset filter status/tanggal atau masukkan kode booking lain.
-                </p>
+              <div className="bg-[#f2f4f7] rounded-2xl border border-slate-200 p-8 text-center space-y-1">
+                {orders.length === 0 ? (
+                  <>
+                    <p className="text-sm font-bold text-[#1a2029]">
+                      Ups, belum ada riwayat pesanan terakhir :(
+                    </p>
+                    <p className="text-xs text-slate-500 mt-1">
+                      <Link to="/pesan" className="font-bold text-[#006115] hover:underline">
+                        Bisa pesan di sini
+                      </Link>
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className="text-sm font-bold text-[#1a2029]">Tidak ada pesanan pada filter ini.</p>
+                    <p className="text-xs text-slate-500 mt-1">
+                      Coba reset filter status/tanggal atau masukkan kode booking lain.
+                    </p>
+                  </>
+                )}
               </div>
             ) : (
               <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">

@@ -95,7 +95,7 @@ const NAV_STRINGS = {
   id: {
     langAria: 'Ganti bahasa',
     langHeader: 'Bahasa / Language',
-    searchPlaceholder: 'Cari kode booking (misal LFF-2611-001) atau no. HP...',
+    searchPlaceholder: 'Cari kode booking atau no. HP...',
     searchPlaceholderMobile: 'Cari kode booking atau no. HP...',
     pengelola: 'Pengelola',
     navKategori: 'Kategori',
@@ -124,7 +124,7 @@ const NAV_STRINGS = {
   en: {
     langAria: 'Change language',
     langHeader: 'Bahasa / Language',
-    searchPlaceholder: 'Search booking code (e.g. LFF-2611-001) or phone no...',
+    searchPlaceholder: 'Search booking code or phone no...',
     searchPlaceholderMobile: 'Search booking code or phone no...',
     pengelola: 'Manager',
     navKategori: 'Categories',
