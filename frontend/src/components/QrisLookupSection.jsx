@@ -78,6 +78,26 @@ function isBankTransferMethod(method) {
 
 export default function QrisLookupSection({ prefillCode }) {
   const [searchParams, setSearchParams] = useSearchParams();
+  const [accountName, setAccountName] = useState('Lasdo Family Futsal');
+
+  useEffect(() => {
+    const syncAccount = () => {
+      try {
+        const cached = JSON.parse(localStorage.getItem('lasdo_customer') || 'null');
+        const name = cached && typeof cached.name === 'string' ? cached.name.trim() : '';
+        setAccountName(name || 'Lasdo Family Futsal');
+      } catch {
+        setAccountName('Lasdo Family Futsal');
+      }
+    };
+    syncAccount();
+    window.addEventListener('lasdo:customer-updated', syncAccount);
+    window.addEventListener('storage', syncAccount);
+    return () => {
+      window.removeEventListener('lasdo:customer-updated', syncAccount);
+      window.removeEventListener('storage', syncAccount);
+    };
+  }, []);
   const urlQuery = searchParams.get('q') || '';
 
   const [query, setQuery] = useState(urlQuery || prefillCode || 'LFF-2611-001');
@@ -193,16 +213,20 @@ export default function QrisLookupSection({ prefillCode }) {
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="w-12 h-12 rounded-full bg-[#e7f7ec] border border-[#bfe3c9] text-[#006115] font-heading font-extrabold text-base flex items-center justify-center shrink-0">
-                      LF
-                    </div>
-                    <div className="min-w-0">
-                      <div className="font-heading font-extrabold text-sm text-[#1a2029] truncate">
-                        Lasdo Family Futsal
-                      </div>
-                      <div className="text-[11px] text-slate-500 truncate">
-                        Pelacakan &amp; QRIS Resmi
-                      </div>
-                    </div>
+                                          {accountName === 'Lasdo Family Futsal'
+                                            ? 'LF'
+                                            : accountName.split(/\s+/).map((w) => w.charAt(0)).slice(0, 2).join('').toUpperCase() || 'LF'}
+                                        </div>
+                                        <div className="min-w-0">
+                                          <div className="font-heading font-extrabold text-sm text-[#1a2029] truncate">
+                                            {accountName}
+                                          </div>
+                                          <div className="text-[11px] text-slate-500 truncate">
+                                            {accountName === 'Lasdo Family Futsal'
+                                              ? 'Pelacakan & QRIS Resmi'
+                                              : 'Akun pelanggan · Pelacakan & QRIS'}
+                                          </div>
+                                        </div>
                   </div>
                   <Link
                     to="/pesan"
