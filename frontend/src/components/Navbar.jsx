@@ -29,6 +29,8 @@ import venueCourtImg from '../assets/images/venue_futsal_court_1795716184209.jpg
 import hallImg from '../assets/images/venue_multipurpose_hall_1795716184581.jpg';
 import { lookupBooking, fetchProfile, updateProfile } from '../services/api';
 import { account } from '../services/appwrite';
+import NavbarSearch from './NavbarSearch';
+import { CATEGORY_ITEMS } from '../data/searchCatalog';
 
 function formatNotifTime(iso) {
   if (!iso) return '';
@@ -97,6 +99,18 @@ const NAV_STRINGS = {
     langHeader: 'Bahasa / Language',
     searchPlaceholder: 'Cari kode booking atau no. HP...',
     searchPlaceholderMobile: 'Cari kode booking atau no. HP...',
+    searchGroupPesanan: 'Pesanan',
+    searchGroupKategori: 'Kategori Layanan',
+    searchGroupBantuan: 'Bantuan & Navigasi',
+    searchBtnCek: 'Cek Pesanan',
+    searchNoResult: 'Tidak ada hasil untuk',
+    searchLoading: 'Mencari...',
+    searchClear: 'Hapus kata pencarian',
+    searchOpenOrders: 'Buka halaman Pesanan',
+    searchOrderGeneric: 'pesanan',
+    searchStatusPaid: 'Lunas',
+    searchStatusUnpaid: 'Belum Bayar',
+    searchStatusCancelled: 'Dibatalkan',
     pengelola: 'Pengelola',
     navKategori: 'Kategori',
     navBooking: 'Booking Lapangan',
@@ -126,6 +140,18 @@ const NAV_STRINGS = {
     langHeader: 'Bahasa / Language',
     searchPlaceholder: 'Search booking code or phone no...',
     searchPlaceholderMobile: 'Search booking code or phone no...',
+    searchGroupPesanan: 'Orders',
+    searchGroupKategori: 'Service Categories',
+    searchGroupBantuan: 'Help & Navigation',
+    searchBtnCek: 'Check Order',
+    searchNoResult: 'No results for',
+    searchLoading: 'Searching...',
+    searchClear: 'Clear search text',
+    searchOpenOrders: 'Open Orders page',
+    searchOrderGeneric: 'order',
+    searchStatusPaid: 'Paid',
+    searchStatusUnpaid: 'Unpaid',
+    searchStatusCancelled: 'Cancelled',
     pengelola: 'Manager',
     navKategori: 'Categories',
     navBooking: 'Book Field',
@@ -152,38 +178,11 @@ const NAV_STRINGS = {
   },
 };
 
-const CATEGORY_ITEMS = {
-  futsal: {
-    heading: 'Kategori Lapangan Futsal',
-    items: [
-      { label: 'Futsal Pagi (06:00 – 11:00)', sub: 'Rp 100.000/jam', to: '/pesan?service=futsal&hour=6', badge: '06' },
-      { label: 'Futsal Siang (11:00 – 17:00)', sub: 'Rp 100.000/jam', to: '/pesan?service=futsal&hour=12', badge: '12' },
-      { label: 'Futsal Sore (17:00 – 19:00)', sub: 'Rp 150.000/jam', to: '/pesan?service=futsal&hour=17', badge: '17' },
-      { label: 'Futsal Prime Malam (19:00 – 22:00)', sub: 'Rp 150.000/jam', to: '/pesan?service=futsal&hour=19', badge: '19' },
-      { label: 'Futsal Larut (22:00 – 24:00)', sub: 'Rp 150.000/jam', to: '/pesan?service=futsal&hour=22', badge: '22' },
-      { label: 'Sparing Komunitas', sub: 'Durasi 2–3 jam', to: '/pesan?service=futsal&hour=20', badge: '2J' },
-      { label: 'Paket Akhir Pekan', sub: 'Sabtu & Minggu', to: '/pesan?service=futsal', badge: 'WK' },
-      { label: 'Hari Libur Nasional', sub: 'Tarif khusus libur', to: '/pesan?service=futsal', badge: 'HL' },
-    ],
-  },
-  serbaguna: {
-    heading: 'Kategori Gedung Serbaguna',
-    items: [
-      { label: 'Acara Keluarga & Syukuran', sub: 'Rp 300.000/jam', to: '/pesan?service=serbaguna&hour=9', badge: 'AC' },
-      { label: 'Senam Pagi Komunitas', sub: '06:00 – 10:00 WIB', to: '/pesan?service=serbaguna&hour=7', badge: 'SN' },
-      { label: 'Gathering & Rapat Warga', sub: 'Sound system siap', to: '/pesan?service=serbaguna&hour=13', badge: 'GT' },
-      { label: 'Resepsi / Hajatan Indoor', sub: 'Kapasitas luas', to: '/pesan?service=serbaguna&hour=10', badge: 'RS' },
-      { label: 'Bazar & Kegiatan Sekolah', sub: 'Parkir berpagar', to: '/pesan?service=serbaguna&hour=8', badge: 'BZ' },
-      { label: 'Latihan Ekskul & Pensi', sub: 'Panggung & mic', to: '/pesan?service=serbaguna&hour=15', badge: 'EX' },
-    ],
-  },
-};
-
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [categoryOpen, setCategoryOpen] = useState(false);
   const [activeCategoryTab, setActiveCategoryTab] = useState('futsal');
-  const [quickCode, setQuickCode] = useState('');
+  
   const [notifOpen, setNotifOpen] = useState(false);
   const [notifTab, setNotifTab] = useState('semua');
   const [notifications, setNotifications] = useState(STATIC_NOTIFICATIONS);
@@ -487,16 +486,6 @@ export default function Navbar() {
     key === 'semua' ? notifications.length : notifications.filter((n) => n.type === key).length;
   const visibleNotifs = notifications.filter((n) => notifTab === 'semua' || n.type === notifTab);
 
-  const handleSearchSubmit = (e) => {
-    e.preventDefault();
-    const q = quickCode.trim();
-    if (!q) {
-      window.location.href = '/qris';
-      return;
-    }
-    window.location.href = `/qris?q=${encodeURIComponent(q)}`;
-  };
-
   if (isAdmin) {
     return (
       <header className="sticky top-0 z-40 bg-white border-b border-slate-200 shadow-xs">
@@ -541,20 +530,10 @@ export default function Navbar() {
               </span>
             </Link>
 
-            {/* Center Search Pill */}
-            <form onSubmit={handleSearchSubmit} className="hidden sm:flex flex-1 max-w-2xl">
-              <div className="relative w-full">
-                <Search className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  type="text"
-                  value={quickCode}
-                  onChange={(e) => setQuickCode(e.target.value)}
-                  placeholder={t('searchPlaceholder')}
-                  aria-label={t('searchPlaceholder')}
-                  className="w-full h-10 pl-10 pr-4 rounded-full bg-white border border-slate-200 text-xs sm:text-sm text-[#1a2029] placeholder:text-slate-400 focus:border-[#00a223] focus:outline-none transition-colors shadow-[0_1px_2px_rgba(26,32,41,0.04)]"
-                />
-              </div>
-            </form>
+            {/* Center Search Pill — live dropdown kategori */}
+            <div className="hidden sm:flex flex-1 max-w-2xl">
+              <NavbarSearch t={t} />
+            </div>
 
             {/* Right Utility Group */}
             <div className="flex items-center gap-2 sm:gap-3 shrink-0">
@@ -893,26 +872,10 @@ export default function Navbar() {
             </div>
           </div>
 
-          {/* Mobile Search Bar */}
-          <form onSubmit={handleSearchSubmit} className="sm:hidden pb-2.5">
-            <div className="relative w-full">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                value={quickCode}
-                onChange={(e) => setQuickCode(e.target.value)}
-                placeholder={t('searchPlaceholderMobile')}
-                aria-label={t('searchPlaceholderMobile')}
-                className="w-full h-9 pl-9 pr-14 rounded-full bg-[#f2f4f7] border border-slate-200 text-xs text-[#1a2029] placeholder:text-slate-400 focus:bg-white focus:border-[#00a223] focus:outline-none"
-              />
-              <button
-                type="submit"
-                className="absolute right-1 top-1/2 -translate-y-1/2 h-7 px-3 rounded-full bg-[#00a223] text-white text-[11px] font-bold"
-              >
-                Cek
-              </button>
-            </div>
-          </form>
+          {/* Mobile Search Bar — live dropdown kategori */}
+          <div className="sm:hidden pb-2.5">
+            <NavbarSearch t={t} variant="mobile" />
+          </div>
 
         </div>
 
