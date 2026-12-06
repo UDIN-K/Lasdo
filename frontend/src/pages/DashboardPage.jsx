@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
   RefreshCw,
   LogOut,
@@ -10,8 +10,13 @@ import {
   Mail,
   KeyRound,
   ChevronRight,
+  ChevronDown,
+  Loader2,
+  Save,
+  X,
 } from 'lucide-react';
 import { account } from '../services/appwrite';
+import { fetchProfile, updateProfile } from '../services/api';
 
 const PROVIDER_LABELS = {
   github: 'GitHub',
@@ -31,12 +36,39 @@ const MONTHS_ID = [
  * Guard: tanpa sesi Appwrite aktif, user dilempar ke /masuk sebelum render.
  */
 export default function DashboardPage() {
-  const navigate = useNavigate();
   const [user, setUser] = useState(null);
   const [provider, setProvider] = useState('');
   const [checking, setChecking] = useState(true);
   const [signingOut, setSigningOut] = useState(false);
+  const [profile, setProfile] = useState(null);
+  const [editOpen, setEditOpen] = useState(false);
+  const [editName, setEditName] = useState('');
+  const [editPhone, setEditPhone] = useState('');
+  const [profileLoading, setProfileLoading] = useState(false);
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [profileError, setProfileError] = useState('');
+  const [profileSaved, setProfileSaved] = useState(false);
   const ran = useRef(false);
+  const editRef = useRef(null);
+
+  // Tutup dropdown edit profil kalau klik di luar / tekan Esc.
+  useEffect(() => {
+    if (!editOpen) return undefined;
+    const handleClickOutside = (e) => {
+      if (editRef.current && !editRef.current.contains(e.target)) {
+        setEditOpen(false);
+      }
+    };
+    const handleEsc = (e) => {
+      if (e.key === 'Escape') setEditOpen(false);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, [editOpen]);
 
   useEffect(() => {
     if (ran.current) return undefined;
@@ -74,6 +106,67 @@ export default function DashboardPage() {
     window.location.replace('/masuk');
   };
 
+  const openEditProfile = async () => {
+    setEditOpen(true);
+    setProfileError('');
+    setProfileSaved(false);
+    setProfileLoading(true);
+    // Isi cepat dari cache lokal, lalu segarkan dari server.
+    const cached = (() => {
+      try {
+        return JSON.parse(localStorage.getItem('lasdo_customer') || 'null');
+      } catch {
+        return null;
+      }
+    })();
+    setEditName((cached && cached.name) || user.name || '');
+    setEditPhone((cached && cached.phone) || '');
+    try {
+      const fresh = await fetchProfile();
+      setEditName(fresh.name || '');
+      setEditPhone(fresh.phone || '');
+    } catch (err) {
+      // Tetap pakai data cache kalau server gagal (mis. sesi kedaluwarsa).
+      setProfileError(err.message || 'Gagal memuat profil terbaru; memakai data tersimpan.');
+    } finally {
+      setProfileLoading(false);
+    }
+  };
+
+  const saveProfile = async (e) => {
+    e.preventDefault();
+    setProfileSaving(true);
+    setProfileError('');
+    setProfileSaved(false);
+    try {
+      const nextName = editName.trim();
+      if (!nextName) {
+        throw new Error('Nama tampilan tidak boleh kosong.');
+      }
+      const updated = await updateProfile({ name: nextName, phone: editPhone.trim() });
+      const current = (() => {
+        try {
+          return JSON.parse(localStorage.getItem('lasdo_customer') || 'null') || {};
+        } catch {
+          return {};
+        }
+      })();
+      const merged = { ...current, ...updated };
+      localStorage.setItem('lasdo_customer', JSON.stringify(merged));
+      setProfile(merged);
+      window.dispatchEvent(new Event('lasdo:customer-updated'));
+      setProfileSaved(true);
+      window.setTimeout(() => {
+        setEditOpen(false);
+        setProfileSaved(false);
+      }, 900);
+    } catch (err) {
+      setProfileError(err.message || 'Gagal menyimpan perubahan.');
+    } finally {
+      setProfileSaving(false);
+    }
+  };
+
   if (checking) {
     return (
       <div className="min-h-screen bg-[#f6f7f9] flex flex-col items-center justify-center">
@@ -85,9 +178,11 @@ export default function DashboardPage() {
   if (!user) return null;
 
   // Default: nama dari aplikasi OAuth (Google/Discord/GitHub); kalau kosong
-  // (mis. login email) pakai huruf pertama email.
+  // (mis. login email) pakai huruf pertama email. Profil tersimpan menang.
   const displayName =
-    user.name || (user.email ? user.email.charAt(0).toUpperCase() : 'Pengguna');
+    (profile && profile.name) ||
+    user.name ||
+    (user.email ? user.email.charAt(0).toUpperCase() : 'Pengguna');
   const memberSince = (() => {
     const raw = user.$createdAt || user.registration;
     if (!raw) return '-';
@@ -111,13 +206,102 @@ export default function DashboardPage() {
               <p className="font-heading text-sm font-extrabold truncate">{displayName}</p>
               <p className="text-xs text-slate-500 truncate">{user.email || '-'}</p>
             </div>
-            <button
-              type="button"
-              onClick={() => navigate('/?akun=edit')}
-              className="shrink-0 h-8 px-3.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 transition-colors cursor-pointer"
-            >
-              Edit Profil
-            </button>
+            {/* Dropdown Edit Profil — tidak pindah halaman */}
+            <div className="relative shrink-0" ref={editRef}>
+              <button
+                type="button"
+                onClick={openEditProfile}
+                aria-expanded={editOpen}
+                className="flex items-center gap-1 h-8 px-3.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 transition-colors cursor-pointer"
+              >
+                <span>Edit Profil</span>
+                <ChevronDown className={`w-3.5 h-3.5 transition-transform ${editOpen ? 'rotate-180' : ''}`} />
+              </button>
+
+              {editOpen && (
+                <div className="absolute right-0 top-full mt-2 w-[min(86vw,320px)] bg-white rounded-2xl border border-slate-200 shadow-2xl p-4 z-50 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs font-extrabold text-[#1a2029]">Edit Profil</p>
+                    <button
+                      type="button"
+                      onClick={() => setEditOpen(false)}
+                      aria-label="Tutup edit profil"
+                      className="p-1 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+
+                  <form onSubmit={saveProfile} className="space-y-3">
+                    <div>
+                      <label className="block text-[10px] font-bold uppercase tracking-wide text-slate-400 mb-1">
+                        Nama tampilan
+                      </label>
+                      <input
+                        type="text"
+                        value={editName}
+                        onChange={(e) => {
+                          setEditName(e.target.value);
+                          setProfileSaved(false);
+                        }}
+                        maxLength={50}
+                        required
+                        disabled={profileLoading}
+                        placeholder="Contoh: Syafri"
+                        className="w-full h-9 px-3 rounded-lg bg-[#f6f7f9] border border-slate-200 text-xs font-semibold focus:border-[#00a223] focus:bg-white focus:outline-none transition-colors disabled:text-slate-400"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[10px] font-bold uppercase tracking-wide text-slate-400 mb-1">
+                        Nomor telepon (opsional)
+                      </label>
+                      <input
+                        type="tel"
+                        value={editPhone}
+                        onChange={(e) => {
+                          setEditPhone(e.target.value);
+                          setProfileSaved(false);
+                        }}
+                        maxLength={20}
+                        disabled={profileLoading}
+                        placeholder="08xxxxxxxxxx"
+                        className="w-full h-9 px-3 rounded-lg bg-[#f6f7f9] border border-slate-200 text-xs font-semibold focus:border-[#00a223] focus:bg-white focus:outline-none transition-colors disabled:text-slate-400"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[10px] font-bold uppercase tracking-wide text-slate-400 mb-1">
+                        Email (tidak bisa diubah)
+                      </label>
+                      <p className="text-xs font-semibold text-slate-500 truncate">{user.email || '-'}</p>
+                    </div>
+
+                    {profileLoading && (
+                      <p className="flex items-center gap-1.5 text-[11px] font-bold text-slate-400">
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        <span>Memuat profil...</span>
+                      </p>
+                    )}
+                    {profileError && (
+                      <p className="text-[11px] font-bold text-[#df2929] leading-snug">{profileError}</p>
+                    )}
+                    {profileSaved && (
+                      <p className="text-[11px] font-bold text-[#006115] leading-snug">Profil tersimpan.</p>
+                    )}
+
+                    <button
+                      type="submit"
+                      disabled={profileSaving || profileLoading || !editName.trim()}
+                      className="w-full h-9 rounded-full bg-[#00a223] hover:bg-[#006115] disabled:bg-slate-300 disabled:hover:bg-slate-300 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    >
+                      {profileSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+                      <span>{profileSaving ? 'Menyimpan...' : 'Simpan Perubahan'}</span>
+                    </button>
+                  </form>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
