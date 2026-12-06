@@ -79,15 +79,21 @@ function isBankTransferMethod(method) {
 export default function QrisLookupSection({ prefillCode }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const [accountName, setAccountName] = useState('Lasdo Family Futsal');
+  const [accountPhone, setAccountPhone] = useState('');
+  const [myOrder, setMyOrder] = useState(null);
+  const [myOrderLoading, setMyOrderLoading] = useState(false);
 
   useEffect(() => {
     const syncAccount = () => {
       try {
         const cached = JSON.parse(localStorage.getItem('lasdo_customer') || 'null');
         const name = cached && typeof cached.name === 'string' ? cached.name.trim() : '';
+        const phone = cached && typeof cached.phone === 'string' ? cached.phone.trim() : '';
         setAccountName(name || 'Lasdo Family Futsal');
+        setAccountPhone(phone);
       } catch {
         setAccountName('Lasdo Family Futsal');
+        setAccountPhone('');
       }
     };
     syncAccount();
@@ -98,6 +104,30 @@ export default function QrisLookupSection({ prefillCode }) {
       window.removeEventListener('storage', syncAccount);
     };
   }, []);
+
+  // Auto-cari pesanan milik akun yang sedang login (via nomor WhatsApp tersimpan).
+  useEffect(() => {
+    if (!accountPhone) {
+      setMyOrder(null);
+      return;
+    }
+    let cancelled = false;
+    setMyOrderLoading(true);
+    lookupBooking(accountPhone)
+      .then((data) => {
+        if (cancelled) return;
+        setMyOrder(data && data.booking_code ? data : null);
+      })
+      .catch(() => {
+        if (!cancelled) setMyOrder(null);
+      })
+      .finally(() => {
+        if (!cancelled) setMyOrderLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [accountPhone]);
   const urlQuery = searchParams.get('q') || '';
 
   const [query, setQuery] = useState(urlQuery || prefillCode || 'LFF-2611-001');
@@ -236,20 +266,53 @@ export default function QrisLookupSection({ prefillCode }) {
                   </Link>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2.5">
-                  <div className="rounded-xl bg-[#f2f4f7] px-3 py-2.5">
-                    <span className="text-[11px] text-slate-500 block">Jam Buka</span>
-                    <span className="text-xs font-extrabold text-[#1a2029] tabular-nums">
-                      06:00 – 24:00
-                    </span>
+                {accountPhone ? (
+                  <button
+                    type="button"
+                    onClick={() => loadByQuery(accountPhone, true)}
+                    className="w-full text-left rounded-xl bg-[#e7f7ec]/60 border border-[#bfe3c9] px-3 py-2.5 hover:bg-[#e7f7ec] transition-colors cursor-pointer"
+                  >
+                    <span className="text-[11px] text-slate-500 block">Pesanan aktif kamu</span>
+                    {myOrderLoading ? (
+                      <span className="text-xs font-bold text-slate-500">Mencari pesanan…</span>
+                    ) : myOrder ? (
+                      <>
+                        <span className="text-xs font-extrabold text-[#1a2029] font-mono block truncate">
+                          {myOrder.booking_code}
+                        </span>
+                        <span className="text-[11px] text-slate-500 block truncate">
+                          {myOrder.date} • {formatHour(myOrder.start_hour)} – {formatHour(myOrder.end_hour)}
+                        </span>
+                        <span
+                          className={`text-[11px] font-bold ${
+                            myOrder.payment_status === 'Lunas' ? 'text-[#006115]' : 'text-amber-700'
+                          }`}
+                        >
+                          {myOrder.payment_status}
+                        </span>
+                      </>
+                    ) : (
+                      <span className="text-xs font-bold text-slate-500">
+                        Belum ada pesanan — klik untuk cari
+                      </span>
+                    )}
+                  </button>
+                ) : (
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div className="rounded-xl bg-[#f2f4f7] px-3 py-2.5">
+                      <span className="text-[11px] text-slate-500 block">Jam Buka</span>
+                      <span className="text-xs font-extrabold text-[#1a2029] tabular-nums">
+                        06:00 – 24:00
+                      </span>
+                    </div>
+                    <div className="rounded-xl bg-[#f2f4f7] px-3 py-2.5">
+                      <span className="text-[11px] text-slate-500 block">QRIS NMID</span>
+                      <span className="text-xs font-extrabold text-[#1a2029] font-mono truncate block">
+                        ID102026110015099
+                      </span>
+                    </div>
                   </div>
-                  <div className="rounded-xl bg-[#f2f4f7] px-3 py-2.5">
-                    <span className="text-[11px] text-slate-500 block">QRIS NMID</span>
-                    <span className="text-xs font-extrabold text-[#1a2029] font-mono truncate block">
-                      110015099
-                    </span>
-                  </div>
-                </div>
+                )}
 
                 <div className="rounded-2xl border border-slate-200 p-3.5 space-y-3">
                   <div className="flex items-center justify-between gap-2">
