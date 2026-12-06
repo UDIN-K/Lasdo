@@ -9,6 +9,7 @@ const {
 const { generateBookingCode } = require('../utils/bookingCodeGenerator');
 const { getPricing } = require('./pricingService');
 const { calculateRentalPrice } = require('../utils/priceCalculator');
+const { deriveBookingFeatures } = require('./mlFeatures');
 const {
   expireBookingIfNeeded,
   sweepExpiredBookings,
@@ -276,6 +277,8 @@ async function createBooking(payload) {
     start_hour: startH,
     duration: dur,
     end_hour: endH,
+    // Kolom turunan untuk dataset ML — harus sama dengan list_kolom.json tim DS.
+    ...deriveBookingFeatures({ date, start_hour: startH, end_hour: endH, service_type: validService }),
     locked_price_per_hour: priceResult.lockedPricePerHour,
     total_price: priceResult.totalPrice,
     booking_status: 'Menunggu Konfirmasi',
