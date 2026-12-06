@@ -1,4 +1,4 @@
-const { tablesDB, sdk, DATABASE_ID, TABLES, listAll, listOne } = require('../db/tablesdb');
+const { tablesDB, sdk, DATABASE_ID, TABLES, listAll } = require('../db/tablesdb');
 const {
   OPERATIONAL_HOURS,
   BOOKING_STATUSES,
@@ -9,6 +9,11 @@ const {
 const { generateBookingCode } = require('../utils/bookingCodeGenerator');
 const { getPricing } = require('./pricingService');
 const { calculateRentalPrice } = require('../utils/priceCalculator');
+const {
+  expireBookingIfNeeded,
+  sweepExpiredBookings,
+  withPaymentDeadline,
+} = require('./paymentExpiry');
 
 // Validasi format nomor HP Indonesia (+62 / 62 / 08, min 9 digit, max 14 digit)
 function isValidIndonesianPhone(phone) {
@@ -155,12 +160,23 @@ async function createBooking(payload) {
 
   // 6. Pencegahan Bentrok Jadwal (Schedule Clash Prevention)
   // Bentrok jika: existing.start_hour < newEnd && existing.end_hour > newStart
-  const conflictingBooking = await listOne(TABLES.bookings, [
+  // Pesanan "Belum Bayar" yang sudah lewat timeout 10 menit dianggap hangus:
+  // slotnya dilepas (baris ditandai Dibatalkan) supaya bisa dipesan orang lain.
+  const overlappingBookings = await listAll(TABLES.bookings, [
     sdk.Query.equal('date', date),
     sdk.Query.notEqual('booking_status', 'Dibatalkan'),
     sdk.Query.lessThan('start_hour', endH),
     sdk.Query.greaterThan('end_hour', startH),
   ]);
+
+  let conflictingBooking = null;
+  for (const candidate of overlappingBookings) {
+    const wasExpired = await expireBookingIfNeeded(candidate);
+    if (!wasExpired) {
+      conflictingBooking = candidate;
+      break;
+    }
+  }
 
   if (conflictingBooking) {
     const clashService = conflictingBooking.service_type === 'futsal' ? 'Futsal' : 'Gedung Serbaguna';
@@ -188,6 +204,8 @@ async function createBooking(payload) {
   const virtualAccountNumber =
     normalizedPaymentMethod === 'Transfer Bank' ? BANK_TRANSFER_INFO.virtualAccount : '';
   const now = new Date().toISOString();
+  // Deadline bayar 10 menit sejak created_at dihitung otomatis oleh paymentExpiry
+  // (tidak menambah kolom baru di tabel, jadi aman dengan skema saat ini).
 
   const createdRow = await tablesDB.createRow(DATABASE_ID, TABLES.bookings, sdk.ID.unique(), {
     booking_code: bookingCode,
@@ -210,10 +228,10 @@ async function createBooking(payload) {
     updated_at: now,
   });
 
-  const createdBooking = {
+  const createdBooking = withPaymentDeadline({
     ...createdRow,
     id: createdRow.$id,
-  };
+  });
   delete createdBooking.$id;
 
   return {
@@ -255,32 +273,37 @@ async function lookupBooking(query) {
   for (const row of [...byCode, ...byPhone, ...byPhone2]) {
     dedupe.set(row.id, row);
   }
-  const matches = [...dedupe.values()].sort((a, b) => {
+  const sorted = [...dedupe.values()].sort((a, b) => {
     if (a.date !== b.date) return a.date < b.date ? 1 : -1;
     if (a.start_hour !== b.start_hour) return b.start_hour - a.start_hour;
     return a.id < b.id ? 1 : -1;
   });
 
-  if (!matches || matches.length === 0) {
+  if (!sorted || sorted.length === 0) {
     return null;
   }
+
+  // Sapu kedaluwarsa supaya status yang tampil akurat & slot bebas lagi.
+  const matches = await sweepExpiredBookings(sorted);
 
   const booking = matches[0];
 
   return {
-    ...booking,
-    matches: matches.map((b) => ({
-      ...b,
-      paymentDetails: buildPaymentDetails(b),
-      qrisDetails: {
-        merchantName: 'Lasdo Family Futsal',
-        nmid: 'ID102026110015099',
-        bookingCode: b.booking_code,
-        amount: b.total_price,
-        paymentStatus: b.payment_status,
-        bookingStatus: b.booking_status,
-      },
-    })),
+    ...withPaymentDeadline(booking),
+    matches: matches.map((b) =>
+      withPaymentDeadline({
+        ...b,
+        paymentDetails: buildPaymentDetails(b),
+        qrisDetails: {
+          merchantName: 'Lasdo Family Futsal',
+          nmid: 'ID102026110015099',
+          bookingCode: b.booking_code,
+          amount: b.total_price,
+          paymentStatus: b.payment_status,
+          bookingStatus: b.booking_status,
+        },
+      })
+    ),
     paymentDetails: buildPaymentDetails(booking),
     qrisDetails: {
       merchantName: 'Lasdo Family Futsal',
@@ -311,7 +334,9 @@ async function getAllBookings(filters = {}) {
     queries.push(sdk.Query.equal('date', date));
   }
 
-  let bookings = await listAll(TABLES.bookings, queries);
+  let bookings = await sweepExpiredBookings(
+    await listAll(TABLES.bookings, queries)
+  );
 
   if (search && search.trim()) {
     const term = search.trim();
@@ -405,7 +430,9 @@ async function updateBookingStatus(id, updateData) {
 async function getRecentBookings(limit = 8) {
   const safeLimit = Math.min(Math.max(parseInt(limit, 10) || 8, 1), 20);
   const rows = (
-    await listAll(TABLES.bookings, [sdk.Query.notEqual('booking_status', 'Dibatalkan')])
+    await sweepExpiredBookings(
+      await listAll(TABLES.bookings, [sdk.Query.notEqual('booking_status', 'Dibatalkan')])
+    )
   )
     .sort((a, b) => {
       if (a.created_at !== b.created_at) return a.created_at < b.created_at ? 1 : -1;

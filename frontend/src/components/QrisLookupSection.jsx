@@ -76,12 +76,45 @@ function isBankTransferMethod(method) {
   return String(method || '').toLowerCase().includes('transfer');
 }
 
+// Timeout pembayaran 10 menit (selaras backend services/paymentExpiry.js).
+const PAYMENT_TIMEOUT_MINUTES = 10;
+
+function getPaymentDeadlineMs(booking) {
+  if (!booking) return null;
+  const explicit = booking.payment_expires_at ? Date.parse(booking.payment_expires_at) : NaN;
+  if (!Number.isNaN(explicit)) return explicit;
+  const createdAt = booking.created_at ? Date.parse(booking.created_at) : NaN;
+  if (!Number.isNaN(createdAt)) return createdAt + PAYMENT_TIMEOUT_MINUTES * 60 * 1000;
+  return null;
+}
+
+function isPaymentTimedOut(booking, nowTs = Date.now()) {
+  if (!booking) return false;
+  if (booking.booking_status === 'Dibatalkan') return false;
+  if (booking.payment_status !== 'Belum Bayar') return false;
+  const deadline = getPaymentDeadlineMs(booking);
+  return deadline !== null && nowTs >= deadline;
+}
+
+function formatPaymentCountdown(ms) {
+  const totalSeconds = Math.max(0, Math.ceil(ms / 1000));
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+}
+
 export default function QrisLookupSection({ prefillCode }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const [accountName, setAccountName] = useState('Lasdo Family Futsal');
   const [accountPhone, setAccountPhone] = useState('');
   const [myOrder, setMyOrder] = useState(null);
   const [myOrderLoading, setMyOrderLoading] = useState(false);
+  const [nowTs, setNowTs] = useState(() => Date.now());
+
+  useEffect(() => {
+    const id = setInterval(() => setNowTs(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
 
   useEffect(() => {
     const syncAccount = () => {
@@ -232,6 +265,27 @@ export default function QrisLookupSection({ prefillCode }) {
   const unpaidCount = orders.filter((o) => o.payment_status === 'Belum Bayar').length;
   const paidCount = orders.filter((o) => o.payment_status === 'Lunas').length;
 
+  // Countdown timeout pembayaran 10 menit (backend menandai Dibatalkan setelah lewat).
+  const myOrderDeadline = myOrder ? getPaymentDeadlineMs(myOrder) : null;
+  const myTimedOut = isPaymentTimedOut(myOrder, nowTs);
+  const myCountdown =
+    myOrder &&
+    myOrderDeadline !== null &&
+    !myTimedOut &&
+    myOrder.payment_status === 'Belum Bayar'
+      ? formatPaymentCountdown(myOrderDeadline - nowTs)
+      : null;
+
+  const activeOrderDeadline = activeOrder ? getPaymentDeadlineMs(activeOrder) : null;
+  const activeTimedOut = isPaymentTimedOut(activeOrder, nowTs);
+  const activeCountdown =
+    activeOrder &&
+    activeOrderDeadline !== null &&
+    !activeTimedOut &&
+    activeOrder.payment_status === 'Belum Bayar'
+      ? formatPaymentCountdown(activeOrderDeadline - nowTs)
+      : null;
+
   return (
     <section id="qris" className="py-6 sm:py-8 bg-white min-h-[70vh]">
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
@@ -285,10 +339,18 @@ export default function QrisLookupSection({ prefillCode }) {
                         </span>
                         <span
                           className={`text-[11px] font-bold ${
-                            myOrder.payment_status === 'Lunas' ? 'text-[#006115]' : 'text-amber-700'
+                            myOrder.payment_status === 'Lunas'
+                              ? 'text-[#006115]'
+                              : myTimedOut
+                              ? 'text-red-700'
+                              : 'text-amber-700'
                           }`}
                         >
-                          {myOrder.payment_status}
+                          {myOrder.payment_status === 'Lunas'
+                            ? myOrder.payment_status
+                            : myTimedOut
+                            ? 'Kedaluwarsa — slot jam bebas'
+                            : `Sisa ${myCountdown}`}
                         </span>
                       </>
                     ) : (
@@ -708,6 +770,14 @@ export default function QrisLookupSection({ prefillCode }) {
                             {isBankTransferMethod(activeOrder.payment_method) ? '2. Transfer' : '2. QRIS'}
                           </span>
                           <span className="text-slate-600">{activeOrder.payment_status}</span>
+                          {activeCountdown && (
+                            <span className="text-amber-700 font-bold tabular-nums block">
+                              Bayar dalam {activeCountdown}
+                            </span>
+                          )}
+                          {activeTimedOut && (
+                            <span className="text-red-700 font-bold block">Waktu bayar habis</span>
+                          )}
                         </div>
                         <div
                           className={`p-2 ${
@@ -788,7 +858,10 @@ export default function QrisLookupSection({ prefillCode }) {
                             ) : (
                               <>
                                 <Clock className="w-3.5 h-3.5 text-amber-600" />
-                                <span className="text-amber-700">Menunggu Transfer Bank</span>
+                                <span className="text-amber-700">
+                                  {activeTimedOut ? 'Waktu bayar habis' : 'Menunggu Transfer Bank'}
+                                  {activeCountdown ? ` • ${activeCountdown}` : ''}
+                                </span>
                               </>
                             )}
                           </div>
@@ -860,7 +933,10 @@ export default function QrisLookupSection({ prefillCode }) {
                           ) : (
                             <>
                               <Clock className="w-3.5 h-3.5 text-amber-600" />
-                              <span className="text-amber-700">Menunggu Pembayaran</span>
+                              <span className="text-amber-700">
+                                {activeTimedOut ? 'Waktu bayar habis' : 'Menunggu Pembayaran'}
+                                {activeCountdown ? ` • ${activeCountdown}` : ''}
+                              </span>
                             </>
                           )}
                         </div>

@@ -3,13 +3,16 @@ const { OPERATIONAL_HOURS } = require('../config/constants');
 const { isWeekend, getHolidayInfo } = require('../utils/holidayHelper');
 const { getPricing } = require('./pricingService');
 const { calculateRentalPrice } = require('../utils/priceCalculator');
+const { sweepExpiredBookings } = require('./paymentExpiry');
 
 async function getDailySchedule(dateStr) {
-  // Ambil semua booking aktif di tanggal tersebut
-  const activeBookings = await listAll(TABLES.bookings, [
+  // Ambil semua booking aktif di tanggal tersebut. Pesanan yang belum dibayar
+  // dan sudah lewat timeout 10 menit otomatis dibatalkan & slotnya bebas lagi.
+  const rawBookings = await listAll(TABLES.bookings, [
     sdk.Query.equal('date', dateStr),
     sdk.Query.notEqual('booking_status', 'Dibatalkan'),
   ]);
+  const activeBookings = await sweepExpiredBookings(rawBookings);
 
   const weekend = isWeekend(dateStr);
   const holiday = getHolidayInfo(dateStr);
