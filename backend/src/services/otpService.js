@@ -73,6 +73,16 @@ async function issueOtp(rawEmail) {
     throw err;
   }
 
+  // Bersihkan sisa OTP kedaluwarsa milik email ini (tidak ada gunanya,
+  // langsung hancurkan agar tabel otp_codes tetap kecil).
+  const stale = await tablesDB.listRows(DATABASE_ID, TABLES.otpCodes, [
+    sdk.Query.equal('email', email),
+    sdk.Query.lessThan('expires_at', new Date().toISOString()),
+  ]);
+  for (const row of stale.rows || []) {
+    await tablesDB.deleteRow(DATABASE_ID, TABLES.otpCodes, row.$id).catch(() => {});
+  }
+
   // Kode 6 angka, crypto aman
   const code = String(crypto.randomInt(100000, 1000000));
   const expiresAt = new Date(Date.now() + OTP_TTL_MINUTES * 60 * 1000).toISOString();
@@ -121,6 +131,8 @@ async function verifyOtp(rawEmail, rawCode) {
   }
 
   if (new Date(otp.expires_at).getTime() < Date.now()) {
+    // Kedaluwarsa: hancurkan juga agar row OTP mati tidak menumpuk di DB.
+    await tablesDB.deleteRow(DATABASE_ID, TABLES.otpCodes, otp.id);
     const err = new Error('Kode OTP sudah kedaluwarsa. Silakan minta kode baru.');
     err.statusCode = 400;
     throw err;
