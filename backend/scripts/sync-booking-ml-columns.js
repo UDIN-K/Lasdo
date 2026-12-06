@@ -25,35 +25,86 @@ const ML_BOOLEAN_COLUMNS = [
   'is_libur_nasional',
 ];
 
-async function existingKeys() {
-  const cols = await tablesDB.listColumns(DATABASE_ID, TABLES.bookings);
-  return new Set((cols.columns || cols.rows || []).map((c) => c.key));
+const PROJECT_ID = process.env.APPWRITE_PROJECT_ID || '6b12ee150021c729a656';
+const ENDPOINT =
+  process.env.APPWRITE_ENDPOINT || 'https://sgp.cloud.appwrite.io/v1';
+const API_KEY = process.env.APPWRITE_API_KEY || process.env.APPWRITE_FUNCTION_API_KEY;
+
+// node-appwrite 32 tak lagi punya method attribute schema — pakai REST TablesDB.
+async function listColumns() {
+  const res = await fetch(
+    `${ENDPOINT}/tablesdb/${DATABASE_ID}/tables/${TABLES.bookings}/columns`,
+    {
+      headers: {
+        'X-Appwrite-Project': PROJECT_ID,
+        'X-Appwrite-Key': API_KEY,
+      },
+    }
+  );
+  if (!res.ok) throw new Error(`listColumns gagal: HTTP ${res.status}`);
+  const body = await res.json();
+  return body.columns || [];
+}
+
+async function createColumn(type, payload) {
+  const res = await fetch(
+    `${ENDPOINT}/tablesdb/${DATABASE_ID}/tables/${TABLES.bookings}/columns/${type}`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Appwrite-Project': PROJECT_ID,
+        'X-Appwrite-Key': API_KEY,
+      },
+      body: JSON.stringify(payload),
+    }
+  );
+  const body = await res.json().catch(() => ({}));
+  if (res.status === 409) {
+    console.log(`[=] kolom ${payload.key} sudah ada`);
+    return null;
+  }
+  if (!res.ok) {
+    throw new Error(
+      `create column ${payload.key} gagal: HTTP ${res.status} ${body.message || ''}`
+    );
+  }
+  return body;
+}
+
+async function waitColumnReady(key, timeoutMs = 60000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const col = (await listColumns()).find((c) => c.key === key);
+    if (col && col.status === 'available') return true;
+    await new Promise((r) => setTimeout(r, 3000));
+  }
+  return false;
 }
 
 async function ensureAttributes() {
-  const keys = await existingKeys();
+  const existing = await listColumns();
+  const keys = new Set(existing.map((c) => c.key));
   for (const col of ML_STRING_COLUMNS) {
     if (keys.has(col.key)) continue;
-    await tablesDB.createStringAttribute(
-      DATABASE_ID,
-      TABLES.bookings,
-      col.key,
-      col.size,
-      false,
-      null
+    await createColumn('string', {
+      key: col.key,
+      size: col.size,
+      required: false,
+      default: null,
+    });
+    const ready = await waitColumnReady(col.key);
+    console.log(
+      `[+] kolom string dibuat: ${col.key}${ready ? '' : ' (masih processing — ulangi script)'}`
     );
-    console.log(`[+] kolom string dibuat: ${col.key}`);
   }
   for (const key of ML_BOOLEAN_COLUMNS) {
     if (keys.has(key)) continue;
-    await tablesDB.createBooleanAttribute(
-      DATABASE_ID,
-      TABLES.bookings,
-      key,
-      false,
-      null
+    await createColumn('boolean', { key, required: false, default: null });
+    const ready = await waitColumnReady(key);
+    console.log(
+      `[+] kolom boolean dibuat: ${key}${ready ? '' : ' (masih processing — ulangi script)'}`
     );
-    console.log(`[+] kolom boolean dibuat: ${key}`);
   }
 }
 
