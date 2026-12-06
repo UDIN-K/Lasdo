@@ -278,6 +278,13 @@ export default function QrisLookupSection({ prefillCode }) {
 
   const activeOrderDeadline = activeOrder ? getPaymentDeadlineMs(activeOrder) : null;
   const activeTimedOut = isPaymentTimedOut(activeOrder, nowTs);
+  // Pesanan hangus juga tampil sebagai kedaluwarsa setelah backend menandai
+  // 'Dibatalkan' (sweep 10 menit) — belum bayar + status batal = slot bebas.
+  const activePaymentExpired =
+    activeTimedOut ||
+    (activeOrder &&
+      activeOrder.payment_status === 'Belum Bayar' &&
+      activeOrder.booking_status === 'Dibatalkan');
   const activeRemainingMs =
     activeOrder && activeOrderDeadline !== null && activeOrder.payment_status === 'Belum Bayar' && !activeTimedOut
       ? activeOrderDeadline - nowTs
@@ -871,7 +878,7 @@ export default function QrisLookupSection({ prefillCode }) {
                           </div>
                         </div>
                       </div>
-                    ) : activeTimedOut ? (
+                    ) : activePaymentExpired ? (
                       <div className="py-1">
                         <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-left space-y-3">
                           <div className="flex items-center gap-2 text-red-800 font-bold text-sm">
