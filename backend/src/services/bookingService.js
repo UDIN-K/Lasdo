@@ -433,7 +433,7 @@ async function getRecentBookings(limit = 8) {
     await sweepExpiredBookings(
       await listAll(TABLES.bookings, [sdk.Query.notEqual('booking_status', 'Dibatalkan')])
     )
-  )
+  ).filter((b) => b.booking_status !== 'Dibatalkan')
     .sort((a, b) => {
       if (a.created_at !== b.created_at) return a.created_at < b.created_at ? 1 : -1;
       return a.id < b.id ? 1 : -1;

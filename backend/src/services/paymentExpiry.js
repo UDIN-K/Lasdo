@@ -66,7 +66,9 @@ function withPaymentDeadline(booking) {
  * Idempoten: kalau tidak kedaluwarsa, tidak melakukan apa pun (return false).
  */
 async function expireBookingIfNeeded(booking) {
-  if (!booking || booking.payment_status !== 'Belum Bayar') return false;
+  // Sudah dibatalkan (termasuk oleh sweep sebelumnya) — tak perlu tulis lagi.
+  if (!booking || booking.booking_status === 'Dibatalkan') return false;
+  if (booking.payment_status !== 'Belum Bayar') return false;
   if (!isPaymentExpired(booking)) return false;
 
   await tablesDB.updateRow(DATABASE_ID, TABLES.bookings, booking.id, {
@@ -79,21 +81,18 @@ async function expireBookingIfNeeded(booking) {
 }
 
 /**
- * Sapu sekumpulan booking: kedaluwarsa dibatalkan, sisanya dikembalikan
- * sebagai daftar booking aktif. Sekuensial tapi batch kecil (<= total booking
- * per hari), dan hanya menulis baris yang benar-benar kedaluwarsa.
+ * Sapu sekumpulan booking: yang kedaluwarsa ditandai "Dibatalkan" di DB, lalu
+ * SEMUA baris dikembalikan (baris kedaluwarsa ikut supaya UI bisa menampilkan
+ * label "Kedaluwarsa"). Pemanggil yang hanya butuh slot aktif memfilter
+ * sendiri booking_status !== 'Dibatalkan'.
  */
 async function sweepExpiredBookings(bookings) {
-  const active = [];
   for (const booking of bookings) {
-    if (booking.payment_status !== 'Belum Bayar') {
-      active.push(booking);
-      continue;
+    if (booking.payment_status === 'Belum Bayar') {
+      await expireBookingIfNeeded(booking);
     }
-    const expired = await expireBookingIfNeeded(booking);
-    if (!expired) active.push(booking);
   }
-  return active;
+  return bookings;
 }
 
 module.exports = {

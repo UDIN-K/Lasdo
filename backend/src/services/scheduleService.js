@@ -12,7 +12,9 @@ async function getDailySchedule(dateStr) {
     sdk.Query.equal('date', dateStr),
     sdk.Query.notEqual('booking_status', 'Dibatalkan'),
   ]);
-  const activeBookings = await sweepExpiredBookings(rawBookings);
+  const activeBookings = (
+    await sweepExpiredBookings(rawBookings)
+  ).filter((b) => b.booking_status !== 'Dibatalkan');
 
   const weekend = isWeekend(dateStr);
   const holiday = getHolidayInfo(dateStr);
