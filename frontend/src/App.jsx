@@ -44,6 +44,76 @@ function RouteScrollMemory() {
   return null;
 }
 
+// Destinasi utama pelanggan yang tampil sebagai tab di dalam satu shell:
+// semua view selalu ter-mount, yang non-aktif disembunyikan, jadi state
+// (form, scroll, filter) tidak hilang saat ganti tab — tidak remount.
+const CUSTOMER_VIEW_PATHS = ['/', '/pesan', '/qris', '/fasilitas', '/bantuan'];
+
+function CustomerShell({
+  selectedDate,
+  onDateChange,
+  serviceType,
+  onServiceChange,
+  scheduleData,
+  isLoadingSchedule,
+  scheduleError,
+  onReloadSchedule,
+  qrisPrefillCode,
+  onBookingSuccess,
+  goTo,
+}) {
+  const { pathname } = useLocation();
+  const activePath = CUSTOMER_VIEW_PATHS.includes(pathname) ? pathname : '/';
+
+  return (
+    <div className="min-h-screen bg-white text-[#1a2029] flex flex-col font-sans pb-[68px] md:pb-0">
+      <Navbar />
+
+      <main className="flex-1">
+        <div hidden={activePath !== '/'}>
+          <HeroSection
+            selectedDate={selectedDate}
+            onDateChange={onDateChange}
+            serviceType={serviceType}
+            onServiceChange={onServiceChange}
+            scheduleData={scheduleData}
+            isLoadingSchedule={isLoadingSchedule}
+            scheduleError={scheduleError}
+            onReloadSchedule={onReloadSchedule}
+          />
+          <RecentBookingsSection />
+          <PackageStripSection />
+        </div>
+
+        <div hidden={activePath !== '/pesan'}>
+          <ScheduleSection
+            scheduleData={scheduleData}
+            isLoadingSchedule={isLoadingSchedule}
+            scheduleError={scheduleError}
+            onReloadSchedule={onReloadSchedule}
+            onBookingSuccess={onBookingSuccess}
+          />
+        </div>
+
+        <div hidden={activePath !== '/qris'}>
+          <QrisLookupSection prefillCode={qrisPrefillCode} />
+        </div>
+
+        <div hidden={activePath !== '/fasilitas'}>
+          <FacilitiesSection />
+        </div>
+
+        <div hidden={activePath !== '/bantuan'}>
+          <HelpCenterPage />
+        </div>
+      </main>
+
+      <ChatbotWidget />
+      <Footer onSwitchToAdmin={() => goTo('/admin')} />
+    </div>
+  );
+}
+
 export default function App() {
   const [qrisPrefillCode, setQrisPrefillCode] = useState('LFF-2611-001');
 
@@ -84,85 +154,21 @@ export default function App() {
       <RouteScrollMemory />
       <Routes>
         <Route
-          path="/"
+          path="*"
           element={
-            <div className="min-h-screen bg-white text-[#1a2029] flex flex-col font-sans pb-[68px] md:pb-0">
-              <Navbar />
-              <main className="flex-1">
-                <HeroSection
-                  selectedDate={selectedDate}
-                  onDateChange={setSelectedDate}
-                  serviceType={serviceType}
-                  onServiceChange={setServiceType}
-                  scheduleData={scheduleData}
-                  isLoadingSchedule={isLoadingSchedule}
-                  scheduleError={scheduleError}
-                  onReloadSchedule={loadSchedule}
-                />
-                <RecentBookingsSection />
-                <PackageStripSection />
-              </main>
-              <ChatbotWidget />
-              <Footer onSwitchToAdmin={() => goTo('/admin')} />
-            </div>
-          }
-        />
-        <Route
-          path="/pesan"
-          element={
-            <div className="min-h-screen bg-white text-[#1a2029] flex flex-col font-sans pb-[68px] md:pb-0">
-              <Navbar />
-              <main className="flex-1">
-                <ScheduleSection
-                  scheduleData={scheduleData}
-                  isLoadingSchedule={isLoadingSchedule}
-                  scheduleError={scheduleError}
-                  onReloadSchedule={loadSchedule}
-                  onBookingSuccess={handleBookingSuccess}
-                />
-              </main>
-              <ChatbotWidget />
-              <Footer onSwitchToAdmin={() => goTo('/admin')} />
-            </div>
-          }
-        />
-        <Route
-          path="/qris"
-          element={
-            <div className="min-h-screen bg-white text-[#1a2029] flex flex-col font-sans pb-[68px] md:pb-0">
-              <Navbar />
-              <main className="flex-1">
-                <QrisLookupSection prefillCode={qrisPrefillCode} />
-              </main>
-              <ChatbotWidget />
-              <Footer onSwitchToAdmin={() => goTo('/admin')} />
-            </div>
-          }
-        />
-        <Route
-          path="/fasilitas"
-          element={
-            <div className="min-h-screen bg-white text-[#1a2029] flex flex-col font-sans pb-[68px] md:pb-0">
-              <Navbar />
-              <main className="flex-1">
-                <FacilitiesSection />
-              </main>
-              <ChatbotWidget />
-              <Footer onSwitchToAdmin={() => goTo('/admin')} />
-            </div>
-          }
-        />
-        <Route
-          path="/bantuan"
-          element={
-            <div className="min-h-screen bg-white text-[#1a2029] flex flex-col font-sans pb-[68px] md:pb-0">
-              <Navbar />
-              <main className="flex-1">
-                <HelpCenterPage />
-              </main>
-              <ChatbotWidget />
-              <Footer onSwitchToAdmin={() => goTo('/admin')} />
-            </div>
+            <CustomerShell
+              selectedDate={selectedDate}
+              onDateChange={setSelectedDate}
+              serviceType={serviceType}
+              onServiceChange={setServiceType}
+              scheduleData={scheduleData}
+              isLoadingSchedule={isLoadingSchedule}
+              scheduleError={scheduleError}
+              onReloadSchedule={loadSchedule}
+              qrisPrefillCode={qrisPrefillCode}
+              onBookingSuccess={handleBookingSuccess}
+              goTo={goTo}
+            />
           }
         />
         <Route
