@@ -228,6 +228,41 @@ async function createBooking(payload) {
     updated_at: now,
   });
 
+  // 8b. Verify ulang persis setelah baris dibuat (cegah double-booking saat 2
+  //     pesanan masuk di slot & detik yang sama — cek bentrok lalu create bukan
+  //     operasi atomik). Kalau booking lain menang, baris ini di-rollback
+  //     (hapus; gagal hapus → Dibatalkan) supaya slot langsung bebas lagi.
+  const postVerify = await listAll(TABLES.bookings, [
+    sdk.Query.equal('date', date),
+    sdk.Query.notEqual('booking_status', 'Dibatalkan'),
+    sdk.Query.lessThan('start_hour', endH),
+    sdk.Query.greaterThan('end_hour', startH),
+  ]);
+  const others = postVerify
+    .filter((b) => b.id !== createdRow.$id)
+    .sort((a, b) => (a.created_at < b.created_at ? -1 : 1));
+
+  if (others.length > 0) {
+    try {
+      await tablesDB.deleteRow(DATABASE_ID, TABLES.bookings, createdRow.$id);
+    } catch (deleteErr) {
+      await tablesDB
+        .updateRow(DATABASE_ID, TABLES.bookings, createdRow.$id, {
+          booking_status: 'Dibatalkan',
+          updated_at: new Date().toISOString(),
+        })
+        .catch(() => {});
+    }
+    const winner = others[0];
+    const winnerService = winner.service_type === 'futsal' ? 'Futsal' : 'Gedung Serbaguna';
+    const err = new Error(
+      `Jadwal bentrok! Slot jam ${String(winner.start_hour).padStart(2, '0')}:00 - ${String(winner.end_hour).padStart(2, '0')}:00 sudah terisi (${winner.booking_code} - ${winnerService}). Silakan pilih jam atau tanggal lain.`
+    );
+    err.statusCode = 409;
+    err.conflictDetails = winner;
+    throw err;
+  }
+
   const createdBooking = withPaymentDeadline({
     ...createdRow,
     id: createdRow.$id,
