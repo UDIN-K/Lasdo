@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import HeroSection from './components/HeroSection';
 import PackageStripSection from './components/PackageStripSection';
@@ -23,6 +23,25 @@ function getTodayDateString() {
   const m = String(now.getMonth() + 1).padStart(2, '0');
   const d = String(now.getDate()).padStart(2, '0');
   return `${y}-${m}-${d}`;
+}
+
+// Ingat posisi scroll per route supaya ganti tab di bottom nav terasa
+// seperti tukar konten, bukan pindah halaman (tidak lompat ke atas).
+function RouteScrollMemory() {
+  const { pathname } = useLocation();
+  const memory = useRef({});
+
+  useEffect(() => {
+    const y = memory.current[pathname] || 0;
+    window.scrollTo(0, y);
+    const onScroll = () => {
+      memory.current[pathname] = window.scrollY;
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [pathname]);
+
+  return null;
 }
 
 export default function App() {
@@ -62,6 +81,7 @@ export default function App() {
 
   return (
     <BrowserRouter>
+      <RouteScrollMemory />
       <Routes>
         <Route
           path="/"
