@@ -21,10 +21,18 @@ export default function AdminBookingsTab({
   setFilterSearch,
   updatingBookingId,
   onRefresh,
+  lastRefreshedAt,
   onResetFilters,
   onUpdateStatus,
 }) {
   const hasActiveFilter = Boolean(filterStatus || filterPayment || filterSearch);
+  const updatedLabel = lastRefreshedAt
+    ? lastRefreshedAt.toLocaleTimeString('id-ID', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+      })
+    : null;
 
   return (
     <div className="space-y-6">
@@ -135,6 +143,11 @@ export default function AdminBookingsTab({
           <span className="text-xs text-slate-500">
             Perubahan status langsung terlihat di halaman Cek QRIS pelanggan
           </span>
+          {updatedLabel && (
+            <span className="text-xs text-slate-400" title="Muat ulang otomatis setiap 45 detik">
+              Diperbarui {updatedLabel}
+            </span>
+          )}
         </div>
 
         <div className="overflow-x-auto">

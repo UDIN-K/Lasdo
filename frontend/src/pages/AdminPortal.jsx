@@ -40,6 +40,7 @@ export default function AdminPortal({ onBackToCustomer }) {
   const [bookings, setBookings] = useState([]);
   const [metrics, setMetrics] = useState(null);
   const [isLoadingBookings, setIsLoadingBookings] = useState(false);
+  const [lastRefreshedAt, setLastRefreshedAt] = useState(null);
   const [filterStatus, setFilterStatus] = useState('');
   const [filterPayment, setFilterPayment] = useState('');
   const [filterSearch, setFilterSearch] = useState('');
@@ -77,7 +78,8 @@ export default function AdminPortal({ onBackToCustomer }) {
   const loadBookings = useCallback(
     async (overrides = {}) => {
       if (!token) return;
-      setIsLoadingBookings(true);
+      // Polling diam-diam jangan memicu indikator loading penuh
+      if (!overrides.silent) setIsLoadingBookings(true);
       try {
         const data = await fetchAdminBookings({
           status: overrides.status !== undefined ? overrides.status : filterStatus,
@@ -86,14 +88,37 @@ export default function AdminPortal({ onBackToCustomer }) {
         });
         setBookings(data.bookings || []);
         setMetrics(data.metrics || null);
+        setLastRefreshedAt(new Date());
       } catch (err) {
-        setActionError(err.message || 'Gagal memuat daftar pesanan.');
+        // Kegagalan polling diam-diam jangan ganggu notifikasi error admin
+        if (overrides.silent) {
+          console.warn('[Auto-refresh bookings]', err.message || err);
+        } else {
+          setActionError(err.message || 'Gagal memuat daftar pesanan.');
+        }
       } finally {
         setIsLoadingBookings(false);
       }
     },
     [token, filterStatus, filterPayment, filterSearch]
   );
+
+  /**
+   * Muat ulang otomatis setiap 45 detik selama tab admin aktif & sesi login
+   * masih ada — supaya booking baru, pembayaran Lunas, dan pesanan yang
+   * kedaluwarsa otomatis (sweep 10 menit) ikut terlihat tanpa reload manual.
+   * Dilewati kalau sedang ada aksi ubah status berjalan atau tab browser
+   * disembunyikan (hemat request).
+   */
+  useEffect(() => {
+    if (!token) return undefined;
+    const interval = setInterval(() => {
+      if (updatingBookingId) return;
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      loadBookings({ silent: true }).catch(() => {});
+    }, 45000);
+    return () => clearInterval(interval);
+  }, [token, updatingBookingId, loadBookings]);
 
   const loadPricing = useCallback(async () => {
     if (!token) return;
@@ -440,6 +465,7 @@ export default function AdminPortal({ onBackToCustomer }) {
                 filterSearch={filterSearch}
                 setFilterSearch={setFilterSearch}
                 updatingBookingId={updatingBookingId}
+                lastRefreshedAt={lastRefreshedAt}
                 onRefresh={() => loadBookings()}
                 onResetFilters={handleResetFilters}
                 onUpdateStatus={handleUpdateStatus}
