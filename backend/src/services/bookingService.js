@@ -73,6 +73,60 @@ function cleanPhoneNumber(phone) {
   return phone.replace(/[\s\-]/g, '');
 }
 
+// Anti-abuse (booking spam): jeda minimum antar-pesanan per nomor HP dan
+// batas pesanan aktif belum bayar. Nilai bisa dituning lewat env function.
+const BOOKING_COOLDOWN_MINUTES = Number(process.env.BOOKING_COOLDOWN_MINUTES) > 0
+  ? Number(process.env.BOOKING_COOLDOWN_MINUTES)
+  : 10;
+const MAX_ACTIVE_UNPAID_PER_PHONE = Number(process.env.MAX_ACTIVE_UNPAID_PER_PHONE) > 0
+  ? Number(process.env.MAX_ACTIVE_UNPAID_PER_PHONE)
+  : 2;
+
+/**
+ * Tolak pesanan baru kalau nomor HP sama baru saja membuat pesanan (cooldown)
+ * atau sudah punya pesanan aktif yang belum dibayar (maks MAX_ACTIVE_UNPAID).
+ * HTTP 429 supaya frontend tampilkan pesan "terlalu sering / selesaikan dulu".
+ */
+async function assertNotBookingAbuse(cleanPhone) {
+  const existing = await listAll(TABLES.bookings, [
+    sdk.Query.equal('phone_number', cleanPhone),
+  ]);
+
+  const nowMs = Date.now();
+
+  const activeUnpaid = existing.filter(
+    (b) => b.payment_status === 'Belum Bayar' && b.booking_status !== 'Dibatalkan'
+  );
+  if (activeUnpaid.length >= MAX_ACTIVE_UNPAID_PER_PHONE) {
+    const err = new Error(
+      `Nomor ${cleanPhone} masih punya ${activeUnpaid.length} pesanan aktif yang belum dibayar ` +
+        `(maksimal ${MAX_ACTIVE_UNPAID_PER_PHONE}). Selesaikan pembayaran atau tunggu pesanan kedaluwarsa sebelum memesan lagi.`
+    );
+    err.statusCode = 429;
+    throw err;
+  }
+
+  const recent = existing
+    // Pesanan yang sudah hangus/dibatalkan tidak memblokir pesanan baru —
+    // slotnya sudah bebas, pelanggan boleh langsung memesan ulang.
+    .filter(
+      (b) =>
+        b.booking_status !== 'Dibatalkan' &&
+        b.created_at &&
+        Date.parse(b.created_at) + BOOKING_COOLDOWN_MINUTES * 60 * 1000 > nowMs
+    )
+    .sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+  if (recent.length > 0) {
+    const lastCreated = Date.parse(recent[0].created_at);
+    const waitSec = Math.max(30, Math.ceil((lastCreated + BOOKING_COOLDOWN_MINUTES * 60 * 1000 - nowMs) / 1000));
+    const err = new Error(
+      `Pesanan baru dari nomor ini baru saja dibuat. Tunggu sekitar ${waitSec} detik (cooldown ${BOOKING_COOLDOWN_MINUTES} menit antar-pesanan) atau hubungi pengelola bila mendesak.`
+    );
+    err.statusCode = 429;
+    throw err;
+  }
+}
+
 /**
  * Buat Pesanan Baru dengan Validasi & Pencegahan Bentrok
  */
@@ -154,6 +208,11 @@ async function createBooking(payload) {
     err.statusCode = 400;
     throw err;
   }
+
+  // 4b. Anti-abuse: cooldown per nomor HP + batas pesanan aktif belum bayar.
+  //     Mencegah satu nomor membanjiri slot/DB (booking fiktif, spam tester).
+  const cleanedPhoneForGuard = cleanPhoneNumber(phone_number);
+  await assertNotBookingAbuse(cleanedPhoneForGuard);
 
   // 5. Validasi Jenis Layanan
   const validService = service_type === 'serbaguna' ? 'serbaguna' : 'futsal';
