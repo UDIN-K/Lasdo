@@ -16,7 +16,6 @@ import ChatbotWidget from './components/ChatbotWidget';
 import Footer from './components/Footer';
 import AdminPortal from './pages/AdminPortal';
 import { fetchSchedule } from './services/api';
-import FirstLoadHourglass from './components/FirstLoadHourglass';
 
 function getTodayDateString() {
   const now = new Date();
@@ -123,8 +122,6 @@ export default function App() {
   const [scheduleData, setScheduleData] = useState(null);
   const [isLoadingSchedule, setIsLoadingSchedule] = useState(false);
   const [scheduleError, setScheduleError] = useState(null);
-  // Overlay jam pasir hanya untuk pemuatan data awal halaman ini.
-  const [firstLoadDone, setFirstLoadDone] = useState(false);
 
   const loadSchedule = useCallback(async (dateToLoad) => {
     setIsLoadingSchedule(true);
@@ -143,13 +140,6 @@ export default function App() {
     loadSchedule(selectedDate);
   }, [selectedDate, loadSchedule]);
 
-  // Overlay jam pasir berhenti begitu pemuatan awal selesai (sukses/gagal).
-  useEffect(() => {
-    if (!isLoadingSchedule && (scheduleData || scheduleError)) {
-      setFirstLoadDone(true);
-    }
-  }, [isLoadingSchedule, scheduleData, scheduleError]);
-
   const handleBookingSuccess = (bookingCode) => {
     setQrisPrefillCode(bookingCode);
   };
@@ -162,9 +152,6 @@ export default function App() {
   return (
     <BrowserRouter>
       <RouteScrollMemory />
-
-      {/* Animasi jam pasir saat data pertama diunduh (full page load) */}
-      <FirstLoadHourglass isDone={firstLoadDone} />
 
       <Routes>
         <Route
