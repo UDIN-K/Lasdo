@@ -358,6 +358,7 @@ export default function NavbarSearch({ t, variant = 'desktop' }) {
         <div
           id="navbar-search-results"
           role="listbox"
+          style={{ width: '100%' }}
           className="absolute top-full mt-2 z-50 bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden"
         >
           <div className="max-h-[min(70vh,420px)] overflow-y-auto divide-y divide-slate-100">
