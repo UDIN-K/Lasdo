@@ -1,0 +1,6 @@
+{
+  "model": "AutoARIMA",
+  "mae": 2.42,
+  "rmse": 3.7,
+  "jumlah_data_test": 73
+}

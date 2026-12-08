@@ -1,0 +1,13 @@
+{
+  "model": "LogisticRegression",
+  "accuracy": 0.7048,
+  "brier_score": 0.1766,
+  "log_loss": 0.5263,
+  "roc_auc": 0.7669,
+  "fitur_dipakai": [
+    "slot_jam",
+    "is_weekend",
+    "is_libur_nasional"
+  ],
+  "jumlah_data_test": 1260
+}

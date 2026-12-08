@@ -26,11 +26,11 @@ app.add_middleware(
 # Model harian: prediksi total jam tersewa per hari
 # =====================================================================
 model = XGBRegressor()
-model.load_model("main_model_daily.json")
+model.load_model("models/main_model_daily.json")
 
-df_historis = pd.read_csv("booking_harian_agregat.csv", parse_dates=["tanggal"])
+df_historis = pd.read_csv("dataset/booking_harian_agregat.csv", parse_dates=["tanggal"])
 
-with open("metrics_main_model_daily.json") as f:
+with open("models/metrics_main_model_daily.json") as f:
     metrik_xgboost = json.load(f)
 
 FITUR_DIPAKAI = metrik_xgboost["fitur_dipakai"]
@@ -45,12 +45,12 @@ FITUR_HOURLY_DIPAKAI = []
 SLOT_JAM_OPERASIONAL = list(range(6, 24))
 
 try:
-    with open("metrics_main_model_hourly.json") as f:
+    with open("models/metrics_main_model_hourly.json") as f:
         metrik_hourly = json.load(f)
     FITUR_HOURLY_DIPAKAI = metrik_hourly["fitur_dipakai"]
     SLOT_JAM_OPERASIONAL = metrik_hourly.get("slot_jam_operasional", list(range(6, 24)))
     model_hourly = XGBClassifier()
-    model_hourly.load_model("main_model_hourly.json")
+    model_hourly.load_model("models/main_model_hourly.json")
 except FileNotFoundError:
     model_hourly = None
     metrik_hourly = None
