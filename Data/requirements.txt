@@ -3,3 +3,5 @@ matplotlib
 holidays
 seaborn
 numpy
+streamlit
+altair
