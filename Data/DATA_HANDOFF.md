@@ -293,9 +293,6 @@ print(f"Train shape: {X.shape}")  # ~5,490 rows × ~15 features
 |-------|---------|
 | Penjelasan fitur / target | Data Scientist (Agung) |
 | Integrasi API / Format JSON | Backend Engineer |
-| Dashboard visualisasi | Frontend Engineer |
-| Retraining dengan data nyata | Full team (butuh data UMKM dulu) |
-
 ---
 
 ## 📝 Changelog
