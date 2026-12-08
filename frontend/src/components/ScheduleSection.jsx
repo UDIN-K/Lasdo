@@ -928,14 +928,14 @@ export default function ScheduleSection({
                     typeof document !== 'undefined' &&
                     createPortal(
                       <div
-                        className="lg:hidden fixed inset-0 z-[60] bg-black/55 backdrop-blur-[1px] flex items-end"
+                        className="lg:hidden fixed inset-0 z-[60] bg-black/55 backdrop-blur-[1px] flex items-end pt-16"
                         role="dialog"
                         aria-modal="true"
                         aria-label="Form Pemesanan Lasdo Family Futsal"
                         onClick={() => setMobileBookingOpen(false)}
                       >
                         <div
-                          className="w-full bg-white rounded-t-3xl max-h-[88vh] flex flex-col overflow-hidden shadow-2xl"
+                          className="w-full bg-white rounded-t-3xl max-h-[76dvh] flex flex-col overflow-hidden shadow-2xl"
                           onClick={(e) => e.stopPropagation()}
                         >
                           <div className="pt-2.5 pb-1 flex justify-center">
@@ -959,7 +959,7 @@ export default function ScheduleSection({
                               <X className="w-4 h-4" />
                             </button>
                           </div>
-                          <div className="p-4 pb-7 overflow-y-auto">
+                          <div className="p-4 pb-[max(1.75rem,env(safe-area-inset-bottom))] overflow-y-auto overscroll-contain">
                             {bookingFormContent}
                           </div>
                         </div>

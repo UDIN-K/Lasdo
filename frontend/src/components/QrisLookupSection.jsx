@@ -1175,14 +1175,14 @@ export default function QrisLookupSection({ prefillCode }) {
                         typeof document !== 'undefined' &&
                         createPortal(
                           <div
-                            className="xl:hidden fixed inset-0 z-[60] bg-black/55 backdrop-blur-[1px] flex items-end"
+                            className="xl:hidden fixed inset-0 z-[60] bg-black/55 backdrop-blur-[1px] flex items-end pt-16"
                             role="dialog"
                             aria-modal="true"
                             aria-label="Detail Pembayaran Pesanan"
                             onClick={() => setMobilePaymentSheetOpen(false)}
                           >
                             <div
-                              className="w-full bg-white rounded-t-3xl max-h-[88vh] flex flex-col overflow-hidden shadow-2xl"
+                              className="w-full bg-white rounded-t-3xl max-h-[76dvh] flex flex-col overflow-hidden shadow-2xl"
                               onClick={(e) => e.stopPropagation()}
                             >
                               <div className="pt-2.5 pb-1 flex justify-center">
@@ -1201,7 +1201,7 @@ export default function QrisLookupSection({ prefillCode }) {
                                   <X className="w-4 h-4" />
                                 </button>
                               </div>
-                              <div className="p-4 pb-7 overflow-y-auto text-center space-y-4">
+                              <div className="p-4 pb-[max(1.75rem,env(safe-area-inset-bottom))] overflow-y-auto overscroll-contain text-center space-y-4">
                                 {paymentBody}
                               </div>
                             </div>

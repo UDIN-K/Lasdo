@@ -91,7 +91,7 @@ export default function ChatbotWidget() {
         <div
           role="dialog"
           aria-label="Pusat Bantuan Lasdo Family Futsal"
-          className="fixed bottom-[88px] right-4 md:bottom-5 sm:right-5 z-50 w-[92vw] sm:w-96 h-[500px] max-h-[72vh] md:max-h-[76vh] bg-white rounded-2xl shadow-xl border border-slate-200 flex flex-col overflow-hidden"
+          className="fixed bottom-[88px] right-4 md:bottom-5 sm:right-5 z-50 w-[92vw] sm:w-96 h-[500px] max-h-[68dvh] md:max-h-[76dvh] bg-white rounded-2xl shadow-xl border border-slate-200 flex flex-col overflow-hidden"
         >
           {/* Header */}
           <div className="px-4 py-3.5 bg-zinc-900 text-white flex items-center justify-between">

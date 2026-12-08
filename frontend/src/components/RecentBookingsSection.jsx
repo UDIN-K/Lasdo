@@ -209,13 +209,13 @@ export default function RecentBookingsSection() {
               typeof document !== 'undefined' &&
               createPortal(
                 <div
-                  className="md:hidden fixed inset-0 z-[60] bg-black/55 backdrop-blur-[1px] flex items-end"
+                  className="md:hidden fixed inset-0 z-[60] bg-black/55 backdrop-blur-[1px] flex items-end pt-16"
                   role="dialog"
                   aria-modal="true"
                   onClick={() => setMobileSheetOpen(false)}
                 >
                   <div
-                    className="w-full bg-white rounded-t-3xl max-h-[85vh] flex flex-col overflow-hidden shadow-2xl"
+                    className="w-full bg-white rounded-t-3xl max-h-[76dvh] flex flex-col overflow-hidden shadow-2xl"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <div className="pt-2.5 pb-1 flex justify-center">
@@ -244,7 +244,7 @@ export default function RecentBookingsSection() {
                         <MobileBookingCard key={b.booking_code} booking={b} />
                       ))}
                     </div>
-                    <div className="p-4 pb-6 pt-2.5 border-t border-slate-100 bg-white">
+                    <div className="p-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-2.5 border-t border-slate-100 bg-white">
                       <Link
                         to="/pesan"
                         onClick={() => setMobileSheetOpen(false)}
