@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { createPortal } from 'react-dom';
+import { Link, useSearchParams, useLocation } from 'react-router-dom';
 import {
   Search,
   Copy,
@@ -15,8 +16,11 @@ import {
   CalendarDays,
   Building2,
   ShieldCheck,
-  Sparkles,
+  History,
   Landmark,
+  ChevronLeft,
+  ChevronRight,
+  X,
 } from 'lucide-react';
 import { lookupBooking } from '../services/api';
 import { BANK_TRANSFER_INFO, formatHour, formatRupiah } from '../utils/bookingHelpers';
@@ -118,6 +122,15 @@ export default function QrisLookupSection({ prefillCode }) {
   const [myOrderLoading, setMyOrderLoading] = useState(false);
   const [recentCodes, setRecentCodes] = useState(() => readRecentBookingCodes());
   const [nowTs, setNowTs] = useState(() => Date.now());
+  const { pathname } = useLocation();
+  const [mobilePage, setMobilePage] = useState(1);
+  const [mobilePaymentSheetOpen, setMobilePaymentSheetOpen] = useState(false);
+
+  useEffect(() => {
+    if (pathname !== '/qris') {
+      setMobilePaymentSheetOpen(false);
+    }
+  }, [pathname]);
 
   useEffect(() => {
     const id = setInterval(() => setNowTs(Date.now()), 1000);
@@ -318,11 +331,11 @@ export default function QrisLookupSection({ prefillCode }) {
       : null;
 
   return (
-    <section id="qris" className="py-6 sm:py-8 bg-white min-h-[70vh]">
+    <section id="qris" className="py-4 sm:py-8 bg-white min-h-[70vh]">
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* LEFT SIDEBAR */}
-          <aside className="lg:col-span-4 space-y-4">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
+          {/* LEFT SIDEBAR (Desktop only — disembunyikan di mobile agar halaman Pesanan bersih) */}
+          <aside className="hidden lg:block lg:col-span-4 space-y-4">
             <div className="bg-white rounded-[20px] border border-slate-200/90 shadow-xs overflow-hidden">
               <div className="p-5 space-y-4">
                 <div className="flex items-center justify-between gap-3">
@@ -411,7 +424,7 @@ export default function QrisLookupSection({ prefillCode }) {
                   <div className="rounded-2xl border border-slate-200 p-3.5 space-y-3">
                     <div className="flex items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#1a2029] text-white text-[11px] font-bold">
-                      <Sparkles className="w-3 h-3 text-[#00a223]" />
+                      <History className="w-3 h-3 text-[#00a223]" />
                       <span>Cek Cepat</span>
                     </span>
                     <Link
@@ -458,7 +471,7 @@ export default function QrisLookupSection({ prefillCode }) {
                 )}
               </div>
 
-              <nav aria-label="Menu Pesanan" className="border-t border-slate-200 py-2">
+              <nav aria-label="Menu Pesanan" className="hidden lg:block border-t border-slate-200 py-2">
                 <Link
                   to="/qris"
                   className="relative flex items-center gap-3 px-5 py-2.5 text-xs font-extrabold text-[#006115] bg-[#e7f7ec]/50"
@@ -663,31 +676,94 @@ export default function QrisLookupSection({ prefillCode }) {
             ) : (
               <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
                 <div className="xl:col-span-7 space-y-3.5">
-                  {filteredOrders.map((ord) => {
-                    const isSelected = activeOrder?.booking_code === ord.booking_code;
-                    const isPaid = ord.payment_status === 'Lunas';
-                    const isCancelled = ord.booking_status === 'Dibatalkan';
-                    const isSerbaguna = ord.service_type === 'serbaguna';
-                    const isBankTransfer = isBankTransferMethod(ord.payment_method);
-
+                  {activeOrder && (() => {
+                    const isCancelledOrder = activeOrder.booking_status === 'Dibatalkan';
+                    const isTransfer = isBankTransferMethod(activeOrder.payment_method);
                     return (
                       <div
-                        key={ord.booking_code}
-                        onClick={() => setSelectedOrderCode(ord.booking_code)}
-                        role="button"
-                        tabIndex={0}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            setSelectedOrderCode(ord.booking_code);
-                          }
-                        }}
-                        className={`rounded-2xl overflow-hidden bg-white transition-all cursor-pointer ${
-                          isSelected
-                            ? 'border-2 border-[#00a223] shadow-md'
-                            : 'border border-slate-200 shadow-xs hover:border-slate-300'
+                        className={`xl:hidden rounded-2xl border p-3 flex items-center justify-between gap-3 ${
+                          isCancelledOrder
+                            ? 'bg-slate-100 border-slate-200'
+                            : 'bg-[#e7f7ec]/70 border-[#bfe3c9]'
                         }`}
                       >
+                        <div className="min-w-0">
+                          <div
+                            className={`text-[11px] font-semibold ${
+                              isCancelledOrder ? 'text-slate-500' : 'text-[#006115]'
+                            }`}
+                          >
+                            {isCancelledOrder
+                              ? 'Pesanan Dibatalkan'
+                              : isTransfer
+                              ? 'Transfer Terpilih'
+                              : 'QRIS Terpilih'}
+                          </div>
+                          <div className="font-mono font-extrabold text-xs text-[#1a2029] truncate">
+                            {activeOrder.booking_code} · {formatRupiah(activeOrder.total_price)}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={isCancelledOrder}
+                          onClick={() => !isCancelledOrder && setMobilePaymentSheetOpen(true)}
+                          className={`px-3.5 py-2 rounded-full text-xs font-extrabold shrink-0 ${
+                            isCancelledOrder
+                              ? 'bg-slate-300 text-slate-500 cursor-not-allowed'
+                              : 'bg-[#006115] text-white cursor-pointer'
+                          }`}
+                        >
+                          {isCancelledOrder
+                            ? 'Nonaktif'
+                            : isTransfer
+                            ? 'Bayar Transfer'
+                            : 'Buka QRIS'}
+                        </button>
+                      </div>
+                    );
+                  })()}
+
+                  {(() => {
+                    const MOBILE_PAGE_SIZE = 4;
+                    const totalMobilePages = Math.max(1, Math.ceil(filteredOrders.length / MOBILE_PAGE_SIZE));
+                    const safeMobilePage = Math.min(mobilePage, totalMobilePages);
+                    const mobileOrders = filteredOrders.slice(
+                      (safeMobilePage - 1) * MOBILE_PAGE_SIZE,
+                      safeMobilePage * MOBILE_PAGE_SIZE
+                    );
+
+                    const renderOrderCard = (ord) => {
+                      const isSelected = activeOrder?.booking_code === ord.booking_code;
+                      const isPaid = ord.payment_status === 'Lunas';
+                      const isCancelled = ord.booking_status === 'Dibatalkan';
+                      const isSerbaguna = ord.service_type === 'serbaguna';
+                      const isBankTransfer = isBankTransferMethod(ord.payment_method);
+
+                      const handleSelectOrder = () => {
+                        setSelectedOrderCode(ord.booking_code);
+                        if (typeof window !== 'undefined' && window.innerWidth < 1280) {
+                          setMobilePaymentSheetOpen(true);
+                        }
+                      };
+
+                      return (
+                        <div
+                          key={ord.booking_code}
+                          onClick={handleSelectOrder}
+                          role="button"
+                          tabIndex={0}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              handleSelectOrder();
+                            }
+                          }}
+                          className={`rounded-2xl overflow-hidden bg-white transition-all cursor-pointer ${
+                            isSelected
+                              ? 'border-2 border-[#00a223] shadow-md'
+                              : 'border border-slate-200 shadow-xs hover:border-slate-300'
+                          }`}
+                        >
                         <div className="bg-[#006115] text-white px-4 py-2 flex items-center justify-between text-xs font-bold">
                           <span>{isSerbaguna ? 'Gedung Serbaguna' : 'Lapangan Futsal'}</span>
                           <span className="tabular-nums text-emerald-100">
@@ -784,13 +860,57 @@ export default function QrisLookupSection({ prefillCode }) {
                             </span>
                           </div>
                         </div>
-                      </div>
+                        </div>
+                      );
+                    };
+
+                    return (
+                      <>
+                        {/* Mobile: paginated 4 cards per page */}
+                        <div className="xl:hidden space-y-3">
+                          {mobileOrders.map(renderOrderCard)}
+
+                          {totalMobilePages > 1 && (
+                            <div className="flex items-center justify-between gap-2 pt-1">
+                              <button
+                                type="button"
+                                onClick={() => setMobilePage(Math.max(1, safeMobilePage - 1))}
+                                disabled={safeMobilePage <= 1}
+                                className="inline-flex items-center gap-1 px-3.5 py-2 rounded-full bg-white border border-slate-200 text-xs font-bold text-[#1a2029] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                              >
+                                <ChevronLeft className="w-3.5 h-3.5" />
+                                <span>Sebelumnya</span>
+                              </button>
+
+                              <span className="text-xs font-extrabold text-slate-600 tabular-nums">
+                                {safeMobilePage} / {totalMobilePages}
+                              </span>
+
+                              <button
+                                type="button"
+                                onClick={() => setMobilePage(Math.min(totalMobilePages, safeMobilePage + 1))}
+                                disabled={safeMobilePage >= totalMobilePages}
+                                className="inline-flex items-center gap-1 px-3.5 py-2 rounded-full bg-white border border-slate-200 text-xs font-bold text-[#1a2029] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                              >
+                                <span>Berikutnya</span>
+                                <ChevronRight className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Desktop: full list untouched */}
+                        <div className="hidden xl:block space-y-3.5">
+                          {filteredOrders.map(renderOrderCard)}
+                        </div>
+                      </>
                     );
-                  })}
+                  })()}
                 </div>
 
-                {activeOrder && (
-                  <div className="xl:col-span-5 bg-white p-5 rounded-2xl border-2 border-[#00a223] shadow-sm text-center space-y-4 sticky top-24">
+                {activeOrder && (() => {
+                  const paymentBody = (
+                    <>
                     <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                       <span className="font-heading font-extrabold text-[#1a2029] text-sm">
                         {isBankTransferMethod(activeOrder.payment_method)
@@ -1040,8 +1160,57 @@ export default function QrisLookupSection({ prefillCode }) {
                         ? 'Cantumkan kode booking di berita transfer agar verifikasi pengelola lebih cepat.'
                         : 'Mendukung BCA, Mandiri, BRI, BNI, GoPay, OVO, Dana & ShopeePay.'}
                     </p>
-                  </div>
-                )}
+                    </>
+                  );
+
+                  return (
+                    <>
+                      {/* Desktop: original sticky right panel untouched */}
+                      <div className="hidden xl:block xl:col-span-5 bg-white p-5 rounded-2xl border-2 border-[#00a223] shadow-sm text-center space-y-4 sticky top-24">
+                        {paymentBody}
+                      </div>
+
+                      {/* Mobile: Bottom-Sheet Popup via Portal z-[60] */}
+                      {mobilePaymentSheetOpen &&
+                        typeof document !== 'undefined' &&
+                        createPortal(
+                          <div
+                            className="xl:hidden fixed inset-0 z-[60] bg-black/55 backdrop-blur-[1px] flex items-end"
+                            role="dialog"
+                            aria-modal="true"
+                            aria-label="Detail Pembayaran Pesanan"
+                            onClick={() => setMobilePaymentSheetOpen(false)}
+                          >
+                            <div
+                              className="w-full bg-white rounded-t-3xl max-h-[88vh] flex flex-col overflow-hidden shadow-2xl"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <div className="pt-2.5 pb-1 flex justify-center">
+                                <span className="w-10 h-1 rounded-full bg-slate-300" />
+                              </div>
+                              <div className="px-4 py-2 border-b border-slate-100 flex items-center justify-between gap-2">
+                                <span className="font-heading font-extrabold text-sm text-[#1a2029]">
+                                  Detail &amp; Pembayaran
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => setMobilePaymentSheetOpen(false)}
+                                  aria-label="Tutup detail pembayaran"
+                                  className="w-8 h-8 rounded-full bg-[#f2f4f7] text-slate-600 flex items-center justify-center cursor-pointer"
+                                >
+                                  <X className="w-4 h-4" />
+                                </button>
+                              </div>
+                              <div className="p-4 pb-7 overflow-y-auto text-center space-y-4">
+                                {paymentBody}
+                              </div>
+                            </div>
+                          </div>,
+                          document.body
+                        )}
+                    </>
+                  );
+                })()}
               </div>
             )}
           </div>

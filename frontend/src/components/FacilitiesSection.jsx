@@ -4,6 +4,7 @@ import hallImg from '../assets/images/venue_multipurpose_hall_1795716184581.jpg'
 
 export default function FacilitiesSection() {
   const [imgError, setImgError] = useState(false);
+  const [mobileTab, setMobileTab] = useState('fasilitas');
 
   const facilityGroups = [
     {
@@ -62,6 +63,126 @@ export default function FacilitiesSection() {
           </p>
         </div>
 
+        {/* Mobile-only clean tabbed layout (zero wall of text) */}
+        <div className="md:hidden space-y-4">
+          <div className="rounded-2xl overflow-hidden border border-slate-200 bg-[#f2f4f7] h-44 relative">
+            {!imgError ? (
+              <img
+                src={hallImg}
+                alt="Gedung serbaguna dan ruang acara indoor Lasdo Family Futsal"
+                referrerPolicy="no-referrer"
+                onError={() => setImgError(true)}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <div className="w-full h-full flex flex-col items-center justify-center bg-[#f2f4f7] text-[#1a2029] p-4 text-center">
+                <Building2 className="w-8 h-8 text-[#00a223] mb-1.5" />
+                <p className="font-heading font-bold text-sm">Gedung Serbaguna Lasdo</p>
+              </div>
+            )}
+            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent p-3">
+              <span className="text-xs font-extrabold text-white block">
+                Arena Indoor &amp; Gedung Serbaguna
+              </span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2.5">
+            <div className="p-3 rounded-2xl bg-[#f2f4f7] border border-slate-200/80">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                Lapangan
+              </span>
+              <span className="font-heading font-bold text-xs text-[#1a2029] mt-0.5 block">
+                Indoor Sintetis
+              </span>
+            </div>
+            <div className="p-3 rounded-2xl bg-[#f2f4f7] border border-slate-200/80">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                Jam Buka
+              </span>
+              <span className="font-heading font-bold text-xs text-[#006115] mt-0.5 block">
+                06:00 – 24:00 WIB
+              </span>
+            </div>
+            <div className="p-3 rounded-2xl bg-[#f2f4f7] border border-slate-200/80">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                Kamar Mandi
+              </span>
+              <span className="font-heading font-bold text-xs text-[#1a2029] mt-0.5 block">
+                Shower Air Bersih
+              </span>
+            </div>
+            <div className="p-3 rounded-2xl bg-[#f2f4f7] border border-slate-200/80">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                Parkir
+              </span>
+              <span className="font-heading font-bold text-xs text-[#1a2029] mt-0.5 block">
+                Luas &amp; Berpagar
+              </span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-1.5 p-1 rounded-full bg-[#f2f4f7] border border-slate-200">
+            <button
+              type="button"
+              onClick={() => setMobileTab('fasilitas')}
+              className={`py-2 rounded-full text-xs font-extrabold transition-all cursor-pointer ${
+                mobileTab === 'fasilitas'
+                  ? 'bg-[#006115] text-white shadow-xs'
+                  : 'text-slate-600'
+              }`}
+            >
+              Detail Fasilitas
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileTab('aturan')}
+              className={`py-2 rounded-full text-xs font-extrabold transition-all cursor-pointer ${
+                mobileTab === 'aturan'
+                  ? 'bg-[#006115] text-white shadow-xs'
+                  : 'text-slate-600'
+              }`}
+            >
+              Tata Tertib ({rules.length})
+            </button>
+          </div>
+
+          {mobileTab === 'fasilitas' ? (
+            <div className="space-y-2.5">
+              {facilityGroups.map((group) => (
+                <div
+                  key={group.title}
+                  className="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-xs space-y-2"
+                >
+                  <h3 className="font-heading font-extrabold text-sm text-[#1a2029]">
+                    {group.title}
+                  </h3>
+                  <ul className="space-y-1.5 text-xs text-slate-600 list-disc list-inside marker:text-[#00a223]">
+                    {group.items.map((item, i) => (
+                      <li key={i}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-xs space-y-3">
+              <ol className="space-y-2.5 text-xs text-slate-700">
+                {rules.map((rule, idx) => (
+                  <li key={idx} className="flex items-start gap-2.5">
+                    <span className="font-heading text-xs font-extrabold text-[#006115] shrink-0 tabular-nums">
+                      {String(idx + 1).padStart(2, '0')}.
+                    </span>
+                    <span className="leading-relaxed">{rule}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
+        </div>
+
+        {/* Desktop layout: 100% untouched */}
+        <div className="hidden md:block space-y-7">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
           <div className="lg:col-span-5 flex flex-col">
             <div className="flex-1 min-h-[240px] rounded-[20px] overflow-hidden border border-slate-200 bg-[#f2f4f7]">
@@ -137,6 +258,7 @@ export default function FacilitiesSection() {
               </span>
             ))}
           </div>
+        </div>
         </div>
       </div>
     </section>

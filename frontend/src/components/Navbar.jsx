@@ -132,7 +132,8 @@ const NAV_STRINGS = {
     bookNow: 'Pesan Sekarang →',
     mobileSlot: 'Slot',
     mobilePesan: 'Pesan',
-    mobileQRIS: 'QRIS',
+    mobileQRIS: 'Pesanan',
+    mobileFasilitas: 'Fasilitas',
     mobileAdmin: 'Admin',
   },
   en: {
@@ -173,7 +174,8 @@ const NAV_STRINGS = {
     bookNow: 'Book Now →',
     mobileSlot: 'Slots',
     mobilePesan: 'Book',
-    mobileQRIS: 'QRIS',
+    mobileQRIS: 'Orders',
+    mobileFasilitas: 'Facilities',
     mobileAdmin: 'Admin',
   },
 };
@@ -554,7 +556,7 @@ export default function Navbar() {
                 </button>
 
                 {notifOpen && (
-                  <div className="absolute right-0 top-full mt-2 w-[min(92vw,380px)] bg-white rounded-2xl shadow-2xl border border-slate-200 z-50 overflow-hidden">
+                  <div className="fixed inset-x-3 top-16 sm:inset-x-auto sm:absolute sm:right-0 sm:top-full sm:mt-2 sm:w-[380px] max-h-[75vh] overflow-y-auto bg-white rounded-2xl shadow-2xl border border-slate-200 z-50">
                     {/* Panel Header */}
                     <div className="px-4 pt-3.5 pb-2 border-b border-slate-100 flex items-center justify-between">
                       <h3 className="font-heading font-extrabold text-sm text-[#1a2029]">{t('notifTitle')}</h3>
@@ -1100,8 +1102,8 @@ export default function Navbar() {
       </header>
 
 
-      {/* TIER 3: Soft Pastel Mint Announcement Strip */}
-      <div className="bg-[#e7f7ec] text-[#1a2029] text-[11px] sm:text-xs py-2 px-4 border-b border-[#c5ebd0]">
+      {/* TIER 3: Soft Pastel Mint Announcement Strip (Desktop only — saves mobile height) */}
+      <div className="hidden md:block bg-[#e7f7ec] text-[#1a2029] text-[11px] sm:text-xs py-2 px-4 border-b border-[#c5ebd0]">
         <div className="max-w-7xl mx-auto flex items-center justify-center gap-2 text-center flex-wrap">
           <Megaphone className="w-3.5 h-3.5 text-[#df2929] shrink-0" />
           <span>
@@ -1117,45 +1119,36 @@ export default function Navbar() {
         </div>
       </div>
 
-      {/* Mobile Bottom Navigation Bar */}
+      {/* Mobile Bottom Navigation Bar — Ref 1 Expanding Active Pill Dock */}
       <nav
         aria-label="Navigasi Bawah Ponsel"
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 shadow-[0_-2px_10px_rgba(26,32,41,0.06)] grid grid-cols-4 h-[64px]"
+        className="md:hidden fixed bottom-3 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-24px)] max-w-[340px] rounded-full bg-[#0f291a]/95 backdrop-blur-md border border-white/10 shadow-[0_12px_32px_rgba(0,0,0,0.32)] flex items-center justify-between gap-1.5 p-1.5"
       >
-        <Link
-          to="/"
-          className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${
-            location.pathname === '/' ? 'text-[#006115]' : 'text-slate-600'
-          }`}
-        >
-          <Home className="w-4 h-4" />
-          <span>{t('mobileSlot')}</span>
-        </Link>
-        <Link
-          to="/pesan"
-          className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${
-            location.pathname === '/pesan' ? 'text-[#006115]' : 'text-slate-600'
-          }`}
-        >
-          <ClipboardCheck className="w-4 h-4" />
-          <span>{t('mobilePesan')}</span>
-        </Link>
-        <Link
-          to="/qris"
-          className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${
-            location.pathname === '/qris' ? 'text-[#006115]' : 'text-slate-600'
-          }`}
-        >
-          <QrCode className="w-4 h-4" />
-          <span>{t('mobileQRIS')}</span>
-        </Link>
-        <Link
-          to="/admin"
-          className="flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-slate-600 hover:text-[#1a2029]"
-        >
-          <ShieldCheck className="w-4 h-4" />
-          <span>{t('mobileAdmin')}</span>
-        </Link>
+        {[
+          { to: '/', label: t('mobileSlot'), icon: Home },
+          { to: '/pesan', label: t('mobilePesan'), icon: ClipboardCheck },
+          { to: '/qris', label: t('mobileQRIS'), icon: ReceiptText },
+          { to: '/fasilitas', label: t('mobileFasilitas'), icon: Building2 },
+        ].map((item) => {
+          const Icon = item.icon;
+          const isActive = location.pathname === item.to;
+          return (
+            <Link
+              key={item.to}
+              to={item.to}
+              aria-label={item.label}
+              aria-current={isActive ? 'page' : undefined}
+              className={`h-11 rounded-full flex items-center justify-center transition-all duration-200 ${
+                isActive
+                  ? 'flex-1 bg-white text-[#006115] px-4 gap-2 shadow-sm font-extrabold text-xs'
+                  : 'w-11 shrink-0 bg-white/10 text-emerald-100/85 hover:bg-white/20 hover:text-white'
+              }`}
+            >
+              <Icon className="w-[18px] h-[18px] shrink-0" />
+              {isActive && <span className="whitespace-nowrap">{item.label}</span>}
+            </Link>
+          );
+        })}
       </nav>
     </>
   );

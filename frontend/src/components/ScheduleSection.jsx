@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { createPortal } from 'react-dom';
+import { Link, useSearchParams, useLocation } from 'react-router-dom';
 import {
   CheckCircle2,
   AlertCircle,
@@ -10,6 +11,7 @@ import {
   QrCode,
   Landmark,
   Mail,
+  X,
 } from 'lucide-react';
 import { fetchSchedule, createBooking } from '../services/api';
 import {
@@ -41,6 +43,7 @@ export default function ScheduleSection({
   onBookingSuccess,
 }) {
   const [searchParams, setSearchParams] = useSearchParams();
+  const { pathname } = useLocation();
 
   const urlDate = searchParams.get('date') || getTodayDateString();
   const urlService = searchParams.get('service') || 'futsal';
@@ -57,6 +60,14 @@ export default function ScheduleSection({
   const scheduleError = propError !== undefined ? propError : localError;
 
   const [clashWarning, setClashWarning] = useState(null);
+  const [mobileBookingOpen, setMobileBookingOpen] = useState(false);
+
+  // Tutup popup portal mobile otomatis saat pindah route (karena tab keep-alive tidak unmount)
+  useEffect(() => {
+    if (pathname !== '/pesan') {
+      setMobileBookingOpen(false);
+    }
+  }, [pathname]);
 
   const [customerName, setCustomerName] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
@@ -148,10 +159,14 @@ export default function ScheduleSection({
   );
 
   const handleDateChange = (dateStr) => {
+    setCreatedBooking(null);
+    setShowEmailPreview(false);
     setSearchParams({ date: dateStr, service: urlService, hour: '' }, { replace: true });
   };
 
   const handleServiceChange = (svc) => {
+    setCreatedBooking(null);
+    setShowEmailPreview(false);
     setSearchParams({ date: urlDate, service: svc, hour: '' }, { replace: true });
   };
 
@@ -167,6 +182,8 @@ export default function ScheduleSection({
       return;
     }
 
+    setCreatedBooking(null);
+    setShowEmailPreview(false);
     setClashWarning(null);
     setBookingError(null);
     setStartHour(slot.hour);
@@ -174,6 +191,9 @@ export default function ScheduleSection({
       { date: urlDate, service: urlService, hour: String(slot.hour) },
       { replace: true }
     );
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      setMobileBookingOpen(true);
+    }
   };
 
   const phoneIsValid = !phoneNumber || isValidIndonesianPhone(phoneNumber);
@@ -293,7 +313,7 @@ export default function ScheduleSection({
           {/* Date & Service Toolbar */}
           <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/90 mb-6 space-y-4">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0">
+              <div className="grid grid-cols-3 md:flex md:items-center gap-1.5 pb-1 lg:pb-0">
                 {quickDates.map((item) => {
                   const isSelected = urlDate === item.dateStr;
                   return (
@@ -320,7 +340,7 @@ export default function ScheduleSection({
               </div>
 
               <div
-                className="inline-flex p-0.5 rounded-xl bg-[#f2f4f7] border border-slate-200"
+                className="inline-flex w-fit self-start lg:self-auto p-0.5 rounded-xl bg-[#f2f4f7] border border-slate-200"
                 role="group"
                 aria-label="Pilih Layanan"
               >
@@ -410,7 +430,7 @@ export default function ScheduleSection({
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                  <div className="grid grid-cols-3 sm:grid-cols-3 gap-2 sm:gap-2.5">
                     {(scheduleData?.slots || []).map((slot) => {
                       const isAvailable = slot.isAvailable;
                       const isStartSlot = isAvailable && startHour === slot.hour;
@@ -494,7 +514,29 @@ export default function ScheduleSection({
                     </div>
                   )}
 
-                  <div className="space-y-3 text-xs sm:text-sm">
+                  <div className="lg:hidden pt-1">
+                    <div className="rounded-2xl bg-white border border-slate-200/90 p-3.5 shadow-sm flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="text-[11px] font-semibold text-slate-500">
+                          {createdBooking ? 'Pesanan Terakhir Dibuat' : 'Slot Dipilih'}
+                        </div>
+                        <div className="font-heading font-extrabold text-sm text-[#1a2029] tabular-nums truncate">
+                          {createdBooking
+                            ? createdBooking.booking.booking_code
+                            : `${formatHourRange(startHour, duration)} · ${formatRupiah(preview.total)}`}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setMobileBookingOpen(true)}
+                        className="px-4 py-2.5 rounded-full bg-[#006115] hover:bg-[#004d10] text-white text-xs font-extrabold shadow-xs shrink-0 cursor-pointer"
+                      >
+                        {createdBooking ? 'Lihat Detail' : 'Lanjut Pesan'}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="hidden lg:block space-y-3 text-xs sm:text-sm">
                     <h3 className="font-heading font-bold text-base text-[#1a2029]">
                       Pilih Jam Mulai
                     </h3>
@@ -506,9 +548,9 @@ export default function ScheduleSection({
               )}
             </div>
 
-            {/* Right: Booking Form */}
-            <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5 sm:p-6">
-              {createdBooking ? (
+            {/* Right: Booking Form (Desktop inline, Mobile Bottom-Sheet Popup via Portal z-[60]) */}
+            {(() => {
+              const bookingFormContent = createdBooking ? (
                 <div className="space-y-4">
                   <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 text-center">
                     <CheckCircle2 className="w-8 h-8 text-emerald-700 mx-auto mb-2" />
@@ -621,6 +663,7 @@ export default function ScheduleSection({
                     <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
                       <Link
                         to={`/qris?q=${encodeURIComponent(createdBooking.booking.booking_code)}`}
+                        onClick={() => setMobileBookingOpen(false)}
                         className="px-4 py-2 rounded-full bg-[#00a223] text-white text-xs font-bold hover:bg-[#006115] transition-colors"
                       >
                         {(createdBooking.booking.payment_method || paymentMethod) === 'Transfer Bank'
@@ -871,8 +914,61 @@ export default function ScheduleSection({
                     </div>
                   )}
                 </form>
-              )}
-            </div>
+              );
+
+              return (
+                <>
+                  {/* Desktop: original inline right-side booking form untouched */}
+                  <div className="hidden lg:block lg:col-span-5 bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5 sm:p-6">
+                    {bookingFormContent}
+                  </div>
+
+                  {/* Mobile: Bottom-Sheet Popup via Portal z-[60] (above bottom navbar & chat) */}
+                  {mobileBookingOpen &&
+                    typeof document !== 'undefined' &&
+                    createPortal(
+                      <div
+                        className="lg:hidden fixed inset-0 z-[60] bg-black/55 backdrop-blur-[1px] flex items-end"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label="Form Pemesanan Lasdo Family Futsal"
+                        onClick={() => setMobileBookingOpen(false)}
+                      >
+                        <div
+                          className="w-full bg-white rounded-t-3xl max-h-[88vh] flex flex-col overflow-hidden shadow-2xl"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <div className="pt-2.5 pb-1 flex justify-center">
+                            <span className="w-10 h-1 rounded-full bg-slate-300" />
+                          </div>
+                          <div className="px-4 py-2.5 border-b border-slate-100 flex items-center justify-between gap-2">
+                            <div>
+                              <h3 className="font-heading font-extrabold text-sm text-[#1a2029]">
+                                {createdBooking ? 'Detail Pesanan Anda' : 'Form Pemesanan'}
+                              </h3>
+                              <p className="text-[11px] text-slate-500 tabular-nums">
+                                {urlDate} · {formatHourRange(startHour, duration)} ({urlService === 'serbaguna' ? 'Gedung Serbaguna' : 'Futsal'})
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setMobileBookingOpen(false)}
+                              aria-label="Tutup form pemesanan"
+                              className="w-8 h-8 rounded-full bg-[#f2f4f7] text-slate-600 flex items-center justify-center cursor-pointer"
+                            >
+                              <X className="w-4 h-4" />
+                            </button>
+                          </div>
+                          <div className="p-4 pb-7 overflow-y-auto">
+                            {bookingFormContent}
+                          </div>
+                        </div>
+                      </div>,
+                      document.body
+                    )}
+                </>
+              );
+            })()}
           </div>
         </div>
       </div>

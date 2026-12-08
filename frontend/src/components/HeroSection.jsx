@@ -1,12 +1,15 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { createPortal } from 'react-dom';
+import { Link, useLocation } from 'react-router-dom';
 import {
   Calendar,
   Clock,
   ChevronLeft,
   ChevronRight,
-  Sparkles,
+  CalendarCheck,
   RefreshCw,
+  X,
+  Tag,
 } from 'lucide-react';
 import venueCourtImg from '../assets/images/venue_futsal_court_1795716184209.jpg';
 import hallImg from '../assets/images/venue_multipurpose_hall_1795716184581.jpg';
@@ -30,8 +33,16 @@ export default function HeroSection({
   scheduleError,
   onReloadSchedule,
 }) {
+  const { pathname } = useLocation();
   const [pageIndex, setPageIndex] = useState(0);
+  const [mobileSheet, setMobileSheet] = useState(null); // null | 'slots' | 'pricing'
   const quickDates = useMemo(() => buildQuickDates(5), []);
+
+  useEffect(() => {
+    if (pathname !== '/') {
+      setMobileSheet(null);
+    }
+  }, [pathname]);
 
   const availableSlots = useMemo(() => {
     if (!scheduleData?.slots) return [];
@@ -40,6 +51,7 @@ export default function HeroSection({
 
   useEffect(() => {
     setPageIndex(0);
+    setMobileSheet(null);
   }, [selectedDate, serviceType]);
 
   const pageSize = 5;
@@ -171,7 +183,7 @@ export default function HeroSection({
                 {/* Stat 1: Slot Tersedia */}
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white text-[#00a223] flex items-center justify-center shadow-sm shrink-0">
-                    <Sparkles className="w-5 h-5 fill-[#00a223]" />
+                    <CalendarCheck className="w-5 h-5" />
                   </div>
                   <div>
                     <div className="font-heading font-extrabold text-sm sm:text-lg leading-tight tabular-nums">
@@ -295,90 +307,213 @@ export default function HeroSection({
                 </div>
               ) : (
                 <>
-                  {/* Mobile: horizontal snap carousel of all empty slots */}
-                  <div className="flex md:hidden gap-3 overflow-x-auto no-scrollbar pb-2 snap-x snap-mandatory">
-                    {availableSlots.map((slot, idx) => {
+                  {/* Mobile: compact 3-slot list + Bottom-Sheet popups (zero long vertical scroll, Ref 2 style) */}
+                  <div className="flex flex-col md:hidden gap-2.5">
+                    {availableSlots.slice(0, 3).map((slot) => {
                       const price =
                         serviceType === 'serbaguna' ? slot.serbagunaPrice : slot.futsalPrice;
                       const peak = isPeakHour(slot.hour);
-                      const isFeatured = idx === Math.min(2, availableSlots.length - 1);
 
                       return (
                         <Link
                           key={slot.hour}
                           to={bookingUrl(slot)}
-                          className={`snap-start shrink-0 w-[68vw] max-w-[230px] rounded-2xl bg-white p-2 flex flex-col justify-between transition-all cursor-pointer ${
-                            isFeatured
-                              ? 'border-2 border-[#00a223] shadow-lg'
-                              : 'border border-slate-200/90 shadow-md'
-                          }`}
+                          className="group rounded-2xl bg-white p-3 border border-slate-200/90 shadow-xs hover:border-[#00a223] active:scale-[0.99] flex items-center justify-between gap-3 transition-all cursor-pointer"
                         >
-                          <div>
-                            <div className="relative h-28 rounded-xl overflow-hidden bg-slate-900">
-                              <img
-                                src={heroImage}
-                                alt=""
-                                className="w-full h-full object-cover opacity-75"
-                              />
-                              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-black/15" />
-                              <div className="absolute inset-0 flex flex-col items-center justify-center text-white px-2 text-center">
-                                <span className="font-heading font-extrabold text-2xl tracking-tight leading-none drop-shadow">
-                                  {formatHour(slot.hour)}
-                                </span>
-                                <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-300 mt-1">
-                                  s/d {formatHour(slot.endHour)} WIB
-                                </span>
-                              </div>
-
-                              <div className="absolute bottom-0 left-0 flex items-center">
-                                <span
-                                  className={`px-2 py-0.5 text-[10px] font-extrabold uppercase text-white rounded-tr-lg border-t border-r border-white/80 ${
-                                    peak ? 'bg-[#e11d48]' : 'bg-[#00a223]'
-                                  }`}
-                                >
-                                  {peak ? 'PRIME' : 'KOSONG'}
-                                </span>
-                                {isFeatured && (
-                                  <span className="px-2 py-0.5 text-[10px] font-extrabold uppercase text-white bg-[#2563eb] rounded-tr-lg border-t border-r border-white/80 -ml-0.5">
-                                    PILIHAN
-                                  </span>
-                                )}
-                              </div>
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <div className="flex items-center gap-2">
+                              <span
+                                className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                  peak
+                                    ? 'bg-amber-50 text-amber-700 border border-amber-200/80'
+                                    : 'bg-[#e7f7ec] text-[#006115]'
+                                }`}
+                              >
+                                {peak ? 'Jam Favorit' : 'Tersedia'}
+                              </span>
+                              <span className="text-[11px] text-slate-500 truncate">
+                                {getSlotCategoryLabel(slot.hour)}
+                              </span>
                             </div>
 
-                            <div className="px-2 pt-2.5 pb-2">
-                              <h3 className="font-heading font-bold text-sm text-[#1a2029]">
-                                Jam {formatHour(slot.hour)} – {formatHour(slot.endHour)}
-                              </h3>
-                              <p className="text-[11px] text-slate-500 mt-0.5">
-                                {getSlotCategoryLabel(slot.hour)}
-                              </p>
+                            <h3 className="font-heading font-extrabold text-base text-[#1a2029] tabular-nums leading-tight">
+                              {formatHour(slot.hour)} – {formatHour(slot.endHour)} WIB
+                            </h3>
+
+                            <div className="flex items-center gap-2 pt-0.5">
+                              <span className="font-heading font-extrabold text-sm text-[#006115] tabular-nums">
+                                {formatRupiah(price)}
+                                <span className="text-[11px] font-medium text-slate-400">/jam</span>
+                              </span>
                             </div>
                           </div>
 
-                          {isFeatured ? (
-                            <div className="px-2 pb-1.5 pt-1">
-                              <span className="block w-full py-2 rounded-full border border-slate-300 bg-white text-center text-xs font-extrabold text-[#1a2029] hover:border-[#00a223] hover:text-[#006115]">
-                                Pesan Sekarang
-                              </span>
-                            </div>
-                          ) : (
-                            <div className="px-2 pt-2 pb-1.5 border-t border-dashed border-slate-200 flex items-center justify-between">
-                              <div>
-                                <div className="font-heading font-extrabold text-xs text-[#1a2029] tabular-nums">
-                                  {formatRupiah(price)}
-                                </div>
-                                <div className="text-[10px] text-slate-500">Siap dipesan</div>
-                              </div>
-                              <span className="w-7 h-7 rounded-lg bg-[#1e293b] text-white flex items-center justify-center">
-                                <SerratedTicketIcon className="w-3.5 h-3.5" />
-                              </span>
-                            </div>
-                          )}
+                          <div className="relative w-24 h-20 rounded-xl overflow-hidden bg-slate-900 shrink-0">
+                            <img
+                              src={heroImage}
+                              alt=""
+                              className="w-full h-full object-cover"
+                            />
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
+                            <span className="absolute bottom-1.5 right-1.5 px-2 py-0.5 rounded-full bg-[#00a223] text-white text-[10px] font-bold shadow-xs">
+                              Pesan
+                            </span>
+                          </div>
                         </Link>
                       );
                     })}
+
+                    <div className="grid grid-cols-2 gap-2 pt-0.5">
+                      <button
+                        type="button"
+                        onClick={() => setMobileSheet('slots')}
+                        className="py-2.5 px-3 rounded-full bg-[#006115] text-white text-xs font-extrabold shadow-xs active:scale-[0.99] transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                      >
+                        <Clock className="w-3.5 h-3.5" />
+                        <span>Semua Slot ({availableSlots.length})</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setMobileSheet('pricing')}
+                        className="py-2.5 px-3 rounded-full bg-white border border-slate-200 text-[#1a2029] text-xs font-extrabold hover:border-[#00a223] active:scale-[0.99] transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                      >
+                        <Tag className="w-3.5 h-3.5 text-[#006115]" />
+                        <span>Tarif Resmi</span>
+                      </button>
+                    </div>
                   </div>
+
+                  {/* Mobile Bottom-Sheet Popup: Semua Slot / Tarif Resmi (Portal z-[60] above bottom nav & chat) */}
+                  {mobileSheet &&
+                    typeof document !== 'undefined' &&
+                    createPortal(
+                      <div
+                        className="md:hidden fixed inset-0 z-[60] bg-black/55 backdrop-blur-[1px] flex items-end"
+                        role="dialog"
+                        aria-modal="true"
+                        onClick={() => setMobileSheet(null)}
+                      >
+                        <div
+                          className="w-full bg-white rounded-t-3xl max-h-[85vh] flex flex-col overflow-hidden shadow-2xl"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <div className="pt-2.5 pb-1 flex justify-center">
+                            <span className="w-10 h-1 rounded-full bg-slate-300" />
+                          </div>
+
+                          <div className="px-4 py-2.5 border-b border-slate-100 flex items-center justify-between gap-2">
+                            <div>
+                              <h3 className="font-heading font-extrabold text-sm text-[#1a2029]">
+                                {mobileSheet === 'slots'
+                                  ? `Semua Slot Kosong (${availableSlots.length})`
+                                  : 'Tarif Sewa Resmi Arena'}
+                              </h3>
+                              <p className="text-[11px] text-slate-500">
+                                {mobileSheet === 'slots'
+                                  ? `${dateDisplayLabel} · ${serviceType === 'serbaguna' ? 'Gedung Serbaguna' : 'Lapangan Futsal'}`
+                                  : 'Harga otomatis terkunci saat pesanan dibuat'}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setMobileSheet(null)}
+                              aria-label="Tutup popup"
+                              className="w-8 h-8 rounded-full bg-[#f2f4f7] text-slate-600 flex items-center justify-center cursor-pointer"
+                            >
+                              <X className="w-4 h-4" />
+                            </button>
+                          </div>
+
+                          <div className="p-4 overflow-y-auto space-y-2.5">
+                            {mobileSheet === 'slots' ? (
+                              <div className="grid grid-cols-2 gap-2">
+                                {availableSlots.map((slot) => {
+                                  const price =
+                                    serviceType === 'serbaguna' ? slot.serbagunaPrice : slot.futsalPrice;
+                                  const peak = isPeakHour(slot.hour);
+                                  return (
+                                    <Link
+                                      key={slot.hour}
+                                      to={bookingUrl(slot)}
+                                      onClick={() => setMobileSheet(null)}
+                                      className="p-3 rounded-2xl border border-slate-200 bg-[#f8faf9] hover:border-[#00a223] active:scale-[0.99] transition-all flex flex-col gap-1"
+                                    >
+                                      <div className="flex items-center justify-between gap-1">
+                                        <span className="font-heading font-extrabold text-xs text-[#1a2029] tabular-nums">
+                                          {formatHour(slot.hour)} – {formatHour(slot.endHour)}
+                                        </span>
+                                        <span
+                                          className={`w-2 h-2 rounded-full ${
+                                            peak ? 'bg-amber-500' : 'bg-[#00a223]'
+                                          }`}
+                                        />
+                                      </div>
+                                      <span className="text-xs font-extrabold text-[#006115] tabular-nums">
+                                        {formatRupiah(price)}
+                                      </span>
+                                      <span className="text-[10px] text-slate-500 truncate">
+                                        {peak ? 'Jam Favorit' : 'Tersedia'}
+                                      </span>
+                                    </Link>
+                                  );
+                                })}
+                              </div>
+                            ) : (
+                              <div className="space-y-2.5">
+                                {[
+                                  {
+                                    title: 'Futsal Siang (06:00 – 17:00)',
+                                    price: 'Rp 100.000 / jam',
+                                    desc: 'Senin–Jumat · Cocok untuk pelajar & latihan rutin',
+                                    to: '/pesan?service=futsal',
+                                  },
+                                  {
+                                    title: 'Futsal Malam & Akhir Pekan',
+                                    price: 'Rp 150.000 / jam',
+                                    desc: '17:00–24:00, Sabtu–Minggu & Libur Nasional',
+                                    to: '/pesan?service=futsal',
+                                  },
+                                  {
+                                    title: 'Gedung Serbaguna (Full Hall)',
+                                    price: 'Rp 300.000 / jam',
+                                    desc: 'Termasuk panggung & sound system acara warga',
+                                    to: '/pesan?service=serbaguna',
+                                  },
+                                ].map((item) => (
+                                  <Link
+                                    key={item.title}
+                                    to={item.to}
+                                    onClick={() => setMobileSheet(null)}
+                                    className="block p-3.5 rounded-2xl border border-slate-200 bg-[#f8faf9] hover:border-[#00a223] transition-colors"
+                                  >
+                                    <div className="flex items-center justify-between gap-2">
+                                      <span className="font-heading font-extrabold text-xs text-[#1a2029]">
+                                        {item.title}
+                                      </span>
+                                      <span className="text-xs font-extrabold text-[#006115] tabular-nums shrink-0">
+                                        {item.price}
+                                      </span>
+                                    </div>
+                                    <p className="text-[11px] text-slate-500 mt-1">{item.desc}</p>
+                                  </Link>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="p-4 pb-6 pt-2.5 border-t border-slate-100 bg-white">
+                            <Link
+                              to={`/pesan?date=${encodeURIComponent(selectedDate)}&service=${serviceType}`}
+                              onClick={() => setMobileSheet(null)}
+                              className="block w-full py-3 rounded-full bg-[#006115] text-white text-center text-xs font-extrabold shadow-sm"
+                            >
+                              Buka Halaman Pemesanan Lengkap
+                            </Link>
+                          </div>
+                        </div>
+                      </div>,
+                      document.body
+                    )}
 
                   <div className="hidden md:grid md:grid-cols-5 gap-4 items-stretch">
                     {visibleSlots.map((slot, idx) => {

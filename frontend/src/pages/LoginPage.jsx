@@ -140,13 +140,33 @@ export default function LoginPage() {
     }
   };
 
+  const handleBack = () => {
+    if (typeof window !== 'undefined' && window.history.length > 1) {
+      navigate(-1);
+    } else {
+      navigate('/');
+    }
+  };
+
   return (
     <div className="relative min-h-screen bg-gradient-to-br from-[#006115] via-[#006a18] to-[#005212] text-white flex flex-col">
       {/* Motif samar */}
       <div aria-hidden="true" className="pointer-events-none select-none absolute -top-16 -left-16 w-80 h-80 rounded-full border-[28px] border-white/5" />
       <div aria-hidden="true" className="pointer-events-none select-none absolute bottom-0 right-0 w-96 h-96 rounded-full border-[28px] border-white/5" />
 
-      <div className="relative flex-1 flex flex-col items-center justify-center px-4 py-10 sm:py-14">
+      <div className="relative z-10 w-full max-w-5xl mx-auto px-4 pt-4 sm:pt-6">
+        <button
+          type="button"
+          onClick={handleBack}
+          aria-label="Kembali ke halaman sebelumnya"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 text-white text-xs sm:text-sm font-bold backdrop-blur-xs transition-colors cursor-pointer"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          <span>Kembali</span>
+        </button>
+      </div>
+
+      <div className="relative flex-1 flex flex-col items-center justify-center px-4 py-6 sm:py-10">
         <div className="text-center mb-7 sm:mb-9">
           <h1 className="font-heading text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
             Masuk atau Daftar Akun

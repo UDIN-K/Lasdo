@@ -66,7 +66,7 @@ function CustomerShell({
   const activePath = CUSTOMER_VIEW_PATHS.includes(pathname) ? pathname : '/';
 
   return (
-    <div className="min-h-screen bg-white text-[#1a2029] flex flex-col font-sans pb-[68px] md:pb-0">
+    <div className="min-h-screen bg-white text-[#1a2029] flex flex-col font-sans pb-[88px] md:pb-0">
       <Navbar />
 
       <main className="flex-1">
@@ -82,7 +82,9 @@ function CustomerShell({
             onReloadSchedule={onReloadSchedule}
           />
           <RecentBookingsSection />
-          <PackageStripSection />
+          <div className="hidden md:block">
+            <PackageStripSection />
+          </div>
         </div>
 
         <div hidden={activePath !== '/pesan'}>
