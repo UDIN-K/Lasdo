@@ -1,6 +1,6 @@
 # Data Handoff — Lasdo Family Futsal
 **Untuk Tim Full-stack & Gen AI**  
-**Versi**: 1.0 | **Tanggal**: 2025-12-07 | **Penanggung Jawab**: Muhamad Agung Somomiharjo (Data Scientist)
+**Versi**: 1.1 | **Tanggal**: 2026-12-08 | **Penanggung Jawab**: Muhamad Agung Somomiharjo (Data Scientist)
 
 ---
 
@@ -16,7 +16,82 @@
 | File | Ukuran | Periode | Deskripsi |
 |------|--------|---------|-----------|
 | `Data/dataset/data_booking_per_jam.csv` | 13.158 rows × 12 kolom | 2024-01-01 s.d. 2025-12-31 | Booking per jam (slot 06:00–23:00) |
+| `Data/dataset/data_booking_per_jam_asumsi_2026.csv` | 6.570 rows × 12 kolom | 2026-01-01 s.d. 2026-12-31 | Data sintetis per jam untuk skenario inferensi/evaluasi model |
 | `Data/dataset/tanggal_acara.csv` | 57 rows | 2024-01-01 s.d. 2025-12-31 | Tanggal dengan event/acara (seed 42) |
+
+## Data Asumsi 2026 & Generator
+
+File `data_booking_per_jam_asumsi_2026.csv` dibuat oleh
+`Data/dataset/generate_asumsi_booking.py`. Jalankan dari root repository:
+
+```bash
+python Data/dataset/generate_asumsi_booking.py
+```
+
+Tanpa argumen, generator membaca `Data/dataset/data_booking_per_jam.csv` sebagai
+acuan pola dan menulis `Data/dataset/data_booking_per_jam_asumsi_2026.csv`.
+Output mencakup 365 tanggal × 18 slot operasional (`slot_jam` 6–23), dengan
+`sumber_data = dummy_asumsi`. Seed default `42` membuat hasil dapat direproduksi.
+
+Okupansi futsal disimulasikan dari peluang historis per slot jam dan kategori
+hari kerja, akhir pekan, serta libur. Generator juga membuat blok acara 1–5 hari
+dengan seluruh slot berstatus terisi. Kalender menandai 17 libur nasional dan 8
+cuti bersama SKB 2026. Tanggal 10 November ikut diberi flag untuk kebutuhan
+dataset sebagai Hari Pahlawan, meskipun bukan tanggal merah resmi.
+
+Data ini **bukan transaksi aktual**. Gunakan untuk menguji alur inferensi atau
+membuat evaluasi skenario sintetis; jangan melaporkannya sebagai prediksi
+terverifikasi, data booking nyata, atau dasar keputusan operasional.
+
+## Panduan untuk Tim Gen AI: Model Terlatih
+
+Model tersimpan di folder `model/`. Daftar fitur yang dipakai saat training
+tersimpan di file `metrics_main_model_hourly.json` dan
+`metrics_main_model_daily.json`. Gunakan daftar fitur dari file metrics agar
+urutan/kontrak input tetap sama dengan model; jangan menebak fitur dari semua
+kolom CSV.
+
+| Model | Target | Fitur model saat ini | Panduan input |
+|---|---|---|---|
+| Per jam (`main_model_hourly.json`) | `status_terisi` | `slot_jam`, `hari_num` | Hitung `hari_num` dari tanggal (`Senin=0` s.d. `Minggu=6`). Prediksi baris `futsal`; acara yang sudah diketahui ditangani sebagai aturan bisnis, bukan dipelajari dari label acara. |
+| Harian (`main_model_daily.json`) | `jam_tersewa` per tanggal | `ada_booking_event`, `is_weekend`, `lag_1`, `musim_bin` | Agregasikan slot ke tingkat tanggal. `lag_1` harus berasal dari hari sebelumnya yang sudah diketahui atau prediksi sebelumnya, bukan label hari yang sedang diprediksi. |
+
+Untuk inferensi offline per jam dengan artefak dan fitur saat ini:
+
+```python
+import json
+import pandas as pd
+from xgboost import XGBClassifier
+
+df = pd.read_csv(
+  "Data/dataset/data_booking_per_jam_asumsi_2026.csv",
+  parse_dates=["tanggal"],
+)
+with open("model/metrics_main_model_hourly.json", encoding="utf-8") as file:
+  metrics = json.load(file)
+model = XGBClassifier()
+model.load_model("model/main_model_hourly.json")
+
+df["hari_num"] = df["tanggal"].dt.dayofweek
+mask_futsal = df["jenis_penggunaan"].eq("futsal")
+features = metrics["fitur_dipakai"]
+df.loc[mask_futsal, "probabilitas_model"] = model.predict_proba(
+  df.loc[mask_futsal, features]
+)[:, 1]
+```
+
+`status_terisi` dan `jumlah_booking` adalah label, **jangan masukkan sebagai
+fitur input**. Untuk mengevaluasi skenario sintetis, bandingkan probabilitas
+prediksi dengan `status_terisi` setelah prediksi dibuat, lalu beri label hasil
+evaluasinya sebagai sintetis. Pada file generator, baris `acara` memang dibuat
+penuh; perlakukan itu sebagai skenario acara yang diketahui, bukan keluaran
+probabilitas classifier.
+
+Backend `model/app.py` saat ini menyediakan prediksi per jam untuk horizon
+beberapa hari melalui endpoint `/forecast-hourly`; endpoint itu tidak menerima
+CSV satu tahun secara langsung. Untuk inferensi batch sepanjang 2026, gunakan
+alur offline di atas atau buat endpoint batch terpisah. Hasil tetap bersifat
+eksperimen karena model dilatih dari data sintetis.
 
 ---
 

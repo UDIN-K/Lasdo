@@ -3,9 +3,11 @@
 =====================================================================
 GENERATE_ASUMSI_BOOKING.PY
 ---------------------------------------------------------------------
-Membuat data booking ASumsi (simulasi) untuk melatih model prediksi
-keramaian, dengan pola yang dipetakan dari data historis
-(data_booking_per_jam.csv tim Data Science).
+Membuat data booking asumsi (simulasi) untuk skenario 2026. Pola okupansi
+slot futsal dan acara disintesis dari data historis
+(data_booking_per_jam.csv tim Data Science). File keluaran dapat dipakai
+untuk mencoba inferensi model terlatih atau evaluasi skenario sintetis,
+bukan sebagai booking aktual atau ground truth operasional.
 
 Kenapa label tersendiri?
   Dataset historis memakai `sumber_data = dummy_simulasi`. Data hasil
@@ -22,10 +24,10 @@ Pola yang direplikasi (dihitung langsung dari file historis saat runtime):
   - `jumlah_booking` selalu sama dengan `status_terisi` (aturan asli
     dataset; dibiarkan identik supaya konsisten dengan file historis)
 
-Kalender libur: SKB 3 Menteri 2026 (17 libur nasional + 8 cuti bersama)
-dan 2027 (18 libur nasional + 8 cuti bersama). Hari Pahlawan (10 November)
-juga ditandai sesuai kebutuhan dataset, meskipun bukan tanggal merah resmi.
-Untuk tahun tanpa SKB tertanam, dipakai 5 tanggal merah tetap.
+Kalender libur: SKB 3 Menteri 2026 (17 libur nasional + 8 cuti bersama).
+Hari Pahlawan (10 November) juga ditandai sesuai kebutuhan dataset, meskipun
+bukan tanggal merah resmi. Untuk tahun tanpa kalender SKB tertanam, dipakai
+5 tanggal merah tetap.
 
 Jalankan dari folder ini untuk menghasilkan kalender penuh 2026:
   python generate_asumsi_booking.py
@@ -301,7 +303,10 @@ def gabung_files(sumber_files, merge_arg, here):
 
 def main():
     ap = argparse.ArgumentParser(
-        description="Generator data booking asumsi (simulasi) untuk training model prediksi."
+        description=(
+            "Generator booking sintetis untuk mencoba inferensi atau evaluasi "
+            "skenario model prediksi."
+        )
     )
     ap.add_argument("--hist", default="data_booking_per_jam.csv",
                     help="File CSV historis sebagai acuan pola (default: data_booking_per_jam.csv)")
