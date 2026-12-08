@@ -23,23 +23,16 @@ Pola yang direplikasi (dihitung langsung dari file historis saat runtime):
     dataset; dibiarkan identik supaya konsisten dengan file historis)
 
 Kalender libur: SKB 3 Menteri 2026 (17 libur nasional + 8 cuti bersama)
-dan 2027 (18 libur nasional + 8 cuti bersama). Untuk tahun tanpa SKB
-tertanam, dipakai 5 tanggal merah tetap.
+dan 2027 (18 libur nasional + 8 cuti bersama). Hari Pahlawan (10 November)
+juga ditandai sesuai kebutuhan dataset, meskipun bukan tanggal merah resmi.
+Untuk tahun tanpa SKB tertanam, dipakai 5 tanggal merah tetap.
 
-Jalankan dari folder `model/`:
-  # isi gap 2026 sebelum 6 Desember (biar deret tanggal tidak bolong)
-  python generate_asumsi_booking.py --start 2026-01-01 --end 2026-12-05 \
-      --out data_booking_per_jam_asumsi_2026.csv
-
-  # 1 tahun ke depan dari 6 Desember 2026
-  python generate_asumsi_booking.py --start 2026-12-06 --end 2027-12-05 \
-      --out data_booking_per_jam_asumsi_1tahun.csv
+Jalankan dari folder ini untuk menghasilkan kalender penuh 2026:
+  python generate_asumsi_booking.py
 
   # gabungan 1 file siap training (historis + semua file asumsi)
-  python generate_asumsi_booking.py --start 2026-12-06 --end 2027-12-05 \
-      --out data_booking_per_jam_asumsi_1tahun.csv \
-      --merge data_booking_per_jam_dengan_asumsi.csv \
-      --merge-with data_booking_per_jam_asumsi_2026.csv
+  python generate_asumsi_booking.py \
+      --merge data_booking_per_jam_dengan_asumsi.csv
 =====================================================================
 """
 
@@ -76,24 +69,13 @@ LIBUR_PER_TAHUN = {
         "nasional": [
             "01-01", "01-16", "02-17", "03-19", "03-21", "03-22",
             "04-03", "04-05", "05-01", "05-14", "05-27", "05-31",
-            "06-01", "06-16", "08-17", "08-25", "12-25",
+            "06-01", "06-16", "08-17", "08-25", "11-10", "12-25",
         ],
         "cuti_bersama": [
             "02-16", "03-18", "03-20", "03-23", "03-24",
             "05-15", "05-28", "12-24",
         ],
-    },
-    2027: {
-        "nasional": [
-            "01-01", "01-05", "02-06", "03-08", "03-10", "03-11",
-            "03-26", "03-28", "05-01", "05-06", "05-17", "05-20",
-            "06-01", "06-06", "08-15", "08-17", "12-25", "12-26",
-        ],
-        "cuti_bersama": [
-            "02-05", "03-09", "03-12", "03-15", "03-25",
-            "05-18", "05-19", "12-24",
-        ],
-    },
+    }
 }
 
 KATEGORI = ["WD", "L", "WN", "WL"]
@@ -323,16 +305,19 @@ def main():
     )
     ap.add_argument("--hist", default="data_booking_per_jam.csv",
                     help="File CSV historis sebagai acuan pola (default: data_booking_per_jam.csv)")
-    ap.add_argument("--start", required=True, help="Tanggal mulai (YYYY-MM-DD)")
-    ap.add_argument("--end", required=True, help="Tanggal akhir (YYYY-MM-DD)")
-    ap.add_argument("--out", required=True, help="Path file CSV output data asumsi")
+    ap.add_argument("--start", default="2026-01-01",
+                    help="Tanggal mulai (YYYY-MM-DD, default: 2026-01-01)")
+    ap.add_argument("--end", default="2026-12-31",
+                    help="Tanggal akhir (YYYY-MM-DD, default: 2026-12-31)")
+    ap.add_argument("--out", default="data_booking_per_jam_asumsi_2026.csv",
+                    help="Path file CSV output (default: data_booking_per_jam_asumsi_2026.csv)")
     ap.add_argument("--merge", default=None,
                     help="(Opsional) Path file CSV hasil gabungan siap training")
     ap.add_argument("--merge-with", action="append", default=None, dest="merge_with",
                     help="File asumsi tambahan yang ikut di-merge (boleh diulang)")
     ap.add_argument("--seed", type=int, default=42, help="Seed RNG (default 42, reproducible)")
-    ap.add_argument("--cuti-prob", type=float, default=0.5, dest="cuti_prob",
-                    help="Probabilitas cuti bersama ditandai libur (default 0.5)")
+    ap.add_argument("--cuti-prob", type=float, default=1.0, dest="cuti_prob",
+                    help="Probabilitas cuti bersama ditandai libur (default 1.0)")
     ap.add_argument("--sumber", default="dummy_asumsi",
                     help="Nilai kolom sumber_data untuk data baru (default dummy_asumsi)")
     args = ap.parse_args()
