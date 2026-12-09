@@ -1,7 +1,7 @@
 fastapi
 uvicorn
+httpx
 xgboost
 pandas
 scikit-learn
-statsforecast
 holidays
