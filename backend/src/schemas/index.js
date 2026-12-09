@@ -19,16 +19,19 @@ const createBookingSchema = Joi.object({
     }),
   phone_number: Joi.string().trim().pattern(PHONE_RE).required().messages({
     'string.pattern.base': 'Nomor telepon harus berupa nomor Indonesia yang diawali 0 (8–15 angka).',
+    'any.required': 'Nomor telepon wajib diisi.',
   }),
   customer_email: Joi.string().trim().email().max(120).allow('').optional(),
   date: Joi.string().pattern(/^\d{4}-\d{2}-\d{2}$/).required().messages({
     'string.pattern.base': 'Tanggal booking harus berformat YYYY-MM-DD.',
+    'any.required': 'Tanggal booking wajib diisi.',
   }),
   start_hour: Joi.number().integer().min(0).max(23).required().messages({
     'number.base': 'Jam mulai harus berupa bilangan.',
     'number.integer': 'Jam mulai harus berupa bilangan bulat.',
     'number.min': 'Jam mulai minimal 0.',
     'number.max': 'Jam mulai maksimal 23.',
+    'any.required': 'Jam mulai wajib diisi.',
   }),
   duration: Joi.number().integer().min(1).max(24).default(1).messages({
     'number.integer': 'Durasi harus bilangan bulat jam.',
@@ -90,6 +93,7 @@ const updateProfileSchema = Joi.object({
 const chatbotSchema = Joi.object({
   message: Joi.string().trim().min(1).max(1000).required().messages({
     'any.required': 'Pesan chatbot tidak boleh kosong.',
+    'string.empty': 'Pesan chatbot tidak boleh kosong.',
     'string.max': 'Pesan terlalu panjang (maksimal 1000 karakter).',
   }),
 });

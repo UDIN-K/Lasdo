@@ -20,11 +20,13 @@ const LABELS = {
 };
 
 function validateSource(schema, source, sourceKey, label, req, res, next) {
+  // 'presence' dibiarkan default (optional): field wajib sudah ditandai
+  // .required() per-skema; kalau dipaksa 'required' global, field yang punya
+  // .default() (mis. duration booking) jadi ikut wajib & pesan error bahasa Inggris.
   const { error, value } = schema.validate(source, {
     abortEarly: false,
     stripUnknown: true,
     convert: true,
-    presence: 'required',
   });
 
   if (error) {
