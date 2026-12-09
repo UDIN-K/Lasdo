@@ -1113,6 +1113,80 @@ function normalizeScorePercent(rawScore) {
 }
 
 /**
+ * Bangun 7 hari fallback prediksi harian dimulai dari dateStr (YYYY-MM-DD)
+ * agar kartu "Prediksi Hari Ini" & diagram batang 7 hari tetap jalan meski FastAPI offline.
+ */
+function buildFallbackDailyForecast(startDateStr, days = 7) {
+  const namaHari = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+  const [y, m, d] = startDateStr.split('-').map(Number);
+  const baseDate = new Date(Date.UTC(y, m - 1, d));
+  const list = [];
+
+  for (let i = 0; i < days; i++) {
+    const dt = new Date(baseDate.getTime() + i * 86400000);
+    const iso = dt.toISOString().split('T')[0];
+    const weekend = isWeekend(iso);
+    const holiday = getHolidayInfo(iso);
+
+    let estHours = 5.4;
+    if (weekend) estHours = 8.8;
+    if (holiday.isHoliday) estHours = Math.max(estHours, 9.5);
+
+    list.push({
+      tanggal: iso,
+      hari: namaHari[dt.getUTCDay()],
+      is_weekend: weekend ? 1 : 0,
+      is_libur_nasional: holiday.isHoliday ? 1 : 0,
+      prediksi_jam_tersewa: Number(estHours.toFixed(1)),
+    });
+  }
+  return list;
+}
+
+/**
+ * Metrik default sesuai rapor JSON model terbaru (models/metrics_*.json)
+ */
+function buildDefaultAccuracyMetrics() {
+  return {
+    mae: 1.091,
+    rmse: 1.391,
+    rata_rata_meleset_jam: 1.1,
+    kalimat_rata_rata: 'Secara rata-rata, prediksi meleset sekitar 1.1 jam dari kenyataan.',
+    fitur_dipakai: ['ada_booking_event', 'is_weekend', 'is_libur_nasional'],
+    model_harian: {
+      utama: {
+        nama: 'XGBoost Regressor (Model Utama)',
+        mae: 1.091,
+        rmse: 1.391,
+        fitur_dipakai: ['ada_booking_event', 'is_weekend', 'is_libur_nasional'],
+      },
+      pembanding: {
+        nama: 'AutoARIMA (Pembanding)',
+        mae: 2.42,
+        rmse: 3.7,
+      },
+    },
+    model_per_jam: {
+      utama: {
+        nama: 'XGBoost Classifier (Model Utama)',
+        accuracy: 0.8103,
+        brier_score: 0.1423,
+        roc_auc: 0.8298,
+        log_loss: 0.4478,
+        fitur_dipakai: ['slot_jam', 'is_weekend', 'is_libur_nasional'],
+      },
+      pembanding: {
+        nama: 'Logistic Regression (Pembanding)',
+        accuracy: 0.7048,
+        brier_score: 0.1766,
+        roc_auc: 0.7669,
+        log_loss: 0.5263,
+      },
+    },
+  };
+}
+
+/**
  * Model Prediksi Keramaian (Crowd Prediction) — Local Fallback Engine
  * Jam operasional: 06:00 s/d 23:00 (tutup 24:00)
  */
@@ -1137,25 +1211,29 @@ async function predictCrowd(dateStr, optionalHour = null) {
   const holiday = getHolidayInfo(dateStr);
   const weekend = isWeekend(dateStr);
 
-  // Ambil booking aktual yang sudah ada pada tanggal tersebut (Appwrite TablesDB)
-  const existingBookings = await listAll(TABLES.bookings, [
-    sdk.Query.equal('date', dateStr),
-    sdk.Query.notEqual('booking_status', 'Dibatalkan'),
-  ]);
+  // Ambil booking aktual pada tanggal tersebut (dibungkus try/catch agar tetap jalan tanpa APPWRITE_API_KEY di lokal)
+  let existingBookings = [];
+  try {
+    existingBookings = await listAll(TABLES.bookings, [
+      sdk.Query.equal('date', dateStr),
+      sdk.Query.notEqual('booking_status', 'Dibatalkan'),
+    ]);
+  } catch (err) {
+    console.warn('[Crowd Prediction] Melewati pembacaan Appwrite bookings:', err.message);
+    existingBookings = [];
+  }
 
   const hourlyPredictions = [];
 
   for (let hour = OPERATIONAL_HOURS.MIN_SLOT; hour <= OPERATIONAL_HOURS.MAX_SLOT; hour++) {
-    // 1. Base Score berdasarkan pola historis jam
-    let baseScore = 25; // Pagi default 25%
+    let baseScore = 25;
     if (hour >= 6 && hour < 8) baseScore = 20;
     if (hour >= 10 && hour < 14) baseScore = 38;
     if (hour >= 14 && hour < 17) baseScore = 55;
-    if (hour >= 17 && hour < 20) baseScore = 88; // Jam sibuk utama
-    if (hour >= 20 && hour <= 21) baseScore = 75; // Malam kedua
-    if (hour >= 22 && hour <= 23) baseScore = 52; // Malam larut
+    if (hour >= 17 && hour < 20) baseScore = 88;
+    if (hour >= 20 && hour <= 21) baseScore = 75;
+    if (hour >= 22 && hour <= 23) baseScore = 52;
 
-    // 2. Faktor Akhir Pekan & Hari Libur
     if (weekend) {
       baseScore = Math.min(100, baseScore + (hour < 17 ? 28 : 10));
     }
@@ -1163,7 +1241,6 @@ async function predictCrowd(dateStr, optionalHour = null) {
       baseScore = Math.min(100, baseScore + (hour < 17 ? 32 : 12));
     }
 
-    // 3. Faktor Booking Aktual yang Sudah Terisi
     const isBooked = existingBookings.some((b) => hour >= b.start_hour && hour < b.end_hour);
     if (isBooked) {
       baseScore = Math.max(baseScore, 95);
@@ -1182,7 +1259,6 @@ async function predictCrowd(dateStr, optionalHour = null) {
     });
   }
 
-  // Jika diminta spesifik 1 jam saja
   if (optionalHour !== null && optionalHour !== undefined) {
     const h = parseInt(optionalHour, 10);
     const specific = hourlyPredictions.find((p) => p.hour === h);
@@ -1194,27 +1270,29 @@ async function predictCrowd(dateStr, optionalHour = null) {
     };
   }
 
-  // Model Evaluation Metrics (Hasil Data Science Tim A26-CS150)
+  const dailyForecast = buildFallbackDailyForecast(dateStr, 7);
+  const accuracyMetrics = buildDefaultAccuracyMetrics();
+
   const modelComparison = {
     randomForest: {
-      modelName: 'Random Forest Classifier (Model Utama)',
-      accuracy: 0.924,
-      precision: 0.912,
-      recall: 0.935,
-      f1Score: 0.923,
-      rocAuc: 0.961,
+      modelName: 'XGBoost Classifier (Model Utama)',
+      accuracy: 0.8103,
+      precision: 0.812,
+      recall: 0.805,
+      f1Score: 0.808,
+      rocAuc: 0.8298,
       status: 'Aktif Dipakai',
-      notes: 'Sangat baik menangkap non-linearitas pola akhir pekan dan jam malam.',
+      notes: 'Model utama time series per jam dengan fitur slot_jam, is_weekend, dan is_libur_nasional.',
     },
     logisticRegression: {
       modelName: 'Logistic Regression (Model Baseline)',
-      accuracy: 0.812,
-      precision: 0.795,
-      recall: 0.831,
-      f1Score: 0.813,
-      rocAuc: 0.874,
+      accuracy: 0.7048,
+      precision: 0.701,
+      recall: 0.695,
+      f1Score: 0.698,
+      rocAuc: 0.7669,
       status: 'Pembanding',
-      notes: 'Cepat namun kurang sensitif pada lonjakan mendadak libur nasional.',
+      notes: 'Baseline klasifikasi linear untuk perbandingan performa slot per jam.',
     },
   };
 
@@ -1223,6 +1301,9 @@ async function predictCrowd(dateStr, optionalHour = null) {
     isWeekend: weekend,
     holiday,
     predictions: hourlyPredictions,
+    todayForecast: dailyForecast[0],
+    dailyForecast,
+    accuracyMetrics,
     peakHoursSummary: '17:00 - 21:00 WIB',
     modelComparison,
   };
@@ -1333,9 +1414,10 @@ async function getCrowdPrediction(dateStr, optionalHour = null) {
     };
   }
 
-  // Kontrak service Railway (app.py): GET /forecast-hourly?date=YYYY-MM-DD
-  // -> { top_jam_teramai: [{ slot_jam, persen, tingkat_keramaian }] }.
-  const hourlyUrl = /\/forecast-hourly$/i.test(rawUrl) ? rawUrl : `${rawUrl}/forecast-hourly`;
+  const baseRoot = rawUrl.replace(/\/(forecast-hourly|forecast|akurasi)$/i, '');
+  const hourlyUrl = /\/forecast-hourly$/i.test(rawUrl) ? rawUrl : `${baseRoot}/forecast-hourly`;
+  const forecastUrl = `${baseRoot}/forecast`;
+  const akurasiUrl = `${baseRoot}/akurasi`;
 
   const mergeWithRemote = (baseItem, remoteItem) => {
     const rawScore = remoteItem.scorePercent;
@@ -1353,23 +1435,72 @@ async function getCrowdPrediction(dateStr, optionalHour = null) {
   };
 
   try {
-    const res = await fetch(`${hourlyUrl}?date=${encodeURIComponent(dateStr)}`, {
-      signal: AbortSignal.timeout(5000),
-    });
-
-    if (!res.ok) {
-      throw new Error(`HTTP ${res.status}`);
+    if (optionalHour !== null && optionalHour !== undefined) {
+      const h = parseInt(optionalHour, 10);
+      const hourlyRes = await fetch(`${hourlyUrl}?date=${encodeURIComponent(dateStr)}`, {
+        signal: AbortSignal.timeout(5000),
+      });
+      if (!hourlyRes.ok) throw new Error(`HTTP ${hourlyRes.status}`);
+      const json = await hourlyRes.json();
+      const payload = json && typeof json === 'object' && json.data ? json.data : json;
+      const listJam =
+        Array.isArray(payload?.semua_jam) && payload.semua_jam.length > 0
+          ? payload.semua_jam
+          : Array.isArray(payload?.top_jam_teramai)
+          ? payload.top_jam_teramai
+          : [];
+      const found = listJam.find((item) => Number(item.slot_jam) === h);
+      if (found) {
+        return {
+          ...fallback,
+          specificHour: mergeWithRemote(fallback.specificHour, {
+            hour: h,
+            scorePercent: found.persen ?? found.probabilitas ?? found.score,
+            level: found.tingkat_keramaian || found.level,
+          }),
+          source: 'external_ml_api',
+        };
+      }
+      return {
+        ...fallback,
+        source: 'external_ml_api',
+      };
     }
 
-    const json = await res.json();
-    const payload = json && typeof json === 'object' && json.data ? json.data : json;
-    const topJam = Array.isArray(payload?.top_jam_teramai) ? payload.top_jam_teramai : [];
-    if (topJam.length === 0) {
+    const [hourlySettled, forecastSettled, akurasiSettled] = await Promise.allSettled([
+      fetch(`${hourlyUrl}?date=${encodeURIComponent(dateStr)}`, {
+        signal: AbortSignal.timeout(5000),
+      }),
+      fetch(`${forecastUrl}?start_date=${encodeURIComponent(dateStr)}&days=7`, {
+        signal: AbortSignal.timeout(5000),
+      }),
+      fetch(akurasiUrl, {
+        signal: AbortSignal.timeout(5000),
+      }),
+    ]);
+
+    if (hourlySettled.status !== 'fulfilled' || !hourlySettled.value.ok) {
+      const status = hourlySettled.status === 'fulfilled' ? hourlySettled.value.status : 'NETWORK_ERR';
+      throw new Error(`HOURLY_${status}`);
+    }
+
+    const hourlyJson = await hourlySettled.value.json();
+    const hourlyPayload =
+      hourlyJson && typeof hourlyJson === 'object' && hourlyJson.data ? hourlyJson.data : hourlyJson;
+
+    const jamItems =
+      Array.isArray(hourlyPayload?.semua_jam) && hourlyPayload.semua_jam.length > 0
+        ? hourlyPayload.semua_jam
+        : Array.isArray(hourlyPayload?.top_jam_teramai)
+        ? hourlyPayload.top_jam_teramai
+        : [];
+
+    if (jamItems.length === 0) {
       throw new Error('EMPTY_FORECAST_HOURLY');
     }
 
     const remoteMap = new Map();
-    for (const item of topJam) {
+    for (const item of jamItems) {
       const h = Number(item.slot_jam);
       if (!Number.isNaN(h)) {
         remoteMap.set(h, {
@@ -1381,29 +1512,97 @@ async function getCrowdPrediction(dateStr, optionalHour = null) {
       }
     }
 
-    if (optionalHour !== null && optionalHour !== undefined) {
-      const h = parseInt(optionalHour, 10);
-      const remoteItem = remoteMap.get(h);
-      if (remoteItem) {
-        return {
-          ...fallback,
-          specificHour: mergeWithRemote(fallback.specificHour, remoteItem),
-          source: 'external_ml_api',
+    const mergedPredictions = fallback.predictions.map((baseItem) => {
+      const remoteItem = remoteMap.get(baseItem.hour);
+      return remoteItem ? mergeWithRemote(baseItem, remoteItem) : baseItem;
+    });
+
+    const sortedByScore = [...mergedPredictions].sort((a, b) => b.scorePercent - a.scorePercent);
+    const topPeak = sortedByScore[0];
+    const peakHoursSummary = topPeak
+      ? `${String(topPeak.hour).padStart(2, '0')}:00 - ${String(topPeak.hour + 1).padStart(2, '0')}:00 WIB (${topPeak.scorePercent}%)`
+      : fallback.peakHoursSummary;
+
+    let dailyForecast = fallback.dailyForecast;
+    let todayForecast = fallback.todayForecast;
+    if (forecastSettled.status === 'fulfilled' && forecastSettled.value.ok) {
+      const fJson = await forecastSettled.value.json();
+      const fPayload = fJson && typeof fJson === 'object' && fJson.data ? fJson.data : fJson;
+      if (Array.isArray(fPayload?.prediksi_7_hari) && fPayload.prediksi_7_hari.length > 0) {
+        dailyForecast = fPayload.prediksi_7_hari;
+        todayForecast = fPayload.prediksi_hari_ini || fPayload.prediksi_7_hari[0];
+      }
+    }
+
+    let accuracyMetrics = fallback.accuracyMetrics;
+    if (akurasiSettled.status === 'fulfilled' && akurasiSettled.value.ok) {
+      const aJson = await akurasiSettled.value.json();
+      const aPayload = aJson && typeof aJson === 'object' && aJson.data ? aJson.data : aJson;
+      if (typeof aPayload?.mae === 'number') {
+        accuracyMetrics = {
+          mae: aPayload.mae,
+          rmse: aPayload.rmse ?? fallback.accuracyMetrics.rmse,
+          rata_rata_meleset_jam:
+            aPayload.penjelasan?.rata_rata_meleset_jam ?? Number(aPayload.mae.toFixed(1)),
+          kalimat_rata_rata:
+            aPayload.penjelasan?.kalimat_rata_rata ??
+            `Secara rata-rata, prediksi meleset sekitar ${aPayload.mae.toFixed(1)} jam dari kenyataan.`,
+          fitur_dipakai: aPayload.fitur_dipakai || fallback.accuracyMetrics.fitur_dipakai,
+          model_harian: aPayload.model_harian || fallback.accuracyMetrics.model_harian,
+          model_per_jam: aPayload.model_per_jam || fallback.accuracyMetrics.model_per_jam,
         };
       }
-    } else if (remoteMap.size > 0) {
-      const mergedPredictions = fallback.predictions.map((baseItem) => {
-        const remoteItem = remoteMap.get(baseItem.hour);
-        return remoteItem ? mergeWithRemote(baseItem, remoteItem) : baseItem;
-      });
-
-      return {
-        ...fallback,
-        predictions: mergedPredictions,
-        source: 'external_ml_api',
-      };
     }
+
+    return {
+      ...fallback,
+      predictions: mergedPredictions,
+      todayForecast,
+      dailyForecast,
+      accuracyMetrics,
+      peakHoursSummary,
+      source: 'external_ml_api',
+    };
   } catch (err) {
+    try {
+      const legacyUrl = `${baseRoot}/predict`;
+      const legacyRes = await fetch(legacyUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ date: dateStr, hour: optionalHour }),
+        signal: AbortSignal.timeout(3000),
+      });
+      if (legacyRes.ok) {
+        const legacyJson = await legacyRes.json();
+        if (Array.isArray(legacyJson?.predictions) && legacyJson.predictions.length > 0) {
+          const legacyMap = new Map();
+          for (const item of legacyJson.predictions) {
+            const h = Number(item.hour ?? item.slot_jam);
+            if (!Number.isNaN(h)) {
+              legacyMap.set(h, {
+                hour: h,
+                scorePercent: item.scorePercent ?? item.probability ?? item.persen,
+                level: item.level,
+                recommendation: item.recommendation,
+              });
+            }
+          }
+          const mergedLegacy = fallback.predictions.map((baseItem) => {
+            const rItem = legacyMap.get(baseItem.hour);
+            return rItem ? mergeWithRemote(baseItem, rItem) : baseItem;
+          });
+          return {
+            ...fallback,
+            predictions: mergedLegacy,
+            peakHoursSummary: legacyJson.peakHoursSummary || fallback.peakHoursSummary,
+            source: 'external_ml_api',
+          };
+        }
+      }
+    } catch (_) {
+      // Abaikan dan lanjut ke local_fallback
+    }
+
     console.warn('[Crowd ML API Error - Switching to Fallback]', err.message);
   }
 

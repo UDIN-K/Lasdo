@@ -1,0 +1,108 @@
+{
+  "model": "XGBClassifier",
+  "brier_score": 0.1423,
+  "roc_auc": 0.8298,
+  "accuracy": 0.8103,
+  "log_loss": 0.4478,
+  "konfigurasi_terbaik": {
+    "n_estimators": 50,
+    "max_depth": 3,
+    "learning_rate": 0.1
+  },
+  "jumlah_data_latih_uji": 6300,
+  "fitur_dipakai": [
+    "slot_jam",
+    "is_weekend",
+    "is_libur_nasional"
+  ],
+  "slot_jam_operasional": [
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23
+  ],
+  "histori_forward_selection": [
+    {
+      "tambah_fitur": "slot_jam",
+      "brier_setelah_ditambah": 0.14879
+    },
+    {
+      "tambah_fitur": "is_weekend",
+      "brier_setelah_ditambah": 0.14418
+    },
+    {
+      "tambah_fitur": "is_libur_nasional",
+      "brier_setelah_ditambah": 0.14261
+    }
+  ],
+  "semua_kandidat_konfigurasi_dicoba": [
+    {
+      "n_estimators": 50,
+      "max_depth": 3,
+      "learning_rate": 0.1,
+      "brier_score": 0.1423,
+      "roc_auc": 0.8298,
+      "accuracy": 0.8103,
+      "log_loss": 0.4478
+    },
+    {
+      "n_estimators": 150,
+      "max_depth": 3,
+      "learning_rate": 0.05,
+      "brier_score": 0.1423,
+      "roc_auc": 0.8299,
+      "accuracy": 0.8103,
+      "log_loss": 0.4479
+    },
+    {
+      "n_estimators": 200,
+      "max_depth": 4,
+      "learning_rate": 0.05,
+      "brier_score": 0.1424,
+      "roc_auc": 0.8292,
+      "accuracy": 0.8111,
+      "log_loss": 0.4484
+    },
+    {
+      "n_estimators": 100,
+      "max_depth": 3,
+      "learning_rate": 0.1,
+      "brier_score": 0.1426,
+      "roc_auc": 0.8288,
+      "accuracy": 0.8103,
+      "log_loss": 0.4491
+    },
+    {
+      "n_estimators": 30,
+      "max_depth": 2,
+      "learning_rate": 0.15,
+      "brier_score": 0.143,
+      "roc_auc": 0.83,
+      "accuracy": 0.8103,
+      "log_loss": 0.4511
+    },
+    {
+      "n_estimators": 50,
+      "max_depth": 2,
+      "learning_rate": 0.1,
+      "brier_score": 0.143,
+      "roc_auc": 0.829,
+      "accuracy": 0.8103,
+      "log_loss": 0.4508
+    }
+  ]
+}
