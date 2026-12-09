@@ -5,9 +5,14 @@ const {
   handleLookupBooking,
   handleGetRecentBookings,
 } = require('../controllers/bookingController');
+const { validate } = require('../middlewares/validate');
+const {
+  createBookingSchema,
+  lookupBookingSchema,
+} = require('../schemas');
 
-router.post('/', handleCreateBooking);
-router.get('/lookup', handleLookupBooking);
+router.post('/', validate({ body: createBookingSchema }), handleCreateBooking);
+router.get('/lookup', validate({ query: lookupBookingSchema }), handleLookupBooking);
 router.get('/recent', handleGetRecentBookings);
 
 module.exports = router;

@@ -11,6 +11,9 @@ function errorHandler(err, req, res, next) {
   res.status(statusCode).json({
     success: false,
     message,
+    // 422 dari middleware validate: daftar { field, message } supaya frontend
+    // bisa menandai field mana yang salah tanpa parsing string.
+    ...(Array.isArray(err.details) && { details: err.details }),
     ...(process.env.NODE_ENV === 'development' && { stack: err.stack }),
   });
 }
