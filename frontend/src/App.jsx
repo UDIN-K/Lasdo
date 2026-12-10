@@ -15,6 +15,7 @@ import DashboardPage from './pages/DashboardPage';
 import ChatbotWidget from './components/ChatbotWidget';
 import Footer from './components/Footer';
 import AdminPortal from './pages/AdminPortal';
+import MobileAdmin from './mobile-admin/MobileAdmin';
 import { fetchSchedule } from './services/api';
 
 function getTodayDateString() {
@@ -205,6 +206,10 @@ export default function App() {
               <DashboardPage />
             </div>
           }
+        />
+        <Route
+          path="/admin/m"
+          element={<MobileAdmin />}
         />
         <Route
           path="/admin"

@@ -100,17 +100,16 @@ const chatbotSchema = Joi.object({
 
 const adminBookingStatusSchema = Joi.object({
   booking_status: Joi.string().valid(
-    'Menunggu Pembayaran',
-    'Terjadwal',
+    'Menunggu Konfirmasi',
+    'Dikonfirmasi',
     'Selesai',
-    'Dibatalkan',
-    'Dibatalkan Sistem'
+    'Dibatalkan'
   ).required()
     .messages({
       'any.only': 'Status booking tidak dikenali.',
       'any.required': 'Status booking wajib diisi.',
     }),
-  payment_status: Joi.string().valid('Belum Bayar', 'Lunas', 'Dikembalikan').optional(),
+  payment_status: Joi.string().valid('Belum Bayar', 'Lunas').optional(),
 });
 
 const adminLoginSchema = Joi.object({

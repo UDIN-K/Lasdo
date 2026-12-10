@@ -54,6 +54,9 @@ const server = app.listen(5099, '127.0.0.1', async () => {
   check('PATCH admin tanpa token -> 401/403 (auth dulu)', r.status === 401 || r.status === 403, `status ${r.status}`);
 
   console.log(`\n${pass} lolos, ${fail} gagal`);
+  process.exitCode = fail === 0 ? 0 : 1;
+  if (typeof server.closeAllConnections === 'function') {
+    server.closeAllConnections();
+  }
   server.close();
-  process.exit(fail === 0 ? 0 : 1);
 });

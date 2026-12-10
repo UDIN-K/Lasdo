@@ -1,0 +1,33 @@
+{
+  "name": "Lasdo Family Futsal — Arena & Pengelola",
+  "short_name": "Lasdo Futsal",
+  "description": "Sistem Reservasi Online, Pemantauan Jadwal, Pembayaran QRIS & Portal Pengelola Lasdo Family Futsal.",
+  "lang": "id",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#ffffff",
+  "theme_color": "#006115",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

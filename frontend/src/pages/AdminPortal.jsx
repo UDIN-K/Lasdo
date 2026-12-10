@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { Link } from 'react-router-dom';
+import { clearPrivatePwaCache } from '../utils/pwa';
 import {
   Shield,
   UserCheck,
@@ -196,6 +198,7 @@ export default function AdminPortal({ onBackToCustomer }) {
 
   const handleLogout = () => {
     localStorage.removeItem('lasdo_admin_token');
+    clearPrivatePwaCache();
     setToken(null);
   };
 
@@ -387,6 +390,12 @@ export default function AdminPortal({ onBackToCustomer }) {
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
+          <Link
+            to="/admin/m"
+            className="md:hidden flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold whitespace-nowrap"
+          >
+            Mode Mobile
+          </Link>
           <button
             type="button"
             onClick={onBackToCustomer}

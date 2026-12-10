@@ -31,6 +31,7 @@ import { lookupBooking, fetchProfile, updateProfile } from '../services/api';
 import { account } from '../services/appwrite';
 import NavbarSearch from './NavbarSearch';
 import { CATEGORY_ITEMS } from '../data/searchCatalog';
+import { clearPrivatePwaCache } from '../utils/pwa';
 
 function formatNotifTime(iso) {
   if (!iso) return '';
@@ -457,6 +458,7 @@ export default function Navbar() {
     }
     localStorage.removeItem('lasdo_customer');
     localStorage.removeItem('lasdo_customer_token');
+    clearPrivatePwaCache();
     setCustomer(null);
     try {
       window.dispatchEvent(new Event('lasdo:customer-updated'));

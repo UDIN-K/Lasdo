@@ -1,0 +1,24 @@
+--- a/backend/src/schemas/index.js	2026-12-10 00:22:25.000000000 +0000
++++ b/backend/src/schemas/index.js	2026-12-10 00:45:15.147975664 +0000
+@@ -100,17 +100,16 @@
+ 
+ const adminBookingStatusSchema = Joi.object({
+   booking_status: Joi.string().valid(
+-    'Menunggu Pembayaran',
+-    'Terjadwal',
++    'Menunggu Konfirmasi',
++    'Dikonfirmasi',
+     'Selesai',
+-    'Dibatalkan',
+-    'Dibatalkan Sistem'
++    'Dibatalkan'
+   ).required()
+     .messages({
+       'any.only': 'Status booking tidak dikenali.',
+       'any.required': 'Status booking wajib diisi.',
+     }),
+-  payment_status: Joi.string().valid('Belum Bayar', 'Lunas', 'Dikembalikan').optional(),
++  payment_status: Joi.string().valid('Belum Bayar', 'Lunas').optional(),
+ });
+ 
+ const adminLoginSchema = Joi.object({

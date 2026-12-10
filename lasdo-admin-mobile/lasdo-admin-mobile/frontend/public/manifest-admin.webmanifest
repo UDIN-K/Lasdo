@@ -1,0 +1,18 @@
+{
+  "name": "Lasdo Admin — Lasdo Family Futsal",
+  "short_name": "Lasdo Admin",
+  "description": "Kelola pesanan, jadwal, dan tarif Lasdo Family Futsal dari ponsel.",
+  "lang": "id",
+  "id": "/admin/m",
+  "start_url": "/admin/m",
+  "scope": "/admin/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#064e3b",
+  "theme_color": "#065f46",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
