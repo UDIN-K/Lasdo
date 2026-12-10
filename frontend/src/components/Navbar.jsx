@@ -1034,20 +1034,7 @@ export default function Navbar() {
                 </div>
               </button>
 
-              <div className="w-full rounded-2xl p-3.5 bg-[#f2f4f7] border border-transparent opacity-90">
-                <div className="flex items-center justify-between mb-3">
-                  <span className="font-heading font-extrabold text-sm text-[#1a2029]">
-                    Paket Turnamen
-                  </span>
-                  <span className="px-2 py-0.5 rounded-full bg-[#df2929] text-white text-[10px] font-extrabold">
-                    Segera Hadir
-                  </span>
-                </div>
-                <div className="text-[11px] text-slate-500">
-                  Sewa full-day liga komunitas &amp; papan skor digital.
-                </div>
               </div>
-            </div>
 
             {/* Right Column: 2-Col Grid + Lihat Semua */}
             <div className="md:col-span-8 flex flex-col justify-between space-y-4">
