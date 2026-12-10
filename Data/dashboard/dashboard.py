@@ -6,11 +6,11 @@ perbandingan hari kerja/akhir pekan/libur, penggunaan futsal/acara, musim,
 tren bulanan, long weekend, dan pemeriksaan kualitas data.
 
 Sumber data:
-    - Default: `Data/dataset/data_booking_per_jam.csv` relatif terhadap file ini.
+    - Default: `Data/dataset/processed/data_booking_per_jam.csv` relatif terhadap root repository.
     - Unggahan CSV: file unggahan menggantikan sumber default selama sesi.
 
 Cara menjalankan dari root repository:
-    streamlit run Data/dashboard.py
+    streamlit run Data/dashboard/dashboard.py
 
 Dependensi runtime: streamlit, pandas, dan altair.
 
@@ -41,7 +41,7 @@ REQUIRED_COLUMNS = [
 ]
 DAY_ORDER = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"]
 FLAG_LABELS = {0: "Tidak", 1: "Ya"}
-DEFAULT_CSV = Path(__file__).resolve().parent / "dataset" / "data_booking_per_jam.csv"
+DEFAULT_CSV = Path(__file__).resolve().parent.parent / "dataset" / "processed" / "data_booking_per_jam.csv"
 
 
 def load_csv(source: bytes | Path) -> pd.DataFrame:

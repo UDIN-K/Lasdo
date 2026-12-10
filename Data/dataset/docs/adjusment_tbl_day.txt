@@ -2,7 +2,7 @@
 LATAR BELAKANG 
 ==================================================================
 
-Proyek Capstone ini bertujuan untuk membantu UMKM "Lasdo Family" terkait digitaliasi proses pemesanan guna meminimalisir kesalahan order lahan sewa, 
+Proyek Capstone ini bertujuan untuk membantu UMKM "Lasdo Family" terkait digitalisasi proses pemesanan guna meminimalisir kesalahan order lahan sewa, 
 dan memprediksi kemungkinan jam, dan hari yang akan ramai.
 
 Dikarnakan pihak UMKM belum merespon quetioner dari tim Data Science yang menyebakan data asli yaitu record pemesanan lahan sewa belum tersedia.
@@ -41,9 +41,11 @@ F. Membuat object_pandas_dataframe baru bernama `adjusment_hour_df`, object ters
 NOTE
 ==================================================================
 
-- Semua penyesuian kolom di lakukan pada file ../adjusment_table_analysis.ipynb sehingga file tersebut adalah file utama yang digunakan untuk 
+- Semua penyesuian kolom di lakukan pada file `../notebooks/adjusment_table_analysis.ipynb` sehingga file tersebut adalah file utama yang digunakan untuk 
     - EDA
     - Data Visualization
     - Conclusion
 
-- Dataset hasil penyesuian table day.csv adalah data_booking_per_jam.csv yang digunakan untuk analisis.
+- Dataset hasil penyesuian table day.csv adalah `../processed/data_booking_per_jam.csv` yang digunakan untuk analisis.
+
+- Dataset referensi asli: `../reference/day.csv` dan `../reference/hour.csv` (Bike Sharing Dataset 2011–2012)

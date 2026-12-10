@@ -29,7 +29,7 @@ Hari Pahlawan (10 November) juga ditandai sesuai kebutuhan dataset, meskipun
 bukan tanggal merah resmi. Untuk tahun tanpa kalender SKB tertanam, dipakai
 5 tanggal merah tetap.
 
-Jalankan dari folder ini untuk menghasilkan kalender penuh 2026:
+Jalankan dari folder `Data/dataset/generated/` untuk menghasilkan kalender penuh 2026:
   python generate_asumsi_booking.py
 
   # gabungan 1 file siap training (historis + semua file asumsi)
@@ -308,8 +308,8 @@ def main():
             "skenario model prediksi."
         )
     )
-    ap.add_argument("--hist", default="data_booking_per_jam.csv",
-                    help="File CSV historis sebagai acuan pola (default: data_booking_per_jam.csv)")
+    ap.add_argument("--hist", default="../processed/data_booking_per_jam.csv",
+                    help="File CSV historis sebagai acuan pola (default: ../processed/data_booking_per_jam.csv)")
     ap.add_argument("--start", default="2026-01-01",
                     help="Tanggal mulai (YYYY-MM-DD, default: 2026-01-01)")
     ap.add_argument("--end", default="2026-12-31",

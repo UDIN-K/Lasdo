@@ -15,12 +15,42 @@ Proyek ini bertujuan mendigitalisasi operasional penyewaan lapangan futsal indoo
 
 ---
 
-## 2. Proses Pengolahan Data (*Data Wrangling*)
+## 2. Struktur Folder Data
 
-Seluruh langkah pengolahan terdokumentasi di `adjusment_table_analysis.ipynb` dan catatan penyesuaian `data/adjusment_tbl_day.txt`:
+```
+Data/
+├── README.md                    # Dokumentasi ini
+├── requirements.txt             # Dependensi Python (pandas, streamlit, altair, dll)
+├── notebooks/
+│   └── adjusment_table_analysis.ipynb   # Notebook utama: EDA, visualisasi, modeling, handoff
+├── dashboard/
+│   └── dashboard.py             # Dashboard Streamlit untuk monitoring booking
+├── docs/
+│   ├── DATA_HANDOFF.md          # Handoff untuk tim Full-stack & Gen AI
+│   └── (dokumentasi pendukung)
+└── dataset/
+    ├── reference/               # Dataset referensi asli (Bike Sharing Dataset)
+    │   ├── day.csv              # Data harian (731 baris, 2011–2012)
+    │   ├── hour.csv             # Data per jam (17.379 baris, 2011–2012)
+    │   └── Readme.txt           # Dokumentasi dataset asli
+    ├── processed/               # Data hasil olahan notebook (untuk EDA & modeling)
+    │   ├── data_booking_per_jam.csv      # 13.158 baris, 2024–2025, 18 slot/jam
+    │   └── tanggal_acara.csv             # 57 tanggal event/acara (seed 42)
+    ├── generated/               # Data sintetis untuk skenario inferensi/evaluasi
+    │   ├── data_booking_per_jam_asumsi_2026.csv   # 6.570 baris, 2026
+    │   └── generate_asumsi_booking.py             # Generator skenario 2026
+    └── docs/
+        └── adjusment_tbl_day.txt         # Catatan penyesuaian kolom day.csv
+```
+
+---
+
+## 3. Proses Pengolahan Data (*Data Wrangling*)
+
+Seluruh langkah pengolahan terdokumentasi di `notebooks/adjusment_table_analysis.ipynb` dan catatan penyesuaian `dataset/docs/adjusment_tbl_day.txt`:
 
 ### A. Gathering Data
-1. Memuat dataset sumber `data/day.csv` (731 baris harian).
+1. Memuat dataset sumber `dataset/reference/day.csv` (731 baris harian).
 2. Membuat tabel slot jam operasional `06:00–24:00 WIB` (`slot_jam` `6` s/d `23`, total 18 slot per hari).
 
 ### B. Assessing Data
@@ -31,12 +61,12 @@ Seluruh langkah pengolahan terdokumentasi di `adjusment_table_analysis.ipynb` da
 1. Menghapus kolom yang tidak relevan dengan domain penyewaan arena (`temp`, `atemp`, `hum`, `windspeed`, `casual`, `registered`, `weathersit`).
 2. Mengonversi tanggal ke periode `2024-01-01` s/d `2025-12-31` (731 hari unik, termasuk tahun kabisat 2024).
 3. Menyesuaikan musim menjadi dua musim Indonesia: `Musim Kemarau` dan `Musim Hujan`.
-4. Melakukan *cross join* tabel harian dengan 18 slot jam (`06:00–24:00`), menghasilkan **`13.158` baris** di `data/data_booking_per_jam.csv` (0 sel kosong).
+4. Melakukan *cross join* tabel harian dengan 18 slot jam (`06:00–24:00`), menghasilkan **`13.158` baris** di `dataset/processed/data_booking_per_jam.csv` (0 sel kosong).
 5. Menambahkan kolom `is_weekend`, `is_libur_nasional`, `jenis_penggunaan` (`futsal` dan blok hari `acara`), serta `status_terisi` yang sensitif terhadap kategori waktu (pagi-siang hari kerja, sore-malam hari kerja, akhir pekan, dan hari libur nasional).
 
 ---
 
-## 3. Kamus Data (*Data Dictionary*) — `data/data_booking_per_jam.csv`
+## 4. Kamus Data (*Data Dictionary*) — `dataset/processed/data_booking_per_jam.csv`
 
 Total baris: **13.158** | Total kolom: **12** | Missing values: **0** | Rentang tanggal: **`2024-01-01` s/d `2025-12-31`**
 
@@ -57,9 +87,9 @@ Total baris: **13.158** | Total kolom: **12** | Missing values: **0** | Rentang 
 
 ---
 
-## 4. Ringkasan Temuan Dataset Terbaru
+## 5. Ringkasan Temuan Dataset Terbaru
 
-Berdasarkan evaluasi langsung pada `data/data_booking_per_jam.csv`:
+Berdasarkan evaluasi langsung pada `dataset/processed/data_booking_per_jam.csv`:
 
 - **Okupansi keseluruhan:** `5.367` dari `13.158` slot terisi (**40,79%**).
 - **Perbandingan jenis hari:**
@@ -73,7 +103,7 @@ Berdasarkan evaluasi langsung pada `data/data_booking_per_jam.csv`:
 
 ---
 
-## 5. Panduan Penggunaan untuk Tim Lain
+## 6. Panduan Penggunaan untuk Tim Lain
 
 ### Untuk Tim Gen AI (Anas & Yovan)
 1. **Target Prediksi:** Gunakan `status_terisi` (`0` / `1`) sebagai target klasifikasi biner.
@@ -87,10 +117,39 @@ Berdasarkan evaluasi langsung pada `data/data_booking_per_jam.csv`:
 
 ---
 
-## 6. Menjalankan Notebook Analisis
+## 7. Menjalankan Notebook Analisis
 
 ```bash
 cd Data
 pip install -r requirements.txt
-jupyter notebook adjusment_table_analysis.ipynb
+jupyter notebook notebooks/adjusment_table_analysis.ipynb
 ```
+
+## 8. Menjalankan Dashboard
+
+```bash
+cd Data
+streamlit run dashboard/dashboard.py
+```
+
+## 9. Generate Data Asumsi 2026
+
+```bash
+cd Data/dataset/generated
+python generate_asumsi_booking.py
+# Output: data_booking_per_jam_asumsi_2026.csv
+```
+
+---
+
+## 10. File Handoff & Referensi
+
+| File | Lokasi Baru | Deskripsi |
+|------|-------------|-----------|
+| `DATA_HANDOFF.md` | `docs/DATA_HANDOFF.md` | Kontrak data, skema, API format, checklist validasi untuk tim Full-stack & Gen AI |
+| `adjusment_tbl_day.txt` | `dataset/docs/adjusment_tbl_day.txt` | Catatan detail penyesuaian kolom `day.csv` → `data_booking_per_jam.csv` |
+| `day.csv`, `hour.csv`, `Readme.txt` | `dataset/reference/` | Dataset Bike Sharing asli (sumber referensi) |
+| `data_booking_per_jam.csv` | `dataset/processed/` | Data utama untuk EDA, visualisasi, modeling |
+| `tanggal_acara.csv` | `dataset/processed/` | Daftar tanggal event/acara dari simulasi |
+| `data_booking_per_jam_asumsi_2026.csv` | `dataset/generated/` | Data sintetis 2026 untuk inferensi/evaluasi |
+| `generate_asumsi_booking.py` | `dataset/generated/` | Generator skenario sintetis (reproducible, seed 42) |

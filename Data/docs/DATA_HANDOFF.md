@@ -1,6 +1,6 @@
 # Data Handoff — Lasdo Family Futsal
 **Untuk Tim Full-stack & Gen AI**  
-**Versi**: 1.1 | **Tanggal**: 2026-12-08 | **Penanggung Jawab**: Muhamad Agung Somomiharjo (Data Scientist)
+**Versi**: 1.2 | **Tanggal**: 2026-12-10 | **Penanggung Jawab**: Muhamad Agung Somomiharjo (Data Scientist)
 
 ---
 
@@ -15,21 +15,21 @@
 ## 📁 File Data Utama
 | File | Ukuran | Periode | Deskripsi |
 |------|--------|---------|-----------|
-| `Data/dataset/data_booking_per_jam.csv` | 13.158 rows × 12 kolom | 2024-01-01 s.d. 2025-12-31 | Booking per jam (slot 06:00–23:00) |
-| `Data/dataset/data_booking_per_jam_asumsi_2026.csv` | 6.570 rows × 12 kolom | 2026-01-01 s.d. 2026-12-31 | Data sintetis per jam untuk skenario inferensi/evaluasi model |
-| `Data/dataset/tanggal_acara.csv` | 57 rows | 2024-01-01 s.d. 2025-12-31 | Tanggal dengan event/acara (seed 42) |
+| `Data/dataset/processed/data_booking_per_jam.csv` | 13.158 rows × 12 kolom | 2024-01-01 s.d. 2025-12-31 | Booking per jam (slot 06:00–23:00) |
+| `Data/dataset/generated/data_booking_per_jam_asumsi_2026.csv` | 6.570 rows × 12 kolom | 2026-01-01 s.d. 2026-12-31 | Data sintetis per jam untuk skenario inferensi/evaluasi model |
+| `Data/dataset/processed/tanggal_acara.csv` | 57 rows | 2024-01-01 s.d. 2025-12-31 | Tanggal dengan event/acara (seed 42) |
 
 ## Data Asumsi 2026 & Generator
 
 File `data_booking_per_jam_asumsi_2026.csv` dibuat oleh
-`Data/dataset/generate_asumsi_booking.py`. Jalankan dari root repository:
+`Data/dataset/generated/generate_asumsi_booking.py`. Jalankan dari root repository:
 
 ```bash
-python Data/dataset/generate_asumsi_booking.py
+python Data/dataset/generated/generate_asumsi_booking.py
 ```
 
-Tanpa argumen, generator membaca `Data/dataset/data_booking_per_jam.csv` sebagai
-acuan pola dan menulis `Data/dataset/data_booking_per_jam_asumsi_2026.csv`.
+Tanpa argumen, generator membaca `Data/dataset/processed/data_booking_per_jam.csv` sebagai
+acuan pola dan menulis `Data/dataset/generated/data_booking_per_jam_asumsi_2026.csv`.
 Output mencakup 365 tanggal × 18 slot operasional (`slot_jam` 6–23), dengan
 `sumber_data = dummy_asumsi`. Seed default `42` membuat hasil dapat direproduksi.
 
@@ -64,7 +64,7 @@ import pandas as pd
 from xgboost import XGBClassifier
 
 df = pd.read_csv(
-  "Data/dataset/data_booking_per_jam_asumsi_2026.csv",
+  "Data/dataset/generated/data_booking_per_jam_asumsi_2026.csv",
   parse_dates=["tanggal"],
 )
 with open("model/metrics_main_model_hourly.json", encoding="utf-8") as file:
@@ -243,7 +243,7 @@ import numpy as np
 from sklearn.model_selection import TimeSeriesSplit
 
 # 1. Load
-df = pd.read_csv('Data/dataset/data_booking_per_jam.csv', parse_dates=['tanggal'])
+df = pd.read_csv('Data/dataset/processed/data_booking_per_jam.csv', parse_dates=['tanggal'])
 
 # 2. Filter periode (contoh: train set)
 train = df[(df['tanggal'] >= '2024-01-01') & (df['tanggal'] <= '2024-10-31')].copy()
@@ -293,13 +293,16 @@ print(f"Train shape: {X.shape}")  # ~5,490 rows × ~15 features
 |-------|---------|
 | Penjelasan fitur / target | Data Scientist (Agung) |
 | Integrasi API / Format JSON | Backend Engineer |
+
 ---
 
 ## 📝 Changelog
 | Versi | Tanggal | Perubahan | Oleh |
 |-------|---------|-----------|------|
 | 1.0 | 2025-12-07 | Initial handoff dari notebook `adjusment_table_analysis.ipynb` | Agung (DS) |
+| 1.1 | 2026-12-08 | Update versi & perbaikan minor | Agung (DS) |
+| 1.2 | 2026-12-10 | Update path file mengikuti struktur folder baru | Agung (DS) |
 
 ---
 
-*File ini di-generate dari `Data/adjusment_table_analysis.ipynb` Cell 73 (Data Handoff section). Untuk detail EDA, visualisasi, dan metodologi lengkap, buka notebook tersebut.*
+*File ini di-generate dari `Data/notebooks/adjusment_table_analysis.ipynb` Cell 73 (Data Handoff section). Untuk detail EDA, visualisasi, dan metodologi lengkap, buka notebook tersebut.*
