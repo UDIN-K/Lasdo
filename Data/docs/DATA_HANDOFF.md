@@ -205,34 +205,6 @@ POST /api/v1/predict/occupancy
 }
 ```
 
-### Request: Rekomendasi Promosi (Slot Kosong)
-```json
-POST /api/v1/recommend/promo-slots
-{
-  "tanggal_mulai": "2025-12-08",
-  "hari_ke_depan": 14,
-  "min_probability": 0.3,
-  "max_probability": 0.6
-}
-```
-
-### Response: Slot Rekomendasi Promosi
-```json
-{
-  "recommended_slots": [
-    {
-      "tanggal": "2025-12-13",
-      "hari": "Sabtu",
-      "slot_jam": 10,
-      "jam_range": "10:00-11:00",
-      "current_occupancy_prob": 0.35,
-      "suggested_discount_pct": 25,
-      "reason": "Weekend morning - low occupancy, high potential"
-    }
-  ]
-}
-```
-
 ---
 
 ## 🐍 Contoh Python: Load & Preprocess (untuk Tim Gen AI)
